@@ -52,7 +52,8 @@ function atletas(posAjuste = {}, opts = {}) {
       if (pos === 'g') { o.gkj++; o.gs += side === 'h' ? m.as : m.hs; }
       o.j++; o.sems.add(m.season); if (pos) o.pc[pos] = (o.pc[pos] || 0) + 1; if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
       const r = B.resultFor(m, side); o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0;
-      if (!opts.ativos && m.season.startsWith('2026')) ativos.add(p);
+      // participantes: quem jogou no semestre atual (2026-2º sem) + quem a Diretoria reincluiu
+      if (!opts.ativos && (m.season === B.seasons[0] || (opts.extra && opts.extra.has(p)))) ativos.add(p);
     }
     for (const [k, , p] of m.ev) if (p && st[p] && (k === 'G' || k === 'P')) st[p].g++;
   }
@@ -141,7 +142,8 @@ PAGES.diretoria = q => {
     p: 'novo:' + n.id, novo: true, nome: n.nome, idade: n.idade ? +n.idade : null, j: 0, porSem: 0, gpj: 0, aprov: 0, impacto: 0, gsj: 9,
     posAuto: n.pos1, pos1: posAj['novo:' + n.id]?.[0] || n.pos1, pos2: posAj['novo:' + n.id]?.[1] ?? (n.pos2 || ''), gkCat: null, notaAuto: 3, catInicial: n.cat,
   })).map(a => ({ ...a, goleiro: a.pos1 === 'g' }));
-  const base = [...atletas(posAj), ...novos].sort((a, b) => a.nome.localeCompare(b.nome));
+  st.incluir ||= [];
+  const base = [...atletas(posAj, { extra: new Set(st.incluir) }), ...novos].sort((a, b) => a.nome.localeCompare(b.nome));
   const lista = base.map(a => {
     const goleiro = a.goleiro;
     // goleiro joga só na categoria em que já é goleiro (Sênior ou Master)
@@ -247,11 +249,18 @@ PAGES.diretoria = q => {
 
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
-    $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). A nota pelos números ("sug.") é só uma sugestão e não mede quem joga bem: o ideal é cada avaliador dar a sua nota de 1 a 5, e o app usa a média. Os ajustes ficam salvos neste aparelho; para juntar avaliações, cada um exporta as suas notas e alguém importa todas.</div>
+    $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou no <b>2º semestre de 2026</b> (quem jogou só no 1º semestre pode ser incluído abaixo). A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). A nota pelos números ("sug.") é só uma sugestão e não mede quem joga bem: o ideal é cada avaliador dar a sua nota de 1 a 5, e o app usa a média. Os ajustes ficam salvos neste aparelho; para juntar avaliações, cada um exporta as suas notas e alguém importa todas.</div>
       ${painel()}
       <div class="card sec avalia"><b>Quem está avaliando?</b> <input id="eu" value="${esc(eu)}" placeholder="seu nome" maxlength="30">
         <span class="muted small">Cada membro da Diretoria (ou coordenador) dá a sua nota; o app usa a <b>média</b> de todas as avaliações. ${Object.keys(st.notas).filter(k => Object.keys(st.notas[k]).length).map(k => `<span class="pill">${esc(k)}: ${Object.keys(st.notas[k]).length}</span>`).join(' ')}</span>
         <div class="filters" style="margin-top:6px"><button class="btn" id="expNotas">📤 Exportar minhas notas</button><label class="btn">📥 Importar notas de outro avaliador<input type="file" id="impNotas" accept=".json" multiple hidden></label></div></div>
+      ${(() => {
+        const s2 = new Set(), s1 = new Set();
+        for (const m of matches) if (m.fin && m.season.startsWith('2026')) for (const [x] of [...m.hl, ...m.al]) (m.season === B.seasons[0] ? s2 : s1).add(x);
+        const so1 = [...s1].filter(x => !s2.has(x)).sort((a, b) => pname(a).localeCompare(pname(b)));
+        return `<details class="card sec"><summary><b>Jogaram só no 1º semestre de 2026 (${so1.length})</b> <span class="muted small">· fora da montagem; inclua quem vai jogar em 2027</span></summary>
+          ${so1.map(x => `<div class="tl"><span class="quem">${foto(x)}<span>${esc(pname(x))}<br><span class="muted small">${idadeEm(x) ?? '?'} anos</span></span></span><button class="btn ${st.incluir.includes(x) ? 'on' : ''}" data-inc="${esc(x)}">${st.incluir.includes(x) ? '✓ Incluído' : 'Incluir'}</button></div>`).join('')}</details>`;
+      })()}
       <div class="filters"><button class="btn on" id="bnovo">➕ Cadastrar novo atleta</button></div>
       <form id="fnovo" class="card sec novo" hidden>
         <h3>Novo atleta</h3>
@@ -290,6 +299,10 @@ PAGES.diretoria = q => {
       if (el.dataset.k === 'pos1' || el.dataset.k === 'pos2') { const o = st.aj[el.dataset.p] ||= {}; const a = porP[el.dataset.p]; o.pos1 ||= a.pos1; o.pos2 ??= a.pos2; }
       if (el.dataset.k === 'part') { const o = st.aj[el.dataset.p] ||= {}; o.fora = v === 'nao'; }
       ajusta(el.dataset.p, el.dataset.k, v); if (el.dataset.k !== 'nota') PAGES.diretoria(q);
+    });
+    $('#app').querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
+      const x = b.dataset.inc, i = st.incluir.indexOf(x); if (i >= 0) st.incluir.splice(i, 1); else st.incluir.push(x);
+      salvar(st); PAGES.diretoria(q);
     });
     $('#eu').onchange = e => { st.eu = e.target.value.trim(); salvar(st); PAGES.diretoria(q); };
     $('#expNotas').onclick = () => {
