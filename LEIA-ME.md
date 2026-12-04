@@ -86,6 +86,8 @@ Contexto (Thadeo): hoje a Diretoria monta uma prévia dos times numa planilha Ex
 
 Aba `mesa` (agora a primeira e padrão da Diretoria): os times da liga lado a lado + "Sem time"; arrastar no PC, tocar no jogador e "Mover para cá" no celular; quem é movido fica fixado (📌). Força de cada time (40–99) = média das notas dos avaliadores ou sugestão pelos números; régua com o ponto acima/abaixo da média da liga (faixa verde ±0,12 na escala 1–5). Faixa de estado: Equilibrado / Quase lá / Desequilibrado pela diferença entre o mais forte e o mais fraco. "Trocas que equilibram": até 3 trocas de mesma função, sem mexer em fixados, que mais aproximam os times da média. Histórico neutro de alterações (`st.hist`, sincroniza pela planilha). Modo reunião: tela cheia com letra grande. `garantirTimes(L)` é usado pela Mesa e pela aba Times.
 
+**Draft** (Mesa → Draft): "Começar draft" deixa só os fixados (📌) nos times e põe o resto na lista; rodadas Espinhas (qualquer posição) → Goleiros → Zagueiros → Laterais → Volantes → Meias → Atacantes; em cada rodada a lista vem do mais forte para o mais fraco; ordem livre, com o time sugerido destacado (o que tem menos daquele grupo; empate, o mais fraco até agora). Espinha conta pela posição dele nas rodadas seguintes. Durante o draft a faixa mostra "Draft em andamento".
+
 Falta (combinado): página "Times 2027" só de consulta para os atletas, depois de aprovado.
 
 ## Ideias guardadas para depois (04/12/2026)

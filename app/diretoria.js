@@ -389,6 +389,7 @@ PAGES.diretoria = q => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
     const ref = MESA_REF[L.cat + grupo.length] ||= (() => { const r = montar(grupo, L.times.length, st.cfg.equilibrio, {}, st.regras || []); const m = r.times.map(medF); return Math.max(...m) - Math.min(...m); })();
     const estado = dif <= 2 * FAIXA ? ['ok', 'Equilibrado'] : dif <= 4 * FAIXA ? ['meio', 'Quase lá'] : ['ruim', 'Desequilibrado'];
+    if (q.get('modo') === 'draft' && sobra.length) estado.splice(0, 2, 'meio', 'Draft em andamento');
     // sugestões de troca: mesma função em campo, sem mexer em quem está fixado, que mais aproximam os times da média
     const varM = ms => ms.reduce((x, m) => x + (m - mLiga) ** 2, 0);
     const funcao = a => a.goleiro ? 'g' : a.pos1;
@@ -403,11 +404,25 @@ PAGES.diretoria = q => {
     const usados = new Set(), top = sugest.filter(s2 => { if (usados.has(s2.a.p) || usados.has(s2.b.p)) return false; usados.add(s2.a.p); usados.add(s2.b.p); return true; }).slice(0, 3);
     const contaPos = t => { const c = {}; for (const a of t) { const k = a.goleiro ? 'GOL' : ({ Zagueiro: 'ZAG', Lateral: 'LAT', Volante: 'VOL', Meia: 'MEI', Atacante: 'ATA' })[a.det] || POSN[a.pos1].slice(0, 3).toUpperCase(); c[k] = (c[k] || 0) + 1; } return c; };
     const sel = MESA_SEL && porP[MESA_SEL] ? MESA_SEL : null;
+    // ---- draft: rodadas por grupo (espinhas de qualquer posição primeiro), ordem livre, com sugestão de time ----
+    const draft = q.get('modo') === 'draft';
+    const RODADAS = [['ESP', 'Espinhas'], ['GOL', 'Goleiros'], ['ZAG', 'Zagueiros'], ['LAT', 'Laterais'], ['VOL', 'Volantes'], ['MEI', 'Meias'], ['ATA', 'Atacantes']];
+    const posGrupo = a => a.goleiro ? 'GOL' : ({ Zagueiro: 'ZAG', Lateral: 'LAT', Volante: 'VOL', Meia: 'MEI', Atacante: 'ATA' })[a.det] || ({ d: 'ZAG', m: 'MEI', a: 'ATA' })[a.pos1] || 'MEI';
+    const grupoDe = a => a.espinha ? 'ESP' : posGrupo(a);
+    const restam = k => sobra.filter(a => grupoDe(a) === k);
+    const rodAuto = (RODADAS.find(([k]) => restam(k).length) || [null])[0];
+    const rod = RODADAS.some(([k]) => k === q.get('r')) && restam(q.get('r')).length ? q.get('r') : rodAuto;
+    const daRodada = rod ? restam(rod).sort((x, y) => forca(y) - forca(x)) : [];
+    // time sugerido: o que tem menos jogadores desse grupo; empate, o mais fraco até agora
+    // espinha conta como espinha na rodada das espinhas e pela posição dele nas outras rodadas
+    const sugerido = k => { if (!k) return -1; const n = times.map(t => t.filter(a => k === 'ESP' ? a.espinha : posGrupo(a) === k).length);
+      const mn = Math.min(...n); return times.map((t, i) => i).filter(i => n[i] === mn).sort((x, y) => (medias[x] || 0) - (medias[y] || 0) || times[x].length - times[y].length)[0]; };
+    const sug = draft ? sugerido(rod) : -1;
     const linha = (a, ti) => `<div class="mesa__j ${sel === a.p ? 'on' : ''} ${fix[a.p] === ti ? 'fixo' : ''}" draggable="true" data-mp="${esc(a.p)}" tabindex="0" role="button" aria-label="${esc(a.nome)}, ${o99(forca(a))}">
         <span class="mesa__pos">${a.goleiro ? 'GOL' : esc(posTxt(a, 1).split('/')[0])}</span><span class="mesa__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.espinha ? ' <span title="espinha">🦴</span>' : ''}${a.part === 'duvida' ? ' <span title="participação em dúvida">❓</span>' : ''}${fix[a.p] === ti ? ' <span title="fixado neste time">📌</span>' : ''}</span><b class="mesa__ov">${o99(forca(a))}</b></div>`;
     const col = (t, i) => { const m = medias[i], dv = m - mLiga, c = contaPos(t), cls = Math.abs(dv) <= FAIXA ? 'ok' : Math.abs(dv) <= 2 * FAIXA ? 'meio' : 'ruim';
       const pct = Math.max(-1, Math.min(1, dv / (4 * FAIXA)));
-      return `<section class="mesa__col" data-mdrop="${i}" aria-label="${esc(L.times[i])}">
+      return `<section class="mesa__col ${i === sug ? 'mesa__col--sug' : ''}" data-mdrop="${i}" aria-label="${esc(L.times[i])}">${i === sug ? '<div class="mesa__sugt">Sugestão: próximo vem para cá</div>' : ''}
         <header class="mesa__ch">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b><span class="mesa__f mesa__f--${cls}">${o99(m)}</span></header>
         <div class="mesa__regua" title="Força comparada à média da liga"><i class="mesa__meio"></i><i class="mesa__ponto mesa__ponto--${cls}" style="left:${50 + pct * 46}%"></i></div>
         <div class="mesa__meta">${t.length} atletas · ${dec1(med(t.filter(a => a.idade), 'idade'))} anos${t.some(a => a.goleiro) ? '' : ' · <b class="neg">sem goleiro</b>'}${t.some(a => a.espinha) ? ` · ${t.filter(a => a.espinha).length} 🦴` : ''}</div>
@@ -419,15 +434,23 @@ PAGES.diretoria = q => {
     const ult = desfLer().slice(-1)[0];
     $('#app').innerHTML = head0 + `<div class="mesa ${MESA_TV ? 'mesa--tv' : ''}">
       <div class="mesa__topo"><div class="seg">${LIGAS.map(x => `<a class="segl ${x === L ? 'on' : ''}" href="#/diretoria?aba=mesa&cat=${encodeURIComponent(x.cat)}">${esc(x.cat)}</a>`).join('')}</div>
+        <div class="seg">${[['', 'Ajustar times'], ['draft', 'Draft']].map(([k, n]) => `<a class="segl ${(k === 'draft') === draft ? 'on' : ''}" href="#/diretoria?aba=mesa&cat=${encodeURIComponent(L.cat)}${k ? '&modo=' + k : ''}">${n}</a>`).join('')}</div>
         <div class="mesa__bts">${ult ? `<button class="btn" id="mDesf">↩️ Desfazer</button>` : ''}<button class="btn" id="mTv">${MESA_TV ? 'Sair do modo reunião' : '📺 Modo reunião'}</button></div></div>
-      <div class="mesa__eq mesa__eq--${estado[0]}"><div><b>${estado[1]}</b><span>Diferença entre o time mais forte e o mais fraco: <b>${o99(1 + dif) - 40}</b> ${o99(1 + dif) - 40 === 1 ? 'ponto' : 'pontos'}. ${o99(1 + ref) - 40 < o99(1 + dif) - 40 ? `Dá para chegar a ${o99(1 + ref) - 40}: veja as trocas sugeridas abaixo.` : ''}</span></div>
+      ${draft ? `<section class="draft">
+        <div class="draft__topo"><b>${sobra.length ? `Faltam ${sobra.length} atletas` : 'Draft concluído: todos os atletas têm time'}</b>
+          <button class="btn" id="dComecar">${times.some(t => t.length) ? 'Recomeçar draft' : 'Começar draft'}</button></div>
+        <div class="draft__rods">${RODADAS.map(([k, n]) => `<a class="tab__f ${k === rod ? 'on' : ''} ${restam(k).length ? '' : 'feita'}" href="#/diretoria?aba=mesa&cat=${encodeURIComponent(L.cat)}&modo=draft&r=${k}">${n} <span>${restam(k).length || '✓'}</span></a>`).join('')}</div>
+        ${rod ? `<div class="draft__lista">${daRodada.map(a => `<div class="draft__j ${sel === a.p ? 'on' : ''}" draggable="true" data-mp="${esc(a.p)}" tabindex="0" role="button">${foto(a.p)}<span><b>${esc(a.nome.split(/\s+[-–]\s+/)[0])}</b><small>${a.goleiro ? 'Goleiro' : esc(posTxt(a))}${a.idade ? ', ' + a.idade + ' anos' : ''}${a.part === 'duvida' ? ', dúvida' : ''}</small></span><b class="draft__ov">${o99(forca(a))}</b></div>`).join('') || '<div class="mesa__vazio">Ninguém nesta rodada.</div>'}</div>` : ''}
+        ${sug >= 0 && daRodada.length ? `<div class="draft__dica">Sugestão: o próximo vai para o <b>${esc(L.times[sug])}</b> (tem menos ${esc((RODADAS.find(r => r[0] === rod) || ['', ''])[1].toLowerCase())} e está mais fraco até agora). A escolha é livre.</div>` : ''}
+      </section>` : ''}
+      <div class="mesa__eq mesa__eq--${estado[0]}"><div><b>${estado[1]}</b><span>Diferença entre o time mais forte e o mais fraco: <b>${o99(1 + dif) - 40}</b> ${o99(1 + dif) - 40 === 1 ? 'ponto' : 'pontos'}. ${!(q.get('modo') === 'draft') && o99(1 + ref) - 40 < o99(1 + dif) - 40 ? `Dá para chegar a ${o99(1 + ref) - 40}: veja as trocas sugeridas abaixo.` : ''}</span></div>
         <div class="mesa__leg">Força média de cada time (40 a 99) a partir das notas dos avaliadores; quem ainda não tem nota usa a sugestão pelos números. O ponto na régua mostra o time acima ou abaixo da média da liga.</div></div>
       ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}). Toque em "Mover para cá" no time de destino${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador para outro time. No celular, toque no jogador e depois em "Mover para cá".</div>'}
-      <div class="mesa__grade">${times.map(col).join('')}
-        <section class="mesa__col mesa__col--sobra" data-mdrop="s"><header class="mesa__ch"><b>Sem time</b><span class="mesa__f">${sobra.length}</span></header>
+      <div class="mesa__grade ${draft ? 'mesa__grade--draft' : ''}">${times.map(col).join('')}
+        <section class="mesa__col mesa__col--sobra" data-mdrop="s" ${draft ? 'hidden' : ''}><header class="mesa__ch"><b>Sem time</b><span class="mesa__f">${sobra.length}</span></header>
           <div class="mesa__lista">${sobra.sort(porPosicao).map(a => linha(a, -1)).join('') || '<div class="mesa__vazio">Todos os atletas da liga estão em algum time.</div>'}</div>
           ${sel && !ids.s.includes(sel) ? `<button class="mesa__aqui" data-mpara="s">Tirar do time</button>` : ''}</section></div>
-      ${top.length ? `<section class="mesa__sug"><h2>Trocas que equilibram</h2>${top.map((u, k) => `<div class="mesa__sl"><span><b>${esc(u.a.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.x])}, ${o99(forca(u.a))}) ⇄ <b>${esc(u.b.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.y])}, ${o99(forca(u.b))})<br><span class="muted small">${esc(L.times[u.x])} ${o99(medias[u.x])} → ${o99(u.nm[u.x])} · ${esc(L.times[u.y])} ${o99(medias[u.y])} → ${o99(u.nm[u.y])}</span></span><button class="btn" data-mtroca="${k}">Fazer troca</button></div>`).join('')}</section>` : ''}
+      ${top.length && !draft ? `<section class="mesa__sug"><h2>Trocas que equilibram</h2>${top.map((u, k) => `<div class="mesa__sl"><span><b>${esc(u.a.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.x])}, ${o99(forca(u.a))}) ⇄ <b>${esc(u.b.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.y])}, ${o99(forca(u.b))})<br><span class="muted small">${esc(L.times[u.x])} ${o99(medias[u.x])} → ${o99(u.nm[u.x])} · ${esc(L.times[u.y])} ${o99(medias[u.y])} → ${o99(u.nm[u.y])}</span></span><button class="btn" data-mtroca="${k}">Fazer troca</button></div>`).join('')}</section>` : ''}
       <details class="mesa__hist"><summary>Alterações nesta liga (${(st.hist || []).filter(h => h.c === L.cat).length})</summary>${hist.map(h => `<div class="small"><span class="muted">${new Date(h.q).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> ${esc(h.t)}${h.a ? ` <span class="muted">(${esc(h.a)})</span>` : ''}</div>`).join('') || '<div class="muted small">Nenhuma alteração ainda.</div>'}</details>
       </div>`;
     // mover um atleta (para um time ou para "sem time"); quem a Diretoria muda de time fica fixado
@@ -463,6 +486,14 @@ PAGES.diretoria = q => {
       salvar(st); PAGES.diretoria(q);
     });
     if ($('#mSolta')) $('#mSolta').onclick = () => { MESA_SEL = null; PAGES.diretoria(q); };
+    if ($('#dComecar')) $('#dComecar').onclick = () => {
+      const nFix = ids.t.reduce((x, t, i) => x + t.filter(p => fix[p] === i).length, 0);
+      if (!confirm(`${times.some(t => t.length) ? 'Recomeçar' : 'Começar'} o draft da ${L.cat}? Os ${nFix} atletas fixados (📌) continuam nos times; os outros voltam para a lista. Dá para desfazer.`)) return;
+      desfGuardar(st, 'começar draft ' + L.cat);
+      for (let i = 0; i < ids.t.length; i++) { const sai = ids.t[i].filter(p => fix[p] !== i); ids.t[i] = ids.t[i].filter(p => fix[p] === i); ids.s.push(...sai); }
+      registra('Draft começado (fixados ficaram nos times)'); MESA_SEL = null; salvar(st);
+      location.hash = '#/diretoria?aba=mesa&cat=' + encodeURIComponent(L.cat) + '&modo=draft';
+    };
     $('#mTv').onclick = () => { MESA_TV = !MESA_TV; try { if (MESA_TV) document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) document.exitFullscreen(); } catch {} PAGES.diretoria(q); };
     if ($('#mDesf')) $('#mDesf').onclick = () => { const h = desfLer(), x = h.pop(); if (!x) return; st.times = x.times; st.fix = x.fix; st.aj = x.aj; if (x.regras) st.regras = x.regras; registra('Desfeito: ' + x.rotulo); try { localStorage.setItem(DESF_K, JSON.stringify(h)); } catch {} salvar(st); PAGES.diretoria(q); };
     return;

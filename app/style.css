@@ -853,3 +853,28 @@ h1 .apito { color: var(--brand); }
 .mesa--tv .mesa__ch { font-size: 17px; } .mesa--tv .mesa__f { font-size: 22px; }
 .mesa--tv .mesa__eq > div:first-child > b { font-size: 22px; } .mesa--tv .mesa__eq span { font-size: 16px; }
 .mesa--tv .mesa__selbar { top: 0; }
+
+/* Draft na Mesa */
+.draft { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.draft__topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.draft__topo b { font: 700 16px Montserrat, sans-serif; }
+.draft__rods { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.draft__rods::-webkit-scrollbar { display: none; }
+.draft__rods .tab__f span { font-weight: 800; margin-left: 4px; }
+.draft__rods .tab__f.feita:not(.on) { opacity: .55; }
+.draft__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; margin-top: 8px; }
+.draft__j { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: grab; user-select: none; }
+.draft__j:hover { border-color: #efbf39; }
+.draft__j.on { background: #efbf39; border-color: #efbf39; color: #0f254c; }
+.draft__j.arrastando { opacity: .4; }
+.draft__j .av { width: 34px; height: 34px; }
+.draft__j span { display: grid; min-width: 0; } .draft__j small { font-size: 12px; color: var(--muted); }
+.draft__j.on small { color: #0f254c; }
+.draft__j b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draft__ov { font: 800 17px Montserrat, sans-serif; }
+.draft__dica { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.mesa__col--sug { border-color: #efbf39; box-shadow: 0 0 0 2px rgba(239,191,57,.5); }
+.mesa__sugt { font: 700 11px Montserrat, sans-serif; color: #8a6a00; background: rgba(239,191,57,.2); border-radius: 6px; padding: 3px 6px; margin-bottom: 6px; text-align: center; }
+.mesa__grade--draft { grid-template-columns: repeat(5, minmax(190px, 1fr)); }
+.mesa--tv .draft__j { font-size: 16px; } .mesa--tv .draft__ov { font-size: 20px; }
+@media (max-width: 760px) { .mesa__grade--draft { grid-template-columns: repeat(5, 78vw); } .draft__lista { grid-template-columns: 1fr; max-height: 46vh; overflow: auto; } }
