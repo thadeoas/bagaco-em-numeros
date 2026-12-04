@@ -10,7 +10,7 @@ const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
 const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
 const plink = s => `<a href="#/jogador/${encodeURIComponent(s)}">${esc(pname(s))}</a>`;
 const CATS = ['Sênior', 'Master', 'Super Master'];
-// Distintivo simples (sigla + cor) para cada time — não usa escudos de clubes reais
+// Siglas e cores para clubes sem escudo disponível.
 const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united': '#da291c', liverpool: '#c8102e', 'man. city': '#6cabdd', 'manchester city': '#6cabdd',
   arsenal: '#ef0107', tottenham: '#132257', everton: '#003399', 'aston villa': '#670e36', fulham: '#222', newcastle: '#241f20', 'west ham': '#7a263a', burnley: '#6c1d45',
   wolverhampton: '#fdb913', leicester: '#003090', internacional: '#e5050f', 'atletico mineiro': '#222', bragantino: '#d8d8d8', fluminense: '#7a0f30', goiás: '#00703c',
@@ -27,13 +27,34 @@ const SIGLAS = { 'man. united': 'MUN', 'manchester united': 'MUN', 'man. city': 
   'atletico mineiro': 'CAM', 'inter de milão': 'INT', 'parma calcio': 'PAR', 'rayo vallecano': 'RAY', 'atletico de madrid': 'ATM', 'real madrid': 'RMA', 'celta de vigo': 'CEL', wolverhampton: 'WOL',
   'boca juniors': 'BOC', 'river plate': 'RIV', independiente: 'IND', 'rosário central': 'ROS', 'rosario central': 'ROS', 'atlético nacional': 'ATN', 'atletico nacional': 'ATN',
   millonarios: 'MIL', 'américa de cali': 'AME', 'america de cali': 'AME', 'santa fe': 'SFE', 'once caldas': 'ONC', 'cerro porteño': 'CER', 'cerro porteno': 'CER', guaraní: 'GUA', guarani: 'GUA' };
+const ESCUDOS = new Set([
+  'alemanha', 'argentina', 'arsenal', 'aston-villa', 'atalanta', 'atletico-de-madrid',
+  'atletico-mineiro', 'barcelona', 'betis', 'bragantino', 'brasil', 'burnley',
+  'celta-de-vigo', 'chelsea', 'espanyol', 'everton', 'fiorentina', 'fluminense',
+  'fortaleza', 'franca', 'fulham', 'genoa', 'goias', 'inter-de-milao',
+  'internacional', 'juventus', 'lazio', 'leganes', 'leicester', 'liverpool',
+  'mallorca', 'manchester-city', 'manchester-united', 'milan', 'napoli', 'newcastle',
+  'palermo', 'parma-calcio', 'portugal', 'rayo-vallecano', 'real-madrid', 'roma',
+  'sampdoria', 'sassuolo', 'sevilla', 'tottenham', 'valencia', 'valladolid',
+  'villarreal', 'west-ham', 'wolverhampton',
+]);
+const ESCUDO_ALIASES = { 'man-united': 'manchester-united', 'man-city': 'manchester-city' };
 const badge = s => {
   const n = (D.C[s]?.[0] || s || '').split(/ [-–] /)[0].trim(), k = n.toLowerCase();
   const cor = CORES[k] || `hsl(${[...k].reduce((h, ch) => h * 31 + ch.charCodeAt(0) >>> 0, 7) % 360} 55% 40%)`;
   const sig = SIGLAS[k] || n.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
   const claro = /^#(f|e|d)/i.test(cor);
-  return `<span class="badge" style="background:${cor};color:${claro ? '#111' : '#fff'}">${esc(sig)}</span>`;
+  const fallback = `<span class="badge" style="background:${cor};color:${claro ? '#111' : '#fff'}">${esc(sig)}</span>`;
+  const slug = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const escudo = ESCUDO_ALIASES[slug] || slug;
+  if (!ESCUDOS.has(escudo)) return fallback;
+  return `<span class="club-crest"><img src="escudos/${escudo}.png" alt="" width="24" height="24">${fallback}</span>`;
 };
+
+// Falhas de imagem mantêm a identificação por sigla e cor.
+document.addEventListener('error', event => {
+  if (event.target.matches?.('.club-crest img')) event.target.parentElement.classList.add('club-crest-missing');
+}, true);
 
 // ---------- Modelo ----------
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]

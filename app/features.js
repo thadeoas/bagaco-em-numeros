@@ -4,7 +4,7 @@ const B = window.BG;
 const { $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, seasons, resultFor, PI, aggregate, filterFn, allPlayers, table, filtersHTML, bindFilters, matchRow, PAGES } = B;
 
 const isKO = c => /semif|fina[il]|coloc|lugar/i.test(c || '');
-const clink = (s, t) => `<a href="#/clube/${encodeURIComponent(s)}${t ? '?t=' + encodeURIComponent(t) : ''}">${esc(cname(s))}</a>`;
+const clink = (s, t, showBadge = true) => `<a href="#/clube/${encodeURIComponent(s)}${t ? '?t=' + encodeURIComponent(t) : ''}">${showBadge ? B.badge(s) + ' ' : ''}${esc(cname(s))}</a>`;
 const fin = matches.filter(m => m.fin && m.hs != null);
 
 // ---------- Classificação ----------
@@ -336,8 +336,8 @@ PAGES.jogo = (q, parts) => {
   origMatch(q, parts);
   const m = B.byId[parts[1]]; if (!m) return;
   const teams = document.querySelectorAll('.score .team');
-  if (teams[0]) teams[0].innerHTML = B.badge(m.home) + '<br>' + clink(m.home, m.season);
-  if (teams[1]) teams[1].innerHTML = B.badge(m.away) + '<br>' + clink(m.away, m.season);
+  if (teams[0]) teams[0].innerHTML = B.badge(m.home) + '<br>' + clink(m.home, m.season, false);
+  if (teams[1]) teams[1].innerHTML = B.badge(m.away) + '<br>' + clink(m.away, m.season, false);
 };
 const origPlayers = PAGES.jogadores;
 PAGES.jogadores = q => {
