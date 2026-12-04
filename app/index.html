@@ -1,10 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Bagaço em Números</title>
-<meta name="theme-color" content="#173c80">
+<meta name="theme-color" content="#ffffff">
 <meta name="description" content="Estatísticas da Turma do Bagaço: jogos, artilheiros, tabelas e recordes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Bagaço">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -15,18 +15,18 @@
 <link rel="stylesheet" href="style.css">
 <style>
   .top { top: env(safe-area-inset-top, 0px); }
-  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--brand); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: #fff; }
   @media (max-width: 760px) { .top { padding-top: 0; } }
 </style>
 <header class="top">
   <div class="wrap top__inner">
-    <a href="#/" class="brand"><span class="brand__ball">⚽</span><span>Bagaço <b>em Números</b></span></a>
+    <a href="#/" class="brand"><img class="brand__logo" src="img/logo.png" alt="Turma do Bagaço" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand__ball',textContent:'⚽'}))"><span>Bagaço <b>em Números</b></span></a>
     <nav class="nav">
       <a href="#/" data-nav="home"><i>🏠</i>Início</a>
-      <a href="#/jogadores" data-nav="jogadores"><i>👥</i>Jogadores</a>
       <a href="#/jogos" data-nav="jogos"><i>📅</i>Jogos</a>
       <a href="#/tabelas" data-nav="tabelas"><i>🏆</i>Tabelas</a>
-      <a href="#/recordes" data-nav="recordes"><i>📈</i>Recordes</a>
+      <a href="#/jogadores" data-nav="jogadores"><i>👥</i>Jogadores</a>
+      <a href="#/mais" data-nav="mais"><i>☰</i>Mais</a>
     </nav>
     <div class="search">
       <input id="q" type="search" placeholder="Buscar jogador…" autocomplete="off">
@@ -41,5 +41,7 @@
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="features.js"></script>
+<script src="conteudo.js"></script>
+<script src="site.js"></script>
 
 </body></html>

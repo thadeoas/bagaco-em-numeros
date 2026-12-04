@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem internet.
 // Sempre tenta a rede primeiro, assim os dados novos aparecem assim que publicados.
-const CACHE = 'bagaco-v2';
-const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manifest.json', './icon-192.png'];
+const CACHE = 'bagaco-v3';
+const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './conteudo.js', './site.js', './img/logo.png', './manifest.json', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

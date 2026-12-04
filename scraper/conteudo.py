@@ -1,0 +1,175 @@
+"""Copia o conteúdo institucional do site turmadobagaco.com.br para o app.
+
+Gera app/conteudo.js (notícias, homenageados, páginas institucionais, documentos)
+e baixa o logo oficial para app/img/, gerando os ícones do app a partir dele.
+Uso: python scraper/conteudo.py
+"""
+import json, re, sys, html, pathlib, io
+from urllib.parse import urljoin, urlparse
+import requests
+from bs4 import BeautifulSoup, Comment
+
+BASE = "https://turmadobagaco.com.br"
+APP = pathlib.Path(__file__).resolve().parent.parent / "app"
+S = requests.Session()
+S.headers["User-Agent"] = "BagacoEmNumeros/1.0 (app da Turma do Bagaco)"
+
+# páginas do menu do site, na ordem em que aparecem no app
+PAGINAS = [
+    ("quem-faz-parte", "Quem faz parte", "👔"),
+    ("nossa-historia", "Nossa História", "📜"),
+    ("fundacao", "Fundação", "🏛️"),
+    ("comissao-de-disciplina", "Comissão de Disciplina", "⚖️"),
+    ("destaques", "Destaques", "⭐"),
+    ("eventos", "Eventos", "🎉"),
+    ("galeria-de-fotos", "Galeria de Fotos", "📷"),
+    ("bagaco-tv", "Bagaço TV", "📺"),
+    ("ouvidoria", "Ouvidoria", "📣"),
+]
+TAGS_OK = {"p", "h2", "h3", "h4", "h5", "strong", "b", "em", "i", "u", "ul", "ol", "li", "a", "img",
+           "br", "table", "thead", "tbody", "tr", "td", "th", "figure", "figcaption", "blockquote", "iframe", "hr"}
+
+
+def get(url, **kw):
+    r = S.get(url, timeout=40, **kw)
+    r.raise_for_status()
+    return r
+
+
+def limpar(fragmento, base_url):
+    """Deixa só HTML simples e seguro: texto, listas, tabelas, links, imagens e vídeos do YouTube."""
+    soup = BeautifulSoup(fragmento, "html.parser")
+    for c in soup.find_all(string=lambda t: isinstance(t, Comment)):
+        c.extract()
+    for t in soup(["script", "style", "noscript", "form", "input", "button", "svg", "nav", "header", "footer"]):
+        t.decompose()
+    for t in soup.find_all(True):
+        if t.name == "h1":
+            t.name = "h2"
+        if t.name not in TAGS_OK:
+            t.unwrap()
+            continue
+        attrs = {}
+        if t.name == "a" and t.get("href"):
+            attrs["href"] = urljoin(base_url, t["href"])
+            attrs["target"] = "_blank"
+            attrs["rel"] = "noopener"
+        if t.name == "img":
+            src = t.get("data-src") or t.get("data-lazy-src") or t.get("src") or ""
+            if src.startswith("data:"):
+                src = ""
+            if not src:
+                t.decompose()
+                continue
+            attrs["src"] = urljoin(base_url, src)
+            attrs["alt"] = t.get("alt", "")
+            attrs["loading"] = "lazy"
+        if t.name == "iframe":
+            src = t.get("src") or t.get("data-src") or ""
+            if not re.search(r"(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com)/", src):
+                t.decompose()
+                continue
+            attrs = {"src": src, "allowfullscreen": "", "loading": "lazy"}
+        t.attrs = attrs
+    texto = str(soup)
+    texto = re.sub(r"\[/?vc_[^\]]*\]", "", texto)          # shortcodes que sobraram
+    texto = re.sub(r"(<p>\s*(&nbsp;| )?\s*</p>\s*)+", "", texto)
+    texto = re.sub(r"\n{3,}", "\n\n", texto)
+    return texto.strip()
+
+
+def conteudo_da_pagina(slug):
+    url = f"{BASE}/{slug}/"
+    soup = BeautifulSoup(get(url).text, "html.parser")
+    alvo = (soup.select_one("#content .wpb-content-wrapper") or soup.select_one("#content article")
+            or soup.select_one("#content") or soup.select_one("main"))
+    if not alvo:
+        raise RuntimeError("sem área de conteúdo")
+    return limpar(str(alvo), url)
+
+
+def noticias():
+    r = get(f"{BASE}/wp-json/wp/v2/posts", params={"per_page": 40, "_embed": "wp:featuredmedia,wp:term"}).json()
+    out = []
+    for p in r:
+        img = None
+        try:
+            img = p["_embedded"]["wp:featuredmedia"][0]["source_url"]
+        except (KeyError, IndexError, TypeError):
+            pass
+        cats = []
+        try:
+            cats = [t["name"] for grupo in p["_embedded"]["wp:term"] for t in grupo if t.get("taxonomy") == "category"]
+        except (KeyError, TypeError):
+            pass
+        titulo = html.unescape(BeautifulSoup(p["title"]["rendered"], "html.parser").get_text())
+        resumo = html.unescape(BeautifulSoup(p.get("excerpt", {}).get("rendered", ""), "html.parser").get_text(" ", strip=True))
+        out.append({
+            "id": p["slug"], "data": p["date"][:10], "titulo": titulo.strip(), "img": img, "cats": cats,
+            "resumo": re.sub(r"\s*(\[…\]|\[\.\.\.\]|…)\s*$", "…", resumo)[:220],
+            "html": limpar(p["content"]["rendered"], p["link"]), "link": p["link"],
+        })
+    return out
+
+
+def documentos_e_logos():
+    soup = BeautifulSoup(get(BASE + "/").text, "html.parser")
+    docs, vistos = [], set()
+    for a in soup.select("a[href$='.pdf'], a[href*='.pdf?']"):
+        url = urljoin(BASE, a["href"])
+        nome = a.get_text(" ", strip=True)
+        if not nome or url in vistos:
+            continue
+        vistos.add(url)
+        docs.append({"nome": nome, "url": url})
+    logos = [urljoin(BASE, i.get("src")) for i in soup.select("img[src*='logo']")]
+    return docs, list(dict.fromkeys(logos))
+
+
+def baixar_logo(logos):
+    """Salva o logo principal e gera os ícones do app (fundo azul, logo no centro)."""
+    from PIL import Image
+    pasta = APP / "img"
+    pasta.mkdir(exist_ok=True)
+    principal = next((u for u in logos if "normal" in u), logos[0] if logos else None)
+    if not principal:
+        print("AVISO: logo não encontrado", file=sys.stderr)
+        return
+    im = Image.open(io.BytesIO(get(principal).content)).convert("RGBA")
+    im.thumbnail((400, 400))
+    im.save(pasta / "logo.png", optimize=True)
+    for tam, nome in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
+        fundo = Image.new("RGBA", (tam, tam), (23, 60, 128, 255))
+        lg = im.copy()
+        lg.thumbnail((int(tam * 0.78), int(tam * 0.78)))
+        fundo.alpha_composite(lg, ((tam - lg.width) // 2, (tam - lg.height) // 2))
+        fundo.convert("RGB").save(APP / nome, optimize=True)
+
+
+def main():
+    C = {"atualizado": None, "noticias": [], "paginas": [], "documentos": []}
+    try:
+        C["noticias"] = noticias()
+    except Exception as e:
+        print(f"ERRO nas notícias: {e}", file=sys.stderr)
+    for slug, titulo, icone in PAGINAS:
+        try:
+            C["paginas"].append({"id": slug, "titulo": titulo, "icone": icone, "html": conteudo_da_pagina(slug),
+                                 "link": f"{BASE}/{slug}/"})
+        except Exception as e:
+            print(f"ERRO na página {slug}: {e}", file=sys.stderr)
+    try:
+        docs, logos = documentos_e_logos()
+        C["documentos"] = docs
+        baixar_logo(logos)
+    except Exception as e:
+        print(f"ERRO em documentos/logo: {e}", file=sys.stderr)
+    import datetime
+    C["atualizado"] = datetime.date.today().isoformat()
+    (APP / "conteudo.js").write_text("window.BAGACO_SITE=" + json.dumps(C, ensure_ascii=False, separators=(",", ":")) + ";",
+                                     encoding="utf8")
+    print(f"{len(C['noticias'])} notícias, {len(C['paginas'])} páginas, {len(C['documentos'])} documentos.")
+
+
+if __name__ == "__main__":
+    main()
