@@ -36,6 +36,8 @@ const matches = D.M.map(r => ({
   hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [],
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+// gols de jogadores de bolsa, lidos dos comentários dos jogos (scraper/bolsa.py)
+for (const [j, l, p, n] of D.BG || []) if (byId[j]) for (let i = 0; i < n; i++) byId[j].ev.push(['G', l, p, 'bolsa']);
 const seasons = [...new Set(matches.map(m => m.season))].filter(Boolean).sort().reverse();
 const resultFor = (m, side) => !m.fin || m.hs == null ? null : m.hs === m.as ? 'E' : ((side === 'h') === (m.hs > m.as) ? 'V' : 'D');
 
@@ -283,7 +285,7 @@ function pageMatch(id) {
   if (!m) { $('#app').innerHTML = '<div class="empty">Jogo não encontrado.</div>'; return; }
   const evs = side => m.ev.filter(e => e[1] === side);
   const evIcon = k => ({ G: '⚽', P: '⚽ <span class="muted small">(pên.)</span>', O: '⚽ <span class="muted small">(contra)</span>', Y: '<span class="cardY"></span>', R: '<span class="cardR"></span>', Y2: '<span class="cardY"></span><span class="cardR"></span>' })[k];
-  const evList = side => evs(side).map(([k, , p]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}</div>`).join('') || '<div class="muted small">—</div>';
+  const evList = side => evs(side).map(([k, , p, b]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
   const goalsOf = side => m.ev.filter(e => e[1] === side && (e[0] === 'G' || e[0] === 'P' || e[0] === 'O')).length;
   const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
   const lineup = l => l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';

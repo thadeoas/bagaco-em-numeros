@@ -20,9 +20,10 @@ jobs:
       - run: pip install -r scraper/requirements.txt
       - run: python scraper/atualizar.py
       - run: python scraper/conteudo.py
+      - run: python scraper/bolsa.py
       - name: Salvar se mudou
         run: |
-          git add -A app
+          git add -A app scraper/bolsa_revisar.md
           if git diff --cached --quiet; then echo "Nada novo."; exit 0; fi
           git config user.name "bagaco-bot"
           git config user.email "bagaco-bot@users.noreply.github.com"
