@@ -18,6 +18,17 @@ const COORD_2026 = {
 };
 // A nota do coordenador para atleta do próprio time (3+ jogos por ele no semestre) vale metade, para não puxar a favor dos seus
 const PESO_PROPRIO = 0.5;
+// Modo FIFA: formações (x, y em % do campo; o próprio gol embaixo)
+const FS = (r, x, y) => ({ r, x, y });
+const DEF4 = [FS('LAT', 13, 70), FS('ZAG', 37, 76), FS('ZAG', 63, 76), FS('LAT', 87, 70)];
+const FORM = {
+  '4-4-2': [FS('GOL', 50, 92), ...DEF4, FS('MEI', 13, 45), FS('VOL', 37, 52), FS('VOL', 63, 52), FS('MEI', 87, 45), FS('ATA', 35, 19), FS('ATA', 65, 19)],
+  '4-3-3': [FS('GOL', 50, 92), ...DEF4, FS('VOL', 50, 56), FS('MEI', 27, 43), FS('MEI', 73, 43), FS('ATA', 15, 21), FS('ATA', 50, 15), FS('ATA', 85, 21)],
+  '4-2-3-1': [FS('GOL', 50, 92), ...DEF4, FS('VOL', 35, 56), FS('VOL', 65, 56), FS('MEI', 15, 36), FS('MEI', 50, 36), FS('MEI', 85, 36), FS('ATA', 50, 14)],
+  '3-5-2': [FS('GOL', 50, 92), FS('ZAG', 24, 73), FS('ZAG', 50, 74), FS('ZAG', 76, 73), FS('LAT', 12, 50), FS('VOL', 35, 56), FS('VOL', 65, 56), FS('LAT', 88, 50), FS('MEI', 50, 37), FS('ATA', 35, 17), FS('ATA', 65, 17)],
+  '4-5-1': [FS('GOL', 50, 92), ...DEF4, FS('MEI', 13, 42), FS('VOL', 33, 54), FS('MEI', 50, 40), FS('VOL', 67, 54), FS('MEI', 87, 42), FS('ATA', 50, 15)],
+};
+let CAMPO_SEL = null;   // jogador tocado no modo FIFA (só na memória)
 const COORD_DE = Object.fromEntries(Object.entries(COORD_2026).filter(([, n]) => n).map(([c, n]) => [n.toLowerCase(), c]));
 const ELENCO_ATUAL = (() => { const o = {}; for (const m of matches) if (m.fin && m.season === B.seasons[0]) for (const [c, list] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of list) o[p + '|' + c] = (o[p + '|' + c] || 0) + 1; return o; })();
 const pesoAval = (quem, p) => { const c = COORD_DE[String(quem).toLowerCase()]; return c && (ELENCO_ATUAL[p + '|' + c] || 0) >= 3 ? PESO_PROPRIO : 1; };
@@ -29,7 +40,7 @@ const nuvem = (() => { try { return JSON.parse(localStorage.getItem(NUVEM_K)) ||
 nuvem.ts ||= {}; nuvem.base ||= {};
 let ultimoPuxar = 0;   // só na memória: ao abrir o app de novo, sempre busca a planilha
 const salvarNuvemCfg = () => { try { localStorage.setItem(NUVEM_K, JSON.stringify(nuvem)); } catch {} };
-const GERAIS = ['coord', 'cfg', 'incluir', 'novos', 'removidos', 'fix', 'regras', 'final'];
+const GERAIS = ['campo', 'coord', 'cfg', 'incluir', 'novos', 'removidos', 'fix', 'regras', 'final'];
 const chaves = st => {
   const o = {};
   for (const grupo of ['aj', 'times', 'versoes']) for (const [k, v] of Object.entries(st[grupo] || {})) o[grupo + '|' + k] = JSON.stringify(v);
@@ -792,6 +803,87 @@ PAGES.diretoria = q => {
   };
   const ult = desfLer().slice(-1)[0];
   const barraDesf = ult ? `<div class="filters sec"><button class="btn" id="desfazer">↩️ Desfazer: ${esc(ult.rotulo)}</button><span class="muted small">às ${new Date(ult.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · guarda as últimas 15 mudanças neste aparelho</span></div>` : '';
+  // ---------- Modo FIFA: campo com formação, titulares, banco e ficha do atleta ----------
+  st.campo ||= {};
+  const overall = a => a.nAval ? a.nota : a.score || a.notaAuto;
+  const PAPEL_DET = { ZAG: 'Zagueiro', LAT: 'Lateral', VOL: 'Volante', MEI: 'Meia', ATA: 'Atacante' };
+  const encaixe = (a, papel) => {   // quanto o atleta serve na função do campo (1 = posição dele)
+    if (papel === 'GOL') return a.goleiro ? 1 : a.gkj > 0 ? 0.3 : 0;
+    const det = PAPEL_DET[papel], grp = DET2POS[det];
+    if (a.goleiro) return a.det2 === det ? 0.8 : a.pos2 === grp ? 0.4 : 0;
+    if (a.det === det) return 1; if (a.det2 === det) return 0.8;
+    if (!a.det && a.pos1 === grp) return 0.85; if (a.pos1 === grp) return 0.6;
+    if (a.pos2 === grp) return 0.5; return 0.1;
+  };
+  const escalarAuto = (t, f) => {
+    const slots = FORM[f], xi = Array(slots.length).fill(null), usados = new Set(), ORD = ['GOL', 'ZAG', 'LAT', 'VOL', 'ATA', 'MEI'];
+    const nGk = t.filter(a => a.goleiro).length;
+    const ordem = slots.map((s, i) => i).sort((x, y) => ORD.indexOf(slots[x].r) - ORD.indexOf(slots[y].r));
+    for (const i of ordem) {
+      const r = slots[i].r;
+      const c = t.filter(a => !usados.has(a.p) && (r === 'GOL' || !a.goleiro || nGk > 1)).map(a => [a, encaixe(a, r) * 10 + overall(a) - (a.part === 'duvida' ? 1 : 0)]).sort((x, y) => y[1] - x[1])[0];
+      if (c && (r !== 'GOL' || encaixe(c[0], 'GOL') > 0)) { xi[i] = c[0].p; usados.add(c[0].p); }
+    }
+    return xi;
+  };
+  const campoFifa = (L, times) => {
+    const qk = 't' + L.cat.replace(/\W/g, ''), ti = Math.min(+(q.get(qk) || 0), L.times.length - 1), t = times[ti] || [];
+    const ck = L.cat + '|' + L.times[ti];
+    let cf = st.campo[ck];
+    const naTime = new Set(t.map(a => a.p));
+    if (!cf || !FORM[cf.f]) { cf = { f: '4-4-2', xi: escalarAuto(t, '4-4-2') }; st.campo[ck] = cf; }
+    cf.xi = FORM[cf.f].map((s, i) => naTime.has(cf.xi[i]) ? cf.xi[i] : null);
+    const noXI = new Set(cf.xi.filter(Boolean)), banco = t.filter(a => !noXI.has(a.p)).sort(porPosicao);
+    const selAqui = CAMPO_SEL && CAMPO_SEL.ck === ck ? CAMPO_SEL : null;
+    const slots = FORM[cf.f];
+    const carta = (a, papel, attrs, extra = '') => {
+      if (!a) return `<button type="button" class="fc fc--vazio ${extra}" ${attrs}><span class="fc__plus">+</span><span class="fc__papel">${papel}</span></button>`;
+      const fit = papel ? encaixe(a, papel) : 1;
+      return `<button type="button" class="fc ${a.espinha ? 'fc--esp' : ''} ${extra}" ${attrs} title="${esc(a.nome)}">
+        <span class="fc__ov">${dec1(overall(a))}</span>${a.espinha ? '<span class="fc__esp">🦴</span>' : ''}${foto(a.p)}
+        <span class="fc__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.part === 'duvida' ? ' ❓' : ''}</span>
+        <span class="fc__papel ${fit < 0.6 ? 'fc__papel--fora' : ''}">${papel || (a.goleiro ? 'GOL' : posTxt(a, true).split('/')[0])}</span></button>`;
+    };
+    const campo = slots.map((s, i) => `<div class="fifa__pos" style="left:${s.x}%;top:${s.y}%">${carta(porP[cf.xi[i]], s.r, `data-fxi="${esc(ck)}|${i}"`, selAqui && selAqui.tipo === 'xi' && selAqui.i === i ? 'fc--sel' : '')}</div>`).join('');
+    const bancoHTML = banco.map(a => carta(a, '', `data-fbanco="${esc(ck)}|${esc(a.p)}"`, selAqui && selAqui.tipo === 'banco' && selAqui.p === a.p ? 'fc--sel' : '')).join('') || '<span class="muted small">Ninguém no banco.</span>';
+    // equilíbrio: nota do elenco e dos titulares comparadas com os outros times da liga
+    const med = (l, fn) => l.length ? l.reduce((s, a) => s + fn(a), 0) / l.length : 0;
+    const xiA = cf.xi.map(p => porP[p]).filter(Boolean);
+    const notasLiga = times.map(tt => med(tt, overall)), nEl = med(t, overall), rank = 1 + notasLiga.filter(v => v > nEl + 1e-9).length;
+    const naPos = cf.xi.filter((p, i) => p && encaixe(porP[p], slots[i].r) >= 0.6).length;
+    const mn = Math.min(...notasLiga), mx = Math.max(...notasLiga);
+    const eqHTML = `<div class="fifa__eq">
+      <div><span class="muted small">Nota do elenco</span><b>${dec1(nEl)}</b><span class="fbar"><i style="width:${mx > mn ? Math.max(6, 100 * (nEl - mn) / (mx - mn)) : 50}%"></i></span><span class="muted small">${rank}º de ${times.length} na liga</span></div>
+      <div><span class="muted small">Titulares</span><b>${dec1(med(xiA, overall))}</b><span class="muted small">${xiA.length} de ${slots.length} escalados</span></div>
+      <div><span class="muted small">Na posição</span><b>${naPos}/${slots.length}</b><span class="muted small">${naPos < xiA.length ? '⚠️ ' + (xiA.length - naPos) + ' improvisado(s)' : 'ninguém improvisado'}</span></div>
+      <div><span class="muted small">Idade média</span><b>${dec1(med(t.filter(a => a.idade), a => a.idade))}</b><span class="muted small">${t.length} atletas${t.some(a => a.goleiro) ? '' : ' · ⚠️ sem goleiro'}</span></div></div>`;
+    // ficha do atleta tocado
+    const sa = selAqui && porP[selAqui.tipo === 'xi' ? cf.xi[selAqui.i] : selAqui.p];
+    let fichaHTML = '<div class="muted small" style="margin-top:8px">Toque num jogador para ver os números dele. Toque em dois jogadores para trocar de lugar (titular ↔ titular ou titular ↔ banco).</div>';
+    if (sa) {
+      const av = avaliacoes(sa.p), fixo = (st.fix || {})[sa.p] === ti;
+      const st2 = (v, r) => `<div class="fst"><b>${v}</b><span>${r}</span></div>`;
+      fichaHTML = `<div class="fficha"><div class="fficha__top">${foto(sa.p)}<div><b class="fficha__nm">${esc(sa.nome)}</b> ${ESP(sa)}<div class="muted small">${esc(sa.goleiro ? 'Goleiro' : posTxt(sa))} · ${sa.idade ?? '?'} anos${sa.part === 'duvida' ? ' · ❓ participação em dúvida' : ''}</div></div><span class="fc__ov fc__ov--g">${dec1(overall(sa))}</span></div>
+        <div class="fficha__st">${sa.goleiro ? st2(sa.gkj, 'jogos no gol') + st2(sa.gkj ? dec1(sa.gs / sa.gkj) : '–', 'gols sofridos/jogo') : st2(sa.j, 'jogos') + st2(sa.g ?? 0, 'gols')}${st2(Math.round(100 * sa.aprov) + '%', 'aproveitamento')}${st2((sa.impacto >= 0 ? '+' : '') + Math.round(100 * sa.impacto), 'impacto no time')}${st2(dec1(sa.porSem), 'jogos/semestre')}</div>
+        <div class="small">${av.length ? '<b>Notas:</b> ' + av.map(([k, v, w]) => `${esc(k)} ${dec1(v)}${w < 1 ? ' (peso ½)' : ''}`).join(' · ') : `<span class="muted">Sem nota de avaliador: vale a sugestão pelos números (${sa.notaAuto}).</span>`}</div>
+        <div class="muted small" style="margin:4px 0 8px">Últimos 4 semestres. Impacto = aproveitamento do time com ele em campo menos sem ele, em pontos percentuais.</div>
+        <div class="fficha__dica">👆 Para trocar, toque em outro jogador ou num lugar vazio do campo.</div>
+        <div class="filters"><a class="btn" href="#/jogador/${encodeURIComponent(sa.p)}">📊 Perfil completo</a>
+          ${selAqui.tipo === 'xi' ? `<button type="button" class="btn" data-fpbanco="${esc(ck)}">⬇️ Pôr no banco</button>` : ''}
+          <button type="button" class="btn ${fixo ? 'on' : ''}" data-fix="${esc(sa.p)}" data-t="${ti}">📌 ${fixo ? 'Fixado no time' : 'Fixar no time'}</button>
+          <label class="small">Mandar para <select data-mover="${esc(sa.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === ti ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option><option value="x">❌ Fora de 2027</option></select></label>
+          <button type="button" class="lnk" data-ffechar="1">fechar</button></div></div>`;
+    }
+    return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2>
+      <div class="seg" style="margin:6px 0 10px">${L.times.map((n, k) => `<a class="segl ${k === ti ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), [qk]: k })}">${esc(n)} <span class="muted">${times[k].length}</span></a>`).join('')}</div>
+      <div class="fifa__top"><div class="fifa__time">${B.badge(L.times[ti])}<b>${esc(L.times[ti])}</b></div>
+        <label class="small">Formação <select data-fform="${esc(ck)}">${Object.keys(FORM).map(k => `<option ${k === cf.f ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        <button type="button" class="btn" data-fauto="${esc(ck)}" title="Escala de novo pelos melhores de cada posição">✨ Escalar automático</button></div>
+      ${eqHTML}
+      <div class="fifa"><div class="fifa__campo">${campo}</div></div>
+      <div class="fifa__banco"><div class="fifa__bt">Banco (${banco.length})</div><div class="fifa__bl">${bancoHTML}</div></div>
+      ${fichaHTML}</div>`;
+  };
   const blocos = LIGAS.map(L => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
     let ids = st.times[L.cat];
@@ -810,19 +902,7 @@ PAGES.diretoria = q => {
     const times = ids.t.map(t => t.map(p => porP[p]));
     const sobra = ids.s.map(p => porP[p]);
     const med = (t, k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
-    if (modo === 'campo') {
-      const ti = Math.min(+(q.get('t' + L.cat.replace(/\W/g, '')) || 0), L.times.length - 1), t = times[ti] || [];
-      const linhas = [['a', 'Ataque'], ['m', 'Meio'], ['d', 'Defesa'], ['g', 'Gol']];
-      const grupo2 = k => t.filter(a => (a.goleiro ? 'g' : a.pos1) === k).sort(porPosicao);
-      const chip = a => `<div class="chip" title="${esc(a.nome)}">${foto(a.p)}<b>${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.espinha ? ' 🦴' : ''}</b><span>${esc(posTxt(a))}${a.part === 'duvida' ? ' ❓' : ''} · ${a.nAval ? '★' + dec1(a.nota) : a.notaAuto}</span>
-        <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}" aria-label="Mover ${esc(a.nome)}">${L.times.map((n, k) => `<option value="${k}" ${k === ti ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option><option value="x">❌ Fora de 2027</option></select></div>`;
-      const med = (k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
-      return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2>
-        <div class="seg" style="margin:6px 0 10px">${L.times.map((n, k) => `<a class="segl ${k === ti ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), ['t' + L.cat.replace(/\W/g, '')]: k })}">${esc(n)} <span class="muted">${times[k].length}</span></a>`).join('')}</div>
-        <div class="muted small">${t.length} atletas · idade ${dec1(med('idade'))} · nota ${dec1(med('nota'))}${t.some(a => a.goleiro) ? '' : ' · ⚠️ sem goleiro'}</div>
-        <div class="campo">${linhas.map(([k, n]) => `<div class="campo__linha"><div class="campo__rot">${n}</div><div class="campo__chips">${grupo2(k).map(chip).join('') || '<span class="campo__vazio">—</span>'}</div></div>`).join('')}</div>
-        <div class="muted small">Use o seletor embaixo de cada atleta para mandá-lo a outro time.</div></div>`;
-    }
+    if (modo === 'campo') return campoFifa(L, times);
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button><button class="btn" data-salvav="${esc(L.cat)}">💾 Salvar versão</button><button class="btn" data-wpp="${esc(L.cat)}">📤 WhatsApp</button><span class="muted small">os 📌 fixados continuam no time</span></div>
       ${versoesHTML(L, ids)}
@@ -858,6 +938,25 @@ PAGES.diretoria = q => {
     for (const t of [...ids.t, ids.s]) { const i = t.indexOf(p); if (i >= 0) t.splice(i, 1); }
     (sel.value === 's' ? ids.s : ids.t[+sel.value]).push(p); salvar(st); PAGES.diretoria(q);
   });
+  // modo FIFA: tocar, trocar, formação
+  const tocar = (ck, alvo) => {
+    const cf = st.campo[ck]; if (!cf) return;
+    const s0 = CAMPO_SEL && CAMPO_SEL.ck === ck ? CAMPO_SEL : null;
+    if (s0 && s0.tipo === alvo.tipo && (alvo.tipo === 'xi' ? s0.i === alvo.i : s0.p === alvo.p)) { CAMPO_SEL = null; return PAGES.diretoria(q); }
+    if (!s0) { if (alvo.tipo === 'xi' && !cf.xi[alvo.i]) return; CAMPO_SEL = { ck, ...alvo }; return PAGES.diretoria(q); }
+    if (s0.tipo === 'xi' && alvo.tipo === 'xi') [cf.xi[s0.i], cf.xi[alvo.i]] = [cf.xi[alvo.i], cf.xi[s0.i]];
+    else if (s0.tipo === 'xi') cf.xi[s0.i] = alvo.p;
+    else if (alvo.tipo === 'xi') cf.xi[alvo.i] = s0.p;
+    else { CAMPO_SEL = { ck, ...alvo }; return PAGES.diretoria(q); }   // banco + banco: só troca a seleção
+    CAMPO_SEL = null; salvar(st); PAGES.diretoria(q);
+  };
+  const timeDe = ck => { const k = ck.indexOf('|'), cat = ck.slice(0, k), L = LIGAS.find(x => x.cat === cat), i = L.times.indexOf(ck.slice(k + 1)); return (st.times[cat]?.t[i] || []).map(p => porP[p]).filter(Boolean); };
+  $('#app').querySelectorAll('[data-fxi]').forEach(b => b.onclick = () => { const v = b.dataset.fxi, k = v.lastIndexOf('|'); tocar(v.slice(0, k), { tipo: 'xi', i: +v.slice(k + 1) }); });
+  $('#app').querySelectorAll('[data-fbanco]').forEach(b => b.onclick = () => { const v = b.dataset.fbanco, k = v.lastIndexOf('|'); tocar(v.slice(0, k), { tipo: 'banco', p: v.slice(k + 1) }); });
+  $('#app').querySelectorAll('[data-fpbanco]').forEach(b => b.onclick = () => { const cf = st.campo[b.dataset.fpbanco]; if (cf && CAMPO_SEL?.tipo === 'xi') cf.xi[CAMPO_SEL.i] = null; CAMPO_SEL = null; salvar(st); PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-ffechar]').forEach(b => b.onclick = () => { CAMPO_SEL = null; PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-fform]').forEach(sel => sel.onchange = () => { const ck = sel.dataset.fform; st.campo[ck] = { f: sel.value, xi: escalarAuto(timeDe(ck), sel.value) }; CAMPO_SEL = null; salvar(st); PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-fauto]').forEach(b => b.onclick = () => { const ck = b.dataset.fauto; st.campo[ck].xi = escalarAuto(timeDe(ck), st.campo[ck].f); CAMPO_SEL = null; salvar(st); PAGES.diretoria(q); });
   const wpp = Ls => `*Copa Bagaço 2027 – proposta de times* (${new Date().toLocaleDateString('pt-BR')})\n\n` + Ls.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => { const co = (st.coord || {})[L.cat + '|' + L.times[i]]; return `\n*${L.times[i]}* (${t.length})${co ? '\nCoordenador: ' + (porP[co]?.nome || pname(co)) : ''}\n` + t.map(p => porP[p]).filter(Boolean).sort(porPosicao).map(a => `• ${a.goleiro ? '🧤 ' + a.nome.replace(/\s+[-–]\s+Goleiro$/i, '') : a.nome + ' – ' + posTxt(a)}${a.novo ? ' (novo)' : ''}`).join('\n'); }).join('\n')).join('\n\n') + '\n\n_Proposta para discussão da Diretoria._';
   $('#copiar').onclick = () => copiarOuCompartilhar(wpp(LIGAS.filter(L => !fcat || L.cat === fcat)), $('#copiar'));
   $('#app').querySelectorAll('[data-wpp]').forEach(b => b.onclick = () => copiarOuCompartilhar(wpp(LIGAS.filter(L => L.cat === b.dataset.wpp)), b));

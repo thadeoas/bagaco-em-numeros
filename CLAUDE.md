@@ -11,14 +11,11 @@ Leia o LEIA-ME.md antes de começar: ele tem o formato dos dados, a conferência
 
 ## Identidade visual (igual ao site oficial)
 
-Azul `#173c80`, azul escuro `#0f254c`, dourado `#efbf39`. Fontes Montserrat (títulos) e Roboto (texto). Não usar o logo/mascote oficial sem autorização da liga.
+Azul `#173c80`, azul escuro `#0f254c`, dourado `#efbf39`. Fontes Montserrat (títulos) e Roboto (texto). A Presidência liberou o uso do logo oficial.
 
 ## Próximos passos
 
-1. Escrever o scraper (`scraper/`) que lê as páginas `https://turmadobagaco.com.br/jogo/<jogo_id>/` e o calendário `https://turmadobagaco.com.br/calendario-de-jogos/`, busca só jogos novos ou sem placar e regenera `app/data.js` no mesmo formato. Ao terminar, rodar as checagens: placar x gols registrados, IDs desconhecidos, jogos duplicados.
-2. Colocar o projeto num repositório GitHub, agendar o scraper semanalmente com GitHub Actions (domingo à noite, depois da rodada de sábado) e publicar `app/` (GitHub Pages ou subdomínio na Hostinger).
-3. Investigar a falta de jogos de 2023-2º semestre.
-4. Fase 2 (futuro): área do coordenador com confirmação de presença por link, sem login para o jogador.
+Ver o LEIA-ME.md (seções "Estado em 04/12/2026" e "Ideias guardadas para depois"). O scraper e a atualização automática (GitHub Actions) já existem em `scraper/`.
 
 ## Regras dos dados
 

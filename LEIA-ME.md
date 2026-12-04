@@ -66,3 +66,18 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - **Pendências de nomes**: "Maurinho" (árbitro) ainda sem saber se é Mauricinho ou Mauro; "Rodrigo" e "Rodrigão" separados.
 - **Distribuição 2027**: notas, espinhas, regras, versões e versão final sincronizam pela planilha "Bagaço – Diretoria 2027" (Apps Script). Endereço e código da planilha **não** vão para o repositório.
 - **Próximos passos combinados**: inscrições 2027 por link (alimenta o Montador), piloto automático semanal (testes + súmulas novas), divulgação do app (QR code), conversa com a nova Diretoria sobre tornar o app oficial, lista "Conferir" das leituras.
+
+## Modo FIFA (aba 3. Times → ⚽ Campo), 04/12/2026
+
+Campo com formação (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 4-5-1), 11 titulares como cartas (nota = média dos avaliadores ou sugestão pelos números), banco, ficha do atleta ao tocar e troca tocando em dois jogadores. "Escalar automático" põe o melhor de cada posição. Posição em vermelho = improvisado. A escalação fica em `st.campo` (chave `campo`, sincroniza pela planilha). Pensado para reaproveitar na Fase 2 (coordenador escala o time do sábado).
+
+## Ideias guardadas para depois (04/12/2026)
+
+Em ordem de impacto:
+1. **Confirmação de presença por link (Fase 2)**: jogador confirma sem login; o coordenador escala o time do sábado usando o mesmo campo do modo FIFA.
+2. **Suspensões automáticas**: calcular "suspenso na próxima rodada" pelos cartões, seguindo o código de disciplina.
+3. **"Meu perfil" fixo**: o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
+4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
+5. **Craque da rodada por voto**: mesmo esquema de link sem login da presença.
+
+Coordenadores 2026-2º sem como avaliadores: a regra já está em `app/diretoria.js` (`COORD_2026`, nota para o próprio time com peso ½). Faltam os nomes.

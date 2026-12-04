@@ -557,3 +557,54 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .av-t{width:100%;border-collapse:collapse}.av-t td{padding:5px 0;border-bottom:1px solid var(--line)}
 .aviso-faixa{display:block;background:#efbf39;color:#0f254c;border-radius:12px;padding:10px 14px;margin:0 0 12px;text-decoration:none;font-size:14px}
 .aviso-faixa span{float:right;font-weight:600}
+
+/* modo FIFA da montagem */
+.fifa__top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 10px}
+.fifa__time{display:flex;align-items:center;gap:8px;font:700 16px Montserrat,sans-serif;margin-right:auto}
+.fifa__top select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fifa__eq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.fifa__eq>div{display:grid;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.fifa__eq b{font:700 20px Montserrat,sans-serif;color:var(--brand)}
+.fbar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.fbar i{display:block;height:100%;background:#efbf39}
+.fifa{border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.fifa__campo{position:relative;aspect-ratio:3/4;max-height:720px;margin:0 auto;
+  background:repeating-linear-gradient(180deg,#2f8f46 0 10%,#2a8340 10% 20%);}
+.fifa__campo::before{content:"";position:absolute;inset:3%;border:2px solid rgba(255,255,255,.55);border-radius:4px;
+  background:radial-gradient(circle at 50% 50%,transparent 11%,rgba(255,255,255,.55) 11.3%,transparent 11.8%),linear-gradient(transparent calc(50% - 1px),rgba(255,255,255,.55) calc(50% - 1px),rgba(255,255,255,.55) calc(50% + 1px),transparent calc(50% + 1px))}
+.fifa__campo::after{content:"";position:absolute;left:30%;right:30%;bottom:3%;height:13%;border:2px solid rgba(255,255,255,.55);border-bottom:0}
+.fifa__pos{position:absolute;transform:translate(-50%,-50%);z-index:1}
+.fc{position:relative;display:grid;justify-items:center;gap:1px;width:74px;padding:14px 3px 4px;border-radius:10px 10px 14px 14px;border:0;cursor:pointer;
+  background:linear-gradient(160deg,#fff6d6,#efbf39);color:#0f254c;box-shadow:0 2px 6px rgba(0,0,0,.35);font:inherit;transition:transform .12s}
+.fc:active{transform:scale(.96)}
+.fc--esp{background:linear-gradient(160deg,#dfe8ff,#173c80);color:#fff}
+.fc--sel{outline:3px solid #fff;box-shadow:0 0 0 6px rgba(239,191,57,.9),0 4px 10px rgba(0,0,0,.4);transform:scale(1.06)}
+.fc .av{width:36px;height:36px;border-color:rgba(255,255,255,.8);cursor:pointer}
+.fc__ov{position:absolute;top:2px;left:5px;font:800 13px Montserrat,sans-serif}
+.fc__ov--g{position:static;font-size:26px;color:var(--brand);margin-left:auto}
+.fc__esp{position:absolute;top:1px;right:4px;font-size:11px}
+.fc__nm{font:700 11px Roboto,sans-serif;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc__papel{font:700 9.5px Montserrat,sans-serif;background:#0f254c;color:#fff;border-radius:6px;padding:0 5px;letter-spacing:.3px}
+.fc--esp .fc__papel{background:#efbf39;color:#0f254c}
+.fc__papel--fora{background:#c0392b!important;color:#fff!important}
+.fc--vazio{background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.75);color:#fff;box-shadow:none;padding:10px 3px 6px;min-height:72px}
+.fc__plus{font:700 22px Montserrat,sans-serif;line-height:1}
+.fifa__banco{margin-top:10px;background:#0f254c;border-radius:14px;padding:8px 10px 10px}
+.fifa__bt{color:#efbf39;font:700 12px Montserrat,sans-serif;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+.fifa__bl{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x proximity}
+.fifa__bl .fc{flex:none;scroll-snap-align:start}
+.fficha{margin-top:12px;border:2px solid #efbf39;border-radius:14px;padding:12px;background:var(--card)}
+.fficha__top{display:flex;align-items:center;gap:10px}.fficha__top .av{width:54px;height:54px}
+.fficha__nm{font:700 17px Montserrat,sans-serif}
+.fficha__st{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.fst{display:grid;justify-items:center;background:var(--bg);border-radius:10px;padding:6px 4px;text-align:center}
+.fst b{font:700 17px Montserrat,sans-serif;color:var(--brand)}.fst span{font-size:11px;color:var(--muted,#5b6577)}
+.fficha__dica{background:rgba(239,191,57,.18);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:8px}
+.fficha select{font:inherit;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+@media (max-width:560px){
+  .fifa__eq{grid-template-columns:repeat(2,1fr)}
+  .fc{width:58px;padding:12px 2px 3px}.fc .av{width:28px;height:28px}
+  .fc__nm{font-size:9.5px;max-width:54px}.fc__ov{font-size:11px;left:4px}.fc__papel{font-size:8.5px;padding:0 3px}
+  .fc--vazio{min-height:58px}
+  .fficha__st{grid-template-columns:repeat(3,1fr)}
+}
+.fficha .fc__ov--g{position:static;font:800 28px Montserrat,sans-serif;color:var(--brand);margin-left:auto}
