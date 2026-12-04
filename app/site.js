@@ -210,7 +210,7 @@ PAGES.mais = () => {
   const linkar = t => {
     let h = esc(t);
     for (const [id, n] of nomes) {
-      const re = new RegExp(`(^|[^\\wÀ-ú])(${esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\wÀ-ú])`, 'g');
+      const re = new RegExp(`(^|[^\\wÀ-ú])(${esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\wÀ-ú])`, 'gi');
       if (re.test(h)) h = h.replace(re, `$1<a href="#/jogador/${encodeURIComponent(id)}">$2</a>`);
     }
     return h;
@@ -221,6 +221,6 @@ PAGES.mais = () => {
     const m = B.byId[parts[1]]; if (!m || !m.com?.length) return;
     document.querySelector('#app').insertAdjacentHTML('beforeend', `<div class="card sec"><h2>💬 Comentários do jogo</h2>
       <div class="muted small" style="margin-bottom:6px">Registrados no site oficial (por exemplo, jogadores de bolsa e seus gols)</div>
-      ${m.com.map(c => `<div class="coment">${c.a ? `<b>${esc(c.a)}</b>` : ''}<p>${linkar(c.t)}</p></div>`).join('')}</div>`);
+      ${m.com.map(c => { const mt = c.t.match(/^(.*?)\s+disse:\s*(\d{2}\/\d{2}\/\d{4})?\s*(?:em\s*\d{1,2}:\d{2})?\s*([\s\S]*)$/i); const autor = mt ? mt[1] : c.a.replace(/\s*disse:?$/i, ''); const quando = mt?.[2] || ''; const txt = mt ? mt[3] : c.t; return `<div class="coment"><b>${esc(autor)}</b> <span class="muted small">${esc(quando)}</span><p>${linkar(txt)}</p></div>`; }).join('')}</div>`);
   };
 })();
