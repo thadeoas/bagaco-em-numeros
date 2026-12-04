@@ -134,8 +134,10 @@ const PARTN = { sim: '✅ Sim', nao: '❌ Não', duvida: '❓ Dúvida' };
 // peso de gols / aproveitamento / participação na nota, conforme a posição principal
 const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
 // foto do atleta (do site oficial) ou as iniciais quando não houver
+const ROSTO = window.BAGACO_ROSTO || {};
 const foto = p => {
-  const f = F[p]?.f, ini = pname(p).split(/\s+[-–]\s+|\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  // recorte só do rosto (scraper/rostos.py), todos do mesmo tamanho; senão a foto original
+  const f = ROSTO[p] ? 'rostos/' + ROSTO[p] : F[p]?.f, ini = pname(p).split(/\s+[-–]\s+|\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   return f ? `<img class="av" src="${esc(f)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'av av--i\\'>${esc(ini)}</span>'">` : `<span class="av av--i">${esc(ini)}</span>`;
 };
 // ordem de exibição do time: goleiro, defesa, meio, ataque

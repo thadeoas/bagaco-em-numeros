@@ -658,10 +658,10 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .c27__pp{position:absolute;top:28px;left:7px;font:800 9px Montserrat,sans-serif;letter-spacing:.3px}
 .c27__pp--fora{color:#fff!important;background:#d63a2f;border-radius:3px;padding:0 3px;left:5px}
 .c27__esp{position:absolute;top:42px;left:6px;font-size:10px}
-.c27__foto{margin-top:9px;margin-left:16px;height:46px;display:grid;place-items:end center}
-.c27 .av{width:42px;height:42px;border:0;box-shadow:none;background:rgba(0,0,0,.12);cursor:pointer}
+.c27__foto{position:absolute;top:11px;right:3px;display:grid;place-items:center}
+.c27 .av{width:34px;height:34px;object-fit:cover;object-position:center 30%;border:0;box-shadow:none;background:rgba(0,0,0,.12);cursor:pointer}
 .c27 .av--i{color:inherit;background:rgba(0,0,0,.1);font-size:13px}
-.c27__nm{margin-top:3px;width:100%;padding:2px 4px 0;border-top:1px solid rgba(0,0,0,.15);font:800 10px Montserrat,sans-serif;letter-spacing:.2px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.c27__nm{margin-top:58px;width:100%;padding:2px 4px 0;border-top:1px solid rgba(0,0,0,.15);font:800 10px Montserrat,sans-serif;letter-spacing:.2px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .c27--esp .c27__nm{border-color:rgba(255,255,255,.2)}
 .c27--sel{transform:translateY(-4px) scale(1.07);filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #efbf39) drop-shadow(0 0 14px rgba(239,191,57,.8))}
 .c27--troca{animation:c27pulsa 1s ease-in-out infinite}
@@ -684,8 +684,8 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .f27__ficha{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--f27l);border-radius:14px;padding:14px}
 .f27__ficha .c27--grande{width:150px;height:214px;cursor:default;transform:none!important}
 .f27__ficha .c27--grande .c27__ov{font-size:34px;top:18px;left:14px}.f27__ficha .c27--grande .c27__pp{top:56px;left:15px;font-size:13px}.f27__ficha .c27--grande .c27__esp{top:76px;left:14px;font-size:15px}
-.f27__ficha .c27--grande .c27__foto{margin-top:20px;margin-left:30px;height:92px}.f27__ficha .c27--grande .av{width:86px;height:86px;font-size:24px}
-.f27__ficha .c27--grande .c27__nm{font-size:15px;margin-top:6px}
+.f27__ficha .c27--grande .c27__foto{top:22px;right:8px}.f27__ficha .c27--grande .av{width:66px;height:66px;font-size:24px}
+.f27__ficha .c27--grande .c27__nm{font-size:15px;margin-top:112px}
 .f27__fnm{font:800 20px Montserrat,sans-serif;color:#fff}
 .f27__fsub{font-size:13px;color:var(--f27m);margin:2px 0 6px}
 .f27__radar{width:170px;height:170px;display:block;margin:2px 0 6px;color:#fff;float:right}
@@ -708,13 +708,13 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
   .f27__campo,.f27__leg,.f27__banco{grid-column:1}
   .f27__ficha,.f27__dica{grid-column:2;grid-row:3/span 3;margin-top:0;grid-template-columns:1fr;justify-items:center}
   .f27__ficha .f27__fd{width:100%}.f27__radar{float:none;margin:6px auto}
-  .c27{width:84px;height:114px}.c27__ov{font-size:20px}.c27__pp{top:31px}.c27 .av{width:50px;height:50px}.c27__foto{height:54px}
+  .c27{width:84px;height:114px}.c27__ov{font-size:20px}.c27__pp{top:31px}.c27 .av{width:40px;height:40px}.c27__foto{top:13px;right:4px}.c27__nm{margin-top:68px}
 }
 @media (max-width:560px){
   .f27__estadio{padding:8px;border-radius:14px;margin:0 -8px}
   .f27__hud{grid-template-columns:1fr 1fr}.f27__hb--larga{grid-column:1/-1;order:-1}
   .c27{width:56px;height:78px}.c27__ov{font-size:13px;top:7px;left:5px}.c27__pp{top:22px;left:5px;font-size:7.5px}.c27__esp{top:33px;left:4px;font-size:8px}
-  .c27__foto{margin-top:7px;margin-left:12px;height:36px}.c27 .av{width:33px;height:33px;font-size:10px}.c27__nm{font-size:8px;padding:1px 2px 0}
+  .c27__foto{top:9px;right:2px}.c27 .av{width:25px;height:25px;font-size:10px}.c27__nm{font-size:8px;padding:1px 2px 0;margin-top:44px}
   .f27__ficha{grid-template-columns:1fr;justify-items:center}.f27__fd{width:100%}.f27__radar{float:none;margin:4px auto}
   .f27__atl{grid-template-columns:90px 1fr 26px}
 }

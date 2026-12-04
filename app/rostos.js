@@ -1,0 +1,1 @@
+window.BAGACO_ROSTO={};

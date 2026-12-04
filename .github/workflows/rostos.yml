@@ -1,0 +1,47 @@
+name: Recortar rostos
+
+on:
+  push:
+    branches: [main]
+    paths: ["scraper/rostos.py", ".github/workflows/rostos.yml"]
+  workflow_run:
+    workflows: ["Atualizar dados"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: rostos
+  cancel-in-progress: false
+
+jobs:
+  rostos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install opencv-python-headless==4.10.0.84 numpy requests
+      - run: python scraper/rostos.py
+      - name: Salvar se mudou
+        id: salvar
+        run: |
+          git add -A app/rostos app/rostos.js scraper/rostos_cache.json scraper/rostos_revisar.md
+          if git diff --cached --quiet; then echo "Nada novo."; echo "mudou=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name "bagaco-bot"
+          git config user.email "bagaco-bot@users.noreply.github.com"
+          git commit -m "Rostos recortados"
+          git pull --rebase origin main
+          git push
+          echo "mudou=1" >> "$GITHUB_OUTPUT"
+      # push feito pelo robô não dispara outro workflow: chama a publicação do app
+      - name: Publicar o app
+        if: steps.salvar.outputs.mudou == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publicar.yml --ref main
