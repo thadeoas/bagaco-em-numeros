@@ -480,7 +480,8 @@ PAGES.diretoria = q => {
           <div class="nota-lk">${a.novo ? '' : `<a class="small" href="#/jogador/${encodeURIComponent(a.p)}">ver ficha</a>`}<button class="nota-esp ${(st.esp[eu] || {})[a.p] ? 'on' : ''}" id="notaEsp" aria-pressed="${!!(st.esp[eu] || {})[a.p]}" title="Espinha: jogador-chave (poucos por liga)">🦴 espinha</button></div></div></div>
         <div class="nota-nums">${nums}</div>
         <div class="muted small">Números dos últimos 4 semestres. Compare com os atletas da <b>${esc(a.cat)}</b>: 3 é um jogador na média da categoria. ${outros ? `${outros} diretor(es) já avaliaram.` : ''}</div>
-        <div class="nota-bts">${[[1, 'fraco'], [2, 'abaixo'], [3, 'na média'], [4, 'bom'], [5, 'destaque']].map(([n, r]) => `<button class="nota-b ${(st.notas[eu] || {})[a.p] === n ? 'on' : ''}" data-nota="${n}"><b>${n}</b><span>${r}</span></button>`).join('')}</div>
+        <div class="nota-bts">${[[1, 'fraco'], [2, 'abaixo'], [3, 'na média'], [4, 'bom'], [5, 'destaque']].map(([n, r]) => `<button class="nota-b ${(st.notas[eu] || {})[a.p] === n ? 'on' : ''}" data-nota="${n}"><b>${n}</b><span>${r}</span></button>`).join('')}
+          ${[1.5, 2.5, 3.5, 4.5].map(n => `<button class="nota-b nota-b--meio ${(st.notas[eu] || {})[a.p] === n ? 'on' : ''}" data-nota="${n}" aria-label="nota ${String(n).replace('.', ',')}">${String(n).replace('.', ',')}</button>`).join('')}</div>
         <div class="filters" style="justify-content:space-between"><button class="btn" id="notaVolta" ${NOTA_HIST.length ? '' : 'disabled'}>↩️ Voltar</button><button class="btn" data-nota="0" title="Não entra na média deste atleta">Não conheço</button><button class="btn" id="notaPula">Pular ›</button></div>
         <div class="small nota-salvo" id="notaSalvo" role="status"></div><div class="muted small" style="text-align:center">No computador dá para usar as teclas 1 a 5 e E para espinha.${quemJa.length > 1 || (quemJa[0] && quemJa[0][0] !== eu) ? '<br>Andamento: ' + quemJa.map(([k, n]) => `${esc(k)} ${n}`).join(' · ') : ''}<br><a href="#" id="trocaEu">Não é ${esc(eu)}? Trocar</a></div></div>`;
     }
@@ -749,7 +750,7 @@ PAGES.diretoria = q => {
         <td>${selDet(a.p, 'det1', a.det, a.pos1, POSN[a.pos1] + ' – qual?')}${!a.novo && a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td>${selDet(a.p, 'det2', a.det2, a.pos2, a.pos2 ? POSN[a.pos2] + ' – qual?' : '—')}</td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
-        <td><select data-p="${esc(a.p)}" data-k="nota" ${eu ? '' : 'disabled title="Informe seu nome acima"'}><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option ${n === st.notas[eu]?.[a.p] ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+        <td><select data-p="${esc(a.p)}" data-k="nota" ${eu ? '' : 'disabled title="Informe seu nome acima"'}><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(n => `<option value="${n}" ${n === st.notas[eu]?.[a.p] ? 'selected' : ''}>${String(n).replace('.', ',')}</option>`).join('')}</select></td>
         <td class="n">${a.nAval ? `<b>${dec1(a.nota)}</b> <span class="muted small" title="${esc(avaliacoes(a.p).map(([k, v, w]) => k + ': ' + dec1(v) + (w < 1 ? ' (peso ½, próprio time)' : '')).join(', '))}">(${a.nAval})</span>` : `<span class="muted small" title="sugestão pelos números de jogo">sug. ${a.notaAuto}</span>`}</td></tr>`).join('')}
       </tbody></table></div>
       ${(() => { const f = lista.filter(a => a.fora && (!fcat || a.cat === fcat)); return f.length ? `<details class="sec forabox"><summary><b>❌ Fora de 2027 (${f.length})</b> <span class="muted small">quem não vai jogar não entra na montagem</span></summary>${f.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${esc(a.nome)}<br><span class="muted small">${a.goleiro ? 'Goleiro' : POSN[a.pos1]} · ${esc(a.cat)}${FORA_SALVOS.has(a.p) && st.aj[a.p]?.fora === undefined ? ' · confirmado pela Diretoria' : ''}</span></span></span><button class="btn mini" data-volta="${esc(a.p)}">↩ Trazer de volta</button></div>`).join('')}</details>` : ''; })()}
@@ -874,6 +875,7 @@ PAGES.diretoria = q => {
   // ---------- Modo FIFA: campo com formação, titulares, banco e ficha do atleta ----------
   st.campo ||= {};
   const overall = a => a.nAval ? a.nota : a.score || a.notaAuto;
+  const ov100 = v => Math.round(40 + (v - 1) * 14.75);   // nota 1–5 mostrada de 40 a 99, como no videogame
   const PAPEL_DET = { ZAG: 'Zagueiro', LAT: 'Lateral', VOL: 'Volante', MEI: 'Meia', ATA: 'Atacante' };
   const encaixe = (a, papel) => {   // quanto o atleta serve na função do campo (1 = posição dele)
     if (papel === 'GOL') return a.goleiro ? 1 : a.gkj > 0 ? 0.3 : 0;
@@ -948,7 +950,7 @@ PAGES.diretoria = q => {
       if (!a) return `<button type="button" class="c27 c27--vazio ${extra}" ${attrs}><span class="c27__plus">+</span><span class="c27__pp">${papel}</span></button>`;
       const fit = papel ? encaixe(a, papel) : 1, ov = overall(a);
       return `<button type="button" class="c27 c27--${nivel(ov)} ${a.espinha ? 'c27--brilho' : ''} ${extra}" ${attrs} title="${esc(a.nome)}">
-        <span class="c27__ov">${dec1(ov)}</span><span class="c27__pp ${fit < 0.6 ? 'c27__pp--fora' : ''}">${papel || (a.goleiro ? 'GOL' : posTxt(a, true).split('/')[0])}</span>${a.espinha ? '<span class="c27__esp">🦴</span>' : ''}
+        <span class="c27__ov">${ov100(ov)}</span><span class="c27__pp ${fit < 0.6 ? 'c27__pp--fora' : ''}">${papel || (a.goleiro ? 'GOL' : posTxt(a, true).split('/')[0])}</span>${a.espinha ? '<span class="c27__esp">🦴</span>' : ''}
         <span class="c27__foto">${foto(a.p)}</span><span class="c27__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.part === 'duvida' ? ' ❓' : ''}</span></button>`;
     };
     // ligações de entrosamento: cada posição com as 2–3 mais próximas
@@ -968,17 +970,17 @@ PAGES.diretoria = q => {
     const notasLiga = times.map(tt => med(tt, overall)), nEl = med(t, overall), rank = 1 + notasLiga.filter(v => v > nEl + 1e-9).length;
     const naPos = cf.xi.filter((p, i) => p && encaixe(porP[p], slots[i].r) >= 0.6).length;
     const hud = `<div class="f27__hud">
-      <div class="f27__hb"><span>OVERALL</span><b>${dec1(ovXI)}</b><em class="f27__est">${estrelas(ovXI)}</em></div>
+      <div class="f27__hb"><span>OVERALL</span><b>${ov100(ovXI)}</b><em class="f27__est">${estrelas(ovXI)}</em></div>
       <div class="f27__hb f27__hb--larga"><span>ENTROSAMENTO <small>jogos juntos nos últimos 4 semestres</small></span><b>${entros}</b><span class="f27__barra"><i style="width:${entros}%"></i></span></div>
       <div class="f27__hb"><span>NA POSIÇÃO</span><b>${naPos}/${slots.length}</b><em>${naPos < xiA.length ? '⚠️ ' + (xiA.length - naPos) + ' improvisado(s)' : 'sem improviso'}</em></div>
-      <div class="f27__hb"><span>ELENCO</span><b>${dec1(nEl)}</b><em>${rank}º de ${times.length} · ${dec1(med(t.filter(a => a.idade), a => a.idade))} anos</em></div></div>`;
+      <div class="f27__hb"><span>ELENCO</span><b>${ov100(nEl)}</b><em>${rank}º de ${times.length} · ${dec1(med(t.filter(a => a.idade), a => a.idade))} anos</em></div></div>`;
     const sa = selAqui && porP[selAqui.tipo === 'xi' ? cf.xi[selAqui.i] : selAqui.p];
     let fichaHTML = '<div class="f27__dica">👆 Toque num jogador para abrir a carta dele. Para mudar alguém de lugar, abra a carta e use 🔄 Trocar de lugar.</div>';
     if (sa) {
       const av = avaliacoes(sa.p), fixo = (st.fix || {})[sa.p] === ti, at = atributos(sa), ov = overall(sa);
       const parc = t.filter(x => x.p !== sa.p).map(x => [x, jj(sa.p, x.p)]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 4);
       fichaHTML = `<div class="f27__ficha">
-        <div class="c27 c27--${nivel(ov)} c27--grande ${sa.espinha ? 'c27--brilho' : ''}"><span class="c27__ov">${dec1(ov)}</span><span class="c27__pp">${sa.goleiro ? 'GOL' : posTxt(sa, true).split('/')[0]}</span>${sa.espinha ? '<span class="c27__esp">🦴</span>' : ''}<span class="c27__foto">${foto(sa.p)}</span><span class="c27__nm">${esc(sa.nome.split(/\s+[-–]\s+/)[0])}</span>
+        <div class="c27 c27--${nivel(ov)} c27--grande ${sa.espinha ? 'c27--brilho' : ''}"><span class="c27__ov">${ov100(ov)}</span><span class="c27__pp">${sa.goleiro ? 'GOL' : posTxt(sa, true).split('/')[0]}</span>${sa.espinha ? '<span class="c27__esp">🦴</span>' : ''}<span class="c27__foto">${foto(sa.p)}</span><span class="c27__nm">${esc(sa.nome.split(/\s+[-–]\s+/)[0])}</span>
           <span class="c27__at">${at.map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('')}</span></div>
         <div class="f27__fd"><b class="f27__fnm">${esc(sa.nome)}</b> ${ESP(sa)}<div class="f27__fsub">${esc(sa.goleiro ? 'Goleiro' : posTxt(sa))} · ${sa.idade ?? '?'} anos${sa.part === 'duvida' ? ' · ❓ dúvida' : ''} · <span class="f27__est">${estrelas(ov)}</span></div>
           ${radar(at)}

@@ -718,3 +718,9 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
   .f27__ficha{grid-template-columns:1fr;justify-items:center}.f27__fd{width:100%}.f27__radar{float:none;margin:4px auto}
   .f27__atl{grid-template-columns:90px 1fr 26px}
 }
+/* notas com meio ponto: os meios ficam entre os inteiros */
+.nota-bts{grid-template-columns:repeat(10,1fr);row-gap:6px}
+.nota-bts .nota-b{grid-column:span 2}
+.nota-bts .nota-b--meio{grid-row:2;padding:5px 0;font:700 .85rem Montserrat,sans-serif;border-width:1.5px}
+.nota-bts .nota-b--meio:nth-of-type(6){grid-column:2/span 2}.nota-bts .nota-b--meio:nth-of-type(7){grid-column:4/span 2}
+.nota-bts .nota-b--meio:nth-of-type(8){grid-column:6/span 2}.nota-bts .nota-b--meio:nth-of-type(9){grid-column:8/span 2}
