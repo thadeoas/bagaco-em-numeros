@@ -513,3 +513,9 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .nota-esp.on{background:#efbf39;border-color:#efbf39;color:#0f254c;font-weight:700}
 .nota-salvo{text-align:center;color:#2e7d32;min-height:1.2em;margin-bottom:4px}
 .esp{font-size:.9em}
+.regra{padding:5px 0;border-bottom:1px solid #eef1f6}
+.regra-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.regra-f select{max-width:100%;flex:1 1 180px;padding:6px;border:1px solid #cdd5e4;border-radius:8px;font:inherit}
+.nota-busca input{width:100%;padding:8px 10px;border:1px solid #cdd5e4;border-radius:999px;font:inherit;font-size:.9rem;margin-bottom:10px}
+.nota-b.on{background:#173c80;color:#fff}
+.gkc{background:#fff8e1;border:1px solid #efbf39;border-radius:10px;padding:10px}
