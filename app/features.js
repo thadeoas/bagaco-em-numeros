@@ -102,7 +102,7 @@ PAGES.tabelas = q => {
   const ms = matches.filter(filterFn(cat, season));
   const comps = [...new Set(ms.slice().sort((a, b) => a.date.localeCompare(b.date)).map(m => m.comp))];
   const ch = champions.filter(r => r.season === season && (!cat || r.cat === cat));
-  $('#app').innerHTML = `<div class="hero"><div><h1>Tabelas</h1><div class="muted">${esc(season)} · <a href="#/campeoes">ver todos os campeões →</a></div></div>
+  $('#app').innerHTML = `<div class="hero"><div><h1>Tabelas</h1><div class="muted">${esc(season)} · <a href="#/campeoes">ver todos os campeões →</a></div><div class="filters" style="margin-top:8px"><a class="btn on" href="#/simulador${cat ? '?cat=' + encodeURIComponent(cat) : ''}">🔮 Simulador: e se…?</a></div></div>
     ${filtersHTML(cat, season).replace('<option value="">Todas as temporadas</option>', '')}</div>
     <div class="grid g3 sec">${ch.map(champCard).join('')}</div>
     ${ch.filter(r => r.st.length).map(r => `<div class="card sec"><h2>Campanha no semestre · ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:8px">Soma de todos os turnos/fases (sem mata-mata)</div><div id="camp-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}

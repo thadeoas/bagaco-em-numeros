@@ -451,3 +451,11 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 
 /* cartões só do tamanho do conteúdo (não esticam até a altura do vizinho) */
 .grid { align-items: start; }
+
+/* simulador */
+.sim__j { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sim__l { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; margin-top: 4px; }
+.sim__b { font: 600 13px Roboto, sans-serif; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim__b.on { background: #173c80; color: #fff; border-color: #173c80; }
+.sim__corte td { border-bottom: 2px dashed #efbf39; }
+@media (max-width: 760px) { .sim__x { display: none; } .sim__t .club-crest, .sim__t .badge { display: none; } }

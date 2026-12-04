@@ -1,0 +1,79 @@
+/* Simulador "e se…": marque os resultados dos jogos que faltam e veja a classificação do turno,
+   quem já garantiu vaga, quem está fora e a chance de cada time (todas as combinações). */
+(() => {
+const B = window.BG;
+const { $, esc, cname, fmtDate, matches, seasons, PAGES } = B;
+const turno = c => (c.match(/(\d)º\s*Turno/i) || [])[1];
+const nomeCurto = c => c.replace(/^Campeonato [^–-]+ \d{4} – /, '').replace(/ – \d.*Semestre$/, '');
+const escolha = {};   // id do jogo -> 'h' | 'e' | 'a'
+
+function tabela(jogos, bonus, res, abertos = new Set()) {
+  const t = {};
+  const add = c => t[c] ||= { c, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: bonus[c] || 0, bonus: bonus[c] || 0 };
+  for (const m of jogos) {
+    add(m.home); add(m.away);
+    let hs = m.hs, as = m.as;
+    if (abertos.has(m.id)) { const r = res[m.id]; if (!r) continue; [hs, as] = r === 'h' ? [1, 0] : r === 'a' ? [0, 1] : [0, 0]; }
+    else if (!m.fin || hs == null) continue;   // jogos já disputados entram com o placar real
+    for (const [c, g, s] of [[m.home, hs, as], [m.away, as, hs]]) {
+      const o = t[c]; o.j++; o.gp += g; o.gc += s;
+      if (g > s) { o.v++; o.pts += 3; } else if (g === s) { o.e++; o.pts++; } else o.d++;
+    }
+  }
+  return Object.values(t).map(o => ({ ...o, sg: o.gp - o.gc }))
+    .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
+}
+
+PAGES.simulador = q => {
+  const atual = seasons[0];
+  const season = q.get('t') || atual, cat = q.get('cat') || 'Sênior';
+  const comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turno(m.comp)).map(m => m.comp))].sort((a, b) => turno(a) - turno(b));
+  const pend = matches.filter(m => m.season === season && m.cat === cat && turno(m.comp) && !m.fin);
+  const comp = q.get('c') || (pend[0]?.comp) || comps[comps.length - 1];
+  const jogosT = comp ? matches.filter(m => m.comp === comp).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) : [];
+  const datas = [...new Set(jogosT.map(m => m.date))];
+  // "a partir de": trata como não jogados os jogos desta data em diante (para simular um turno que já acabou)
+  const desde = q.get('desde') || (jogosT.some(m => !m.fin) ? jogosT.find(m => !m.fin).date : datas[datas.length - 1]);
+  const abertos = jogosT.filter(m => !m.fin || m.date >= desde), fechados = jogosT.filter(m => !abertos.includes(m));
+  // bônus: 1º e 2º do turno anterior começam com 1 ponto
+  const tn = +turno(comp || ''), bonus = {};
+  const ant = comps.find(c => +turno(c) === tn - 1);
+  if (ant) { const st = tabela(matches.filter(m => m.comp === ant), {}); st.slice(0, 2).forEach(x => bonus[x.c] = 1); }
+  const vagas = tn === 3 ? 4 : 2, oQue = tn === 3 ? 'semifinal' : 'bônus de 1 ponto no próximo turno';
+  const ab = new Set(abertos.map(m => m.id)), res = {};
+  for (const m of abertos) if (escolha[m.id]) res[m.id] = escolha[m.id];
+  const atualT = tabela(jogosT, bonus, res, ab);
+  // todas as combinações dos jogos sem resultado marcado (ou 20 mil sorteios se forem muitas)
+  const livres = abertos.filter(m => !escolha[m.id]), times = atualT.map(x => x.c);
+  const conta = Object.fromEntries(times.map(c => [c, { top: 0, min: 99, max: 0 }]));
+  const total = 3 ** livres.length, exato = total <= 59049, n = exato ? total : 20000;
+  const op = ['h', 'e', 'a'];
+  for (let k = 0; k < n; k++) {
+    const r = { ...res };
+    let x = k; for (const m of livres) { r[m.id] = exato ? op[x % 3] : op[Math.floor(Math.random() * 3)]; x = Math.floor(x / 3); }
+    tabela(jogosT, bonus, r, ab).forEach((o, i) => { const c = conta[o.c]; if (i < vagas) c.top++; c.min = Math.min(c.min, i + 1); c.max = Math.max(c.max, i + 1); });
+  }
+  const pct = c => Math.round(100 * conta[c].top / n);
+  const status = c => { const p = conta[c].top / n; return !livres.length ? (atualT.findIndex(x => x.c === c) < vagas ? '✅ classificado' : '—') : p === 1 ? '✅ garantido' : p === 0 ? '❌ sem chance' : `${pct(c)}%`; };
+  const sel = (nome, val, opts) => `<select data-q="${nome}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const botao = (m, v, t) => `<button class="sim__b ${escolha[m.id] === v ? 'on' : ''}" data-m="${esc(m.id)}" data-v="${v}">${t}</button>`;
+  $('#app').innerHTML = `<div class="hero"><div><h1>Simulador: e se…?</h1><div class="muted">Marque o resultado dos jogos que faltam e veja quem fica com a ${esc(oQue)}.</div></div></div>
+    <div class="filters">${sel('t', season, seasons.slice(0, 6).map(s => [s, s]))}${sel('cat', cat, B.CATS.map(c => [c, c]))}${sel('c', comp || '', comps.map(c => [c, nomeCurto(c)]))}
+      ${sel('desde', desde, datas.map(d => [d, 'simular a partir de ' + fmtDate(d)]))}</div>
+    ${!comp ? '<div class="empty">Sem turnos nesta categoria e semestre.</div>' : `
+    <div class="grid g2 sec">
+      <div class="card"><h2>Jogos para simular <span class="muted small">(${abertos.length})</span></h2>
+        ${abertos.length ? abertos.map(m => `<div class="sim__j"><div class="muted small">${fmtDate(m.date)} ${esc(m.time)}${m.fin ? ` · foi ${m.hs} × ${m.as}` : ''}</div>
+          <div class="sim__l">${botao(m, 'h', esc(cname(m.home)))}${botao(m, 'e', 'Empate')}${botao(m, 'a', esc(cname(m.away)))}</div></div>`).join('') : '<div class="muted">Este turno não tem mais jogos. Escolha uma data em "simular a partir de".</div>'}
+        ${Object.keys(escolha).length ? '<button class="btn" id="simLimpa" style="margin-top:10px">Limpar resultados marcados</button>' : ''}
+        <p class="muted small">Toque no time que vence ou em Empate; toque de novo para desmarcar. Jogos sem marcação entram em todas as combinações possíveis.</p></div>
+      <div class="card"><h2>Classificação simulada</h2><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Time</th><th class="n">Pts</th><th class="n sim__x">J</th><th class="n sim__x">V</th><th class="n">SG</th><th class="n">${tn === 3 ? 'Semi' : 'Top 2'}</th><th class="n">Pode ficar</th></tr></thead><tbody>
+        ${atualT.map((o, i) => `<tr class="${i === vagas - 1 ? 'sim__corte' : ''}"><td class="rk">${i + 1}</td><td class="sim__t">${B.badge(o.c)} ${esc(cname(o.c))}${o.bonus ? ' <span class="muted small" title="bônus do turno anterior">+1</span>' : ''}</td><td class="n"><b>${o.pts}</b></td><td class="n sim__x">${o.j}</td><td class="n sim__x">${o.v}</td><td class="n">${o.sg}</td><td class="n">${status(o.c)}</td><td class="n">${conta[o.c].min === conta[o.c].max ? conta[o.c].min + 'º' : conta[o.c].min + 'º a ' + conta[o.c].max + 'º'}</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="muted small">${livres.length ? (exato ? `Testadas todas as ${total.toLocaleString('pt-BR')} combinações dos ${livres.length} jogos sem marcação, cada resultado igualmente provável.` : `${livres.length} jogos sem marcação: ${n.toLocaleString('pt-BR')} sorteios.`) : 'Todos os resultados estão definidos.'} Desempate: pontos, vitórias, saldo e gols (na simulação as vitórias contam como 1 × 0, então saldo e gols podem mudar o desempate de verdade). ${tn > 1 ? 'O +1 é o bônus do 1º e do 2º do turno anterior.' : ''} ${tn === 3 ? 'Os 4 primeiros vão à semifinal (1º e 2º jogam pelo empate).' : ''}</p></div>
+    </div>`}`;
+  $('#app').querySelectorAll('[data-q]').forEach(s => s.onchange = () => { const p = new URLSearchParams(q); p.set(s.dataset.q, s.value); if (s.dataset.q !== 'desde') p.delete('desde'); if (s.dataset.q === 't' || s.dataset.q === 'cat') p.delete('c'); location.hash = '#/simulador?' + p; });
+  $('#app').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const id = b.dataset.m; escolha[id] = escolha[id] === b.dataset.v ? undefined : b.dataset.v; if (!escolha[id]) delete escolha[id]; PAGES.simulador(q); });
+  $('#simLimpa')?.addEventListener('click', () => { for (const k of Object.keys(escolha)) delete escolha[k]; PAGES.simulador(q); });
+};
+})();
