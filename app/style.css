@@ -249,3 +249,5 @@ h1 .badge { vertical-align: 6px; }
 .av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--line); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
 .av--i { display: inline-grid; place-items: center; font: 700 12px Montserrat, sans-serif; color: var(--brand); background: rgba(23,60,128,.1); }
 td.quem { white-space: nowrap; }
+.seg .segl { font: 600 13px Roboto, sans-serif; color: var(--muted); padding: 5px 14px; border-radius: 999px; text-decoration: none; }
+.seg .segl.on { background: var(--brand); color: #fff; }

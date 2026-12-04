@@ -118,7 +118,8 @@ function montar(grupo, nTimes) {
 
 // ---------- Página ----------
 PAGES.diretoria = q => {
-  const aba = q.get('aba') || 'atletas';
+  const aba = q.get('aba') || 'atletas', fcat = q.get('cat') || '';
+  const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
   const st = carregar(); st.aj ||= {}; st.times ||= {};
   const posAj = Object.fromEntries(Object.entries(st.aj).filter(([, v]) => v.pos1 || v.pos2).map(([p, v]) => [p, [v.pos1, v.pos2]]));
   const base = atletas(posAj);
@@ -132,7 +133,7 @@ PAGES.diretoria = q => {
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
   const head = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
-    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria">1. Atletas</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times">2. Times</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste: Sênior atual</a></div></div>`;
+    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">2. Times</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste: Sênior atual</a></div></div>`;
 
   if (aba === 'teste') {
     // aplica a nota nos times reais da Sênior do semestre atual, usando só os semestres ANTERIORES
@@ -168,9 +169,9 @@ PAGES.diretoria = q => {
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
     $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). Condição física e nível técnico o app não mede: ajuste a nota e a categoria de cada um. Os ajustes ficam salvos só neste aparelho.</div>
-      <div class="kpis">${cont}</div>
+      <div class="kpis">${cont}</div>${filtro('')}
       <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
-      ${lista.map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
+      ${lista.filter(a => !fcat || a.cat === fcat).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
@@ -217,7 +218,7 @@ PAGES.diretoria = q => {
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
   $('#app').innerHTML = head + `<div class="card sec small">Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
-    ${blocos.join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
+    ${filtro('times')}${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
   $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {
     const ids = st.times[sel.dataset.cat], p = sel.dataset.mover;
