@@ -10,7 +10,7 @@ const LIGAS = [
 ];
 const CHAVE = 'bagaco-diretoria-2027-v2';
 // Diretoria de Esportes do triênio 2027–2029 (comunicado oficial da liga), por categoria
-const DIR_ESP = { 'Sênior': ['Preto', 'Felipe Ótica', 'Zé'], 'Master': ['Boca', 'Lino', 'Januário'], 'Super Master': ['Martoni', 'Abdalla', 'Rivetti'] };
+const DIR_ESP = { 'Sênior': ['Preto', 'Felipe Ótica', 'Zé Rodrigo'], 'Master': ['Boca', 'Lino', 'Januário'], 'Super Master': ['Martoni', 'Abdalla', 'Rivetti'] };
 const carregar = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } };
 // ---------- Diretoria compartilhada: cada ajuste vira uma "chave" guardada numa planilha Google (Apps Script) ----------
 // Vale a última alteração de cada chave (atleta, avaliador, categoria...), então duas pessoas mexendo em coisas diferentes não se atropelam.
