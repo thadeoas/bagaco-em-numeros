@@ -24,8 +24,8 @@ const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] }
 const dec1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
 // ---------- Atletas: quem jogou em 2026, com números dos últimos 4 semestres ----------
-function atletas(posAjuste = {}) {
-  const ult = B.seasons.slice(0, 4), ativos = new Set();
+function atletas(posAjuste = {}, opts = {}) {
+  const ult = opts.semestres || B.seasons.slice(0, 4), ativos = new Set(opts.ativos || []);
   const st = {}, timeJogos = {};
   const pontos = (m, side) => { const r = B.resultFor(m, side); return r === 'V' ? 3 : r === 'E' ? 1 : 0; };
   for (const m of matches) {
@@ -37,12 +37,12 @@ function atletas(posAjuste = {}) {
       if (pos === 'g') { o.gkj++; o.gs += side === 'h' ? m.as : m.hs; }
       o.j++; o.sems.add(m.season); if (pos) o.pc[pos] = (o.pc[pos] || 0) + 1; if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
       const r = B.resultFor(m, side); o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0;
-      if (m.season.startsWith('2026')) ativos.add(p);
+      if (!opts.ativos && m.season.startsWith('2026')) ativos.add(p);
     }
     for (const [k, , p] of m.ev) if (p && st[p] && (k === 'G' || k === 'P')) st[p].g++;
   }
   const lista = [...ativos].map(p => {
-    const o = st[p], sems = o.sems.size;
+    const o = st[p] || { j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, sems: new Set(['x']), gkCat: {}, pc: {}, jogos: [] }, sems = o.sems.size;
     const gkCat = Object.entries(o.gkCat).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
     // impacto: aproveitamento do time com ele em campo menos o aproveitamento do mesmo time sem ele
     let dif = 0, peso = 0;
@@ -63,8 +63,8 @@ function atletas(posAjuste = {}) {
     return { p, nome: pname(p), idade: idadeEm(p), j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
   // nota automática 1 a 5: gols por jogo (40%), aproveitamento (35%) e participação (25%), em percentis dentro da faixa de idade
-  for (const L of LIGAS) {
-    const grupo = lista.filter(a => (a.goleiro && a.gkCat ? a.gkCat : catPorIdade(a.idade)) === L.cat);
+  const grupos = opts.grupoUnico ? [lista] : LIGAS.map(L => lista.filter(a => (a.goleiro && a.gkCat ? a.gkCat : catPorIdade(a.idade)) === L.cat));
+  for (const grupo of grupos) {
     const pct = (k, a) => grupo.filter(x => x[k] < a[k]).length / Math.max(1, grupo.length - 1);
     for (const a of grupo) {
       const w = PESOS[a.pos1] || PESOS.m;
@@ -72,7 +72,8 @@ function atletas(posAjuste = {}) {
       const apr = 0.5 * pct('aprov', a) + 0.5 * pct('impacto', a);
       const gkGrupo = grupo.filter(x => x.goleiro), menosGols = gkGrupo.filter(x => x.gsj > a.gsj).length / Math.max(1, gkGrupo.length - 1);
       const s = a.goleiro ? 0.5 * menosGols + 0.25 * apr + 0.25 * pct('porSem', a) : w[0] * pct('gpj', a) + w[1] * apr + w[2] * pct('porSem', a);
-      a.notaAuto = Math.max(1, Math.min(5, Math.round(1 + s * 4)));
+      a.score = 1 + s * 4;
+      a.notaAuto = Math.max(1, Math.min(5, Math.round(a.score)));
     }
   }
   return lista.sort((a, b) => a.nome.localeCompare(b.nome));
@@ -126,7 +127,38 @@ PAGES.diretoria = q => {
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
   const head = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
-    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria">1. Atletas</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times">2. Times</a></div></div>`;
+    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria">1. Atletas</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times">2. Times</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste: Sênior atual</a></div></div>`;
+
+  if (aba === 'teste') {
+    // aplica a nota nos times reais da Sênior do semestre atual, usando só os semestres ANTERIORES
+    // (assim a nota não "sabe" o resultado deste semestre) e compara com a campanha de verdade
+    const atual = B.seasons[0];
+    const ms = matches.filter(m => m.season === atual && m.cat === 'Sênior' && m.fin);
+    const elenco = {};
+    for (const m of ms) for (const [side, list] of [['h', m.hl], ['a', m.al]]) { const c = side === 'h' ? m.home : m.away; for (const [pid] of list) { const e = (elenco[c] ||= {})[pid] ||= { p: pid, j: 0 }; e.j++; } }
+    const ids = new Set(Object.values(elenco).flatMap(e => Object.keys(e)));
+    const ant = B.seasons.slice(1, 5);
+    const notas = Object.fromEntries(atletas(posAj, { semestres: ant, ativos: ids, grupoUnico: true }).map(a => [a.p, a]));
+    const camp = B.standings(ms);
+    const linhas = camp.map((c, pos) => {
+      const el = Object.values(elenco[c.c] || {}).filter(e => e.j >= 3);   // quem jogou pelo menos 3 jogos pelo time
+      const comNota = el.filter(e => notas[e.p]?.j);
+      // média ponderada pelos jogos: quem jogou mais pesa mais no time
+      const media = comNota.reduce((s, e) => s + notas[e.p].score * e.j, 0) / (comNota.reduce((s, e) => s + e.j, 0) || 1);
+      const idade = el.reduce((s, e) => s + (idadeEm(e.p, atual.slice(0, 4) + '-08') || 0), 0) / (el.length || 1);
+      return { c: c.c, pos: pos + 1, pts: c.pts, j: c.j, sg: c.sg, media, idade, n: el.length, novos: el.length - comNota.length, el, comNota };
+    });
+    const ordemNota = [...linhas].sort((a, b) => b.media - a.media).map(x => x.c);
+    const acertos = linhas.filter(l => Math.abs(ordemNota.indexOf(l.c) + 1 - l.pos) <= 1).length;
+    $('#app').innerHTML = head + `<div class="card sec small">Teste da nota nos times de verdade da <b>Sênior ${esc(atual)}</b>. A nota de cada atleta foi calculada só com os 4 semestres <b>anteriores</b> (${ant.map(esc).join(', ')}), sem saber nada deste semestre. Depois, comparamos a nota média de cada elenco (ponderada pelos jogos de cada um) com a campanha real. Se a nota for boa, quem tinha elenco mais forte deveria estar mais em cima.</div>
+      <div class="card sec"><h2>Nota do elenco × campanha real</h2><div class="tbl-wrap"><table><thead><tr><th>Pos.</th><th>Time</th><th class="n">Pts</th><th class="n">SG</th><th class="n">Nota média</th><th class="n">Ordem pela nota</th><th class="n">Idade</th><th class="n">Atletas</th></tr></thead><tbody>
+      ${linhas.map(l => `<tr><td class="rk">${l.pos}º</td><td>${B.badge(l.c)} <a href="#/clube/${encodeURIComponent(l.c)}?t=${encodeURIComponent(atual)}">${esc(B.cname(l.c))}</a></td><td class="n">${l.pts}</td><td class="n">${l.sg}</td><td class="n"><b>${dec1(l.media)}</b></td><td class="n">${ordemNota.indexOf(l.c) + 1}º</td><td class="n">${dec1(l.idade)}</td><td class="n">${l.n}${l.novos ? ` <span class="muted small">(${l.novos} sem histórico)</span>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="muted small" style="margin-top:8px">${acertos} de ${linhas.length} times ficaram na mesma posição ou a uma posição de distância do que a nota previa. A campanha soma os 3 turnos, sem bônus. Conta como elenco quem jogou pelo menos 3 jogos pelo time.</p></div>
+      ${linhas.map(l => `<div class="card sec"><h3>${B.badge(l.c)} ${esc(B.cname(l.c))} <span class="muted small" style="text-transform:none">· ${l.pos}º · nota média ${dec1(l.media)}</span></h3>
+        ${l.el.sort((a, b) => (notas[b.p]?.score || 0) - (notas[a.p]?.score || 0)).map(e => { const a = notas[e.p]; return `<div class="tl"><span>${a?.goleiro ? '🧤 ' : ''}<a href="#/jogador/${encodeURIComponent(e.p)}">${esc(pname(e.p))}</a> <span class="muted small">${e.j} jogos · ${a?.j ? POSN[a.pos1] : 'sem histórico'}</span></span><b>${a?.j ? dec1(a.score) : '–'}</b></div>`; }).join('')}</div>`).join('')}`;
+    return;
+  }
 
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
