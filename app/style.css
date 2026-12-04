@@ -425,3 +425,26 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .sumario span:first-child { color: var(--muted); margin-right: 6px; font-size: 12.5px; }
 .nuvem summary { cursor: pointer; }
 .nuvem input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--card); color: var(--ink); }
+
+/* ficha do jogador */
+.ficha { background: #0f254c; color: #fff; border-radius: 20px; padding: 18px 20px 16px; position: relative; overflow: hidden; align-items: center;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px); box-shadow: 0 10px 30px rgba(15,37,76,.22); }
+.ficha::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #efbf39; }
+.ficha h1 { color: #fff; }
+.ficha .muted, .ficha .muted a { color: rgba(255,255,255,.72); }
+.ficha a { color: #efbf39; }
+.ficha .foto { border-color: #efbf39; }
+.ficha__id { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; }
+.ficha__id > .foto { grid-row: span 3; margin: 0; }
+.ficha__id > *:not(.foto) { grid-column: 2; }
+.ficha__clube { font: 600 13px Roboto, sans-serif; display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.85); }
+.ficha__clube span { color: rgba(255,255,255,.55); font-weight: 400; }
+.ficha .form .res { box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
+.ficha .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; }
+@media (max-width: 760px) { .ficha { margin: 0 -16px; border-radius: 0 0 20px 20px; } .ficha h1 { font-size: 26px; } }
+.chart { max-height: 230px; }
+.curios__g { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; }
+.curio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.curio__i { font-size: 20px; line-height: 1.2; }
+.curio__t { font-size: 12.5px; color: var(--muted); }
+.curio__v { font-weight: 600; }

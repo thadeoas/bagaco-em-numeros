@@ -256,10 +256,28 @@ function pagePlayer(p) {
   const best = Object.entries(goalsIn).filter(([, o]) => o.g >= 3).map(([id, o]) => ({ m: byId[id], g: o.g })).sort((a, b) => b.g - a.g || b.m.date.localeCompare(a.m.date));
   // artilharia: posição no ranking geral
   const rank = allPlayers().map(q => aggregate(q)).filter(r => r.g > s.g).length + 1;
+  // curiosidades da carreira (cruzando jogos, gols e adversários)
+  const crono = [...log].reverse(), clubeDe = a => a.side === 'h' ? a.m.home : a.m.away, advDe = a => a.side === 'h' ? a.m.away : a.m.home;
+  const seq = ok => { let m = 0, c = 0, fim = null; for (const a of crono) { if (ok(a)) { c++; if (c > m) { m = c; fim = a.m; } } else c = 0; } return { n: m, fim }; };
+  const seqGol = seq(a => (goalsIn[a.m.id]?.g || 0) > 0), seqInv = seq(a => resultFor(a.m, a.side) !== 'D');
+  const contra = {}; for (const a of crono) { const n = cname(advDe(a)), o = contra[n] ||= { n, j: 0, g: 0, v: 0, d: 0 }; o.j++; o.g += goalsIn[a.m.id]?.g || 0; const r = resultFor(a.m, a.side); if (r === 'V') o.v++; if (r === 'D') o.d++; }
+  const lc = Object.values(contra), vitima = lc.filter(o => o.g).sort((a, b) => b.g - a.g || a.j - b.j)[0], carrasco = lc.filter(o => o.d >= 2).sort((a, b) => b.d / b.j - a.d / a.j || b.d - a.d)[0];
+  const goleada = crono.filter(a => resultFor(a.m, a.side) === 'V').map(a => ({ a, dif: Math.abs(a.m.hs - a.m.as) })).sort((x, y) => y.dif - x.dif || (y.a.m.side === 'h' ? 0 : 0))[0];
+  const melhorSem = bySeason.filter(r => r.g).sort((a, b) => b.g - a.g || a.j - b.j)[0];
+  const atual = log[0] ? clubeDe(log[0]) : null;
+  const curios = [
+    melhorSem && ['📈', 'Melhor semestre', `${melhorSem.g} gols em ${melhorSem.j} jogos (${esc(melhorSem.label)})`],
+    seqGol.n >= 2 && ['🔥', 'Maior sequência marcando', `${seqGol.n} jogos seguidos com gol`],
+    seqInv.n >= 3 && ['🛡️', 'Maior sequência sem perder', `${seqInv.n} jogos`],
+    vitima && ['🎯', 'Adversário favorito', `${vitima.g} gols contra o ${esc(vitima.n)} em ${vitima.j} jogos`],
+    carrasco && ['😤', 'Carrasco', `perdeu ${carrasco.d} de ${carrasco.j} jogos contra o ${esc(carrasco.n)}`],
+    goleada && ['💥', 'Maior vitória', `<a href="#/jogo/${encodeURIComponent(goleada.a.m.id)}">${esc(cname(goleada.a.m.home))} ${goleada.a.m.hs} × ${goleada.a.m.as} ${esc(cname(goleada.a.m.away))}</a> <span class="muted small">${fmtDate(goleada.a.m.date)}</span>`],
+  ].filter(Boolean);
 
   $('#app').innerHTML = `
-    <div class="hero"><div>
-      <div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div>
+    <div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div>
+    <div class="hero ficha"><div class="ficha__id">
+      ${atual ? `<div class="ficha__clube">${badge(atual)} ${esc(cname(atual))} <span>${esc(log[0].m.season)}</span></div>` : ''}
       <h1>${esc(pname(p))}</h1>
       <div class="muted">${[mainPos(p), mainCat(p), s.seasons.size + ' temporadas', s.g ? rank + 'º maior artilheiro da história' : ''].filter(Boolean).join(' · ')}</div>
     </div>
@@ -272,11 +290,12 @@ function pagePlayer(p) {
       <div class="kpi"><div class="num">${s.v}-${s.e}-${s.d}</div><div class="lbl">V-E-D</div></div>
       <div class="kpi"><div class="num">${s.y}<span class="muted" style="font-size:20px"> / </span>${s.r}</div><div class="lbl">Amarelos / Vermelhos</div></div>
     </div>
-    <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason, { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}</div>
+    ${curios.length ? `<div class="card sec curios"><h2>Curiosidades</h2><div class="curios__g">${curios.map(([i, t, v]) => `<div class="curio"><span class="curio__i">${i}</span><div><div class="curio__t">${t}</div><div class="curio__v">${v}</div></div></div>`).join('')}</div></div>` : ''}
     <div class="grid g2 sec">
+      <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason.slice(-10), { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}${bySeason.length > 10 ? '<div class="muted small">Últimos 10 semestres.</div>' : ''}</div>
       <div class="card"><h2>Temporada a temporada</h2><div id="tsea"></div></div>
-      <div class="card"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
     </div>
+    <div class="card sec"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
     <div class="grid g2 sec">
       <div class="card"><h2>🤝 Parceiros de time</h2><div class="muted small" style="margin-bottom:6px">Com quem mais jogou junto, e o aproveitamento da dupla</div><div id="tmate"></div></div>
       <div class="card"><h2>Por categoria</h2><div id="tcat"></div>
