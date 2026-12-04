@@ -219,6 +219,12 @@ PAGES.mais = () => {
     if (sub && anos) sub.insertAdjacentHTML('afterbegin', `${anos} anos · `);
     const kp = document.querySelector('.kpis');
     kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">Títulos</div></div><div class="kpi"><div class="num">${co.length}</div><div class="lbl">Vezes coordenador</div></div>`);
+    // destaque do jogo (súmulas) e ligação entre o cadastro de linha e o de goleiro da mesma pessoa
+    const SU = B.D.SU || {}, dest = Object.entries(SU).filter(([, x]) => x[2] === p).map(([id]) => B.byId[id]).filter(Boolean);
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${dest.length}</div><div class="lbl">Destaque do jogo</div></div>`);
+    if (dest.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>⭐ Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das súmulas a partir do 2º semestre de 2026.</div></div>`);
+    const outro = (B.D.MESMA || {})[p];
+    if (outro && sub) sub.insertAdjacentHTML('beforeend', ` · também tem estatísticas separadas como <a href="#/jogador/${encodeURIComponent(outro)}">${esc(B.pname(outro))}</a>`);
     if (co.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>📋 Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
   };
 })();

@@ -417,7 +417,7 @@ PAGES.diretoria = q => {
         <td><select data-p="${esc(a.p)}" data-k="part"><option value="">—</option>${Object.entries(PARTN).map(([k, n]) => `<option value="${k}" ${k === a.part ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${selDet(a.p, 'det1', a.det, a.pos1, POSN[a.pos1] + ' – qual?')}${!a.novo && a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td>${selDet(a.p, 'det2', a.det2, a.pos2, a.pos2 ? POSN[a.pos2] + ' – qual?' : '—')}</td>
-        <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
+        <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota" ${eu ? '' : 'disabled title="Informe seu nome acima"'}><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option ${n === st.notas[eu]?.[a.p] ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td class="n">${a.nAval ? `<b>${dec1(a.nota)}</b> <span class="muted small" title="${esc(avaliacoes(a.p).map(([k, v]) => k + ': ' + v).join(', '))}">(${a.nAval})</span>` : `<span class="muted small" title="sugestão pelos números de jogo">sug. ${a.notaAuto}</span>`}</td></tr>`).join('')}
       </tbody></table></div>

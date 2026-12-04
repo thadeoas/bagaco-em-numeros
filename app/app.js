@@ -332,6 +332,8 @@ function pageMatch(id) {
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}${m.local ? ' · ' + esc(m.local) : ''}</div>
       <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
+      ${(() => { const su = (D.SU || {})[m.id]; if (!su) return ''; const [nome, lado, pid, arb, as] = su;
+        return `<div class="sumario">${nome ? `<div><span>⭐ Destaque do jogo</span><b>${pid ? plink(pid) : esc(nome)}</b>${lado ? ` <span class="muted small">${esc(cname(lado === 'h' ? m.home : m.away))}</span>` : ''}</div>` : ''}<div><span>Árbitro</span><b>${esc(arb)}</b>${as?.length ? ` <span class="muted small">assistentes ${as.map(esc).join(' e ')}</span>` : ''}</div></div>`; })()}
       ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
     ${m.fin ? '' : (() => {
       const camp = c => { const js = matches.filter(x => x.fin && x.season === m.season && (x.home === c || x.away === c)).sort((a, b) => a.date.localeCompare(b.date));
