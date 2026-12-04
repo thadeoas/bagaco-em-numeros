@@ -174,7 +174,7 @@ td.wrapcell { white-space: normal; min-width: 140px; }
 .top { background: linear-gradient(180deg, #173c80, #0f254c); border-bottom: 3px solid var(--accent); box-shadow: 0 2px 10px rgba(10,25,60,.25); }
 .note { margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: var(--bg); color: var(--muted); font-size: 13px; text-align: center; }
 @media (max-width: 760px) { .nav a.on { color: #173c80; background: rgba(23,60,128,.1); } }
-@media (max-width: 760px) and (prefers-color-scheme: dark) { .nav a.on { color: #8fb1ee; background: rgba(79,127,214,.18); } }
+@media (max-width: 760px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nav a.on { color: #8fb1ee; background: rgba(79,127,214,.18); } }
 h2 { font-size: 18px; } h3 { font-size: 15px; }
 .card h2 { border-left: 4px solid var(--accent); padding-left: 10px; }
 .brand { font-family: Montserrat, sans-serif; font-weight: 800; letter-spacing: .02em; font-size: 19px; }
@@ -536,7 +536,7 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .nota-nums b{color:var(--ink)}
 .nota-esp.on{background:#efbf39;border-color:#efbf39;color:#0f254c}
 .nota-b.on,.nota-b:hover,.nota-b:focus-visible{background:var(--brand,#173c80);color:#fff}
-@media (prefers-color-scheme: dark){.vdiff,.gkc{background:rgba(239,191,57,.12)}.final{background:rgba(129,199,132,.15)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.vdiff,.gkc){background:rgba(239,191,57,.12)}:root:not([data-theme="light"]) .final{background:rgba(129,199,132,.15)}}
 :root[data-theme="dark"] .vdiff,:root[data-theme="dark"] .gkc{background:rgba(239,191,57,.12)}
 :root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}
 .kpi .num--ved.ved7{font-size:25px}.kpi .num--ved.ved8,.kpi .num--ved.ved9{font-size:21px}.kpi .num--ved.ved10{font-size:18px}
@@ -786,3 +786,17 @@ h1 .apito { color: var(--brand); }
 /* Modo escuro: escudos escuros (Tottenham, Newcastle…) somem no fundo azul; círculo claro atrás de todos */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; } }
 :root[data-theme="dark"] .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; }
+
+/* Tema escolhido em Mais → Aparência: as regras do modo escuro também valem para data-theme="dark" */
+@media (max-width: 760px) { :root[data-theme="dark"] .nav a.on { color: #8fb1ee; background: rgba(79,127,214,.18); }  }
+:root[data-theme="dark"] .kpi .num { color: var(--ink); }
+@media (max-width: 760px) { :root[data-theme="dark"] .nav a.on { color: #efbf39; background: rgba(79,127,214,.18); }  }
+:root[data-theme="dark"] .hero h1 { color: var(--ink); }
+:root[data-theme="dark"] { --bar: #5b8be0; --bar2: #b8922c; }
+:root[data-theme="dark"] .card { border-color: var(--line); }
+:root[data-theme="dark"] :is(.vdiff,.gkc){background:rgba(239,191,57,.12)}:root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}
+:root[data-theme="dark"] .pill--alerta{background:rgba(229,83,75,.18);border-color:rgba(229,83,75,.5);color:#ffb4ab}
+:root[data-theme="dark"] .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; }
+:root[data-theme="dark"] :is(.vdiff,.gkc){background:rgba(239,191,57,.12)}:root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}
+:root[data-theme="dark"] .pill--alerta{background:rgba(229,83,75,.18);border-color:rgba(229,83,75,.5);color:#ffb4ab}
+.tema-op { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }

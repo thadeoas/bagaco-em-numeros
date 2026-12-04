@@ -166,6 +166,7 @@ PAGES.regras = () => {
 };
 
 // ---------- Mais ----------
+const tema = () => { try { return localStorage.getItem('bagaco-tema') || 'claro'; } catch (e) { return 'claro'; } };
 PAGES.mais = () => {
   const item = (href, ic, t, sub = '') => `<a class="menu__i" href="${href}"><i>${ic}</i><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><b>›</b></a>`;
   const nh = SITE.noticias.filter(ehHomenagem).length;
@@ -187,7 +188,14 @@ PAGES.mais = () => {
     <h3 class="sec">Institucional</h3><div class="menu">
       ${SITE.paginas.filter(p => ['quem-faz-parte', 'nossa-historia', 'fundacao', 'comissao-de-disciplina', 'ouvidoria'].includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo), p.id === 'quem-faz-parte' ? 'Presidência, diretoria e conselhos' : '')).join('')}
     </div>
+    <h3 class="sec">Aparência</h3><div class="card"><div class="small">Cores do app neste aparelho</div>
+      <div class="tema-op">${[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao celular']].map(([k, n]) => `<button class="btn ${tema() === k ? 'on' : ''}" data-tema="${k}">${n}</button>`).join('')}</div></div>
     <p class="muted small sec">Conteúdo institucional copiado do site oficial ${SITE.atualizado ? 'em ' + fmtDate(SITE.atualizado) : ''}. Estatísticas calculadas a partir dos jogos publicados.</p>`;
+  document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
+    try { localStorage.setItem('bagaco-tema', b.dataset.tema); } catch (e) {}
+    const r = document.documentElement; if (b.dataset.tema === 'claro') r.setAttribute('data-theme', 'light'); else if (b.dataset.tema === 'escuro') r.setAttribute('data-theme', 'dark'); else r.removeAttribute('data-theme');
+    PAGES.mais();
+  });
 };
 })();
 
