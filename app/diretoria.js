@@ -419,7 +419,7 @@ PAGES.diretoria = q => {
       const mn = Math.min(...n); return times.map((t, i) => i).filter(i => n[i] === mn).sort((x, y) => (medias[x] || 0) - (medias[y] || 0) || times[x].length - times[y].length)[0]; };
     const sug = draft ? sugerido(rod) : -1;
     const linha = (a, ti) => `<div class="mesa__j ${sel === a.p ? 'on' : ''} ${fix[a.p] === ti ? 'fixo' : ''}" draggable="true" data-mp="${esc(a.p)}" tabindex="0" role="button" aria-label="${esc(a.nome)}, ${o99(forca(a))}">
-        <span class="mesa__pos">${a.goleiro ? 'GOL' : esc(posTxt(a, 1).split('/')[0])}</span><span class="mesa__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.espinha ? ' <span title="espinha">🦴</span>' : ''}${a.part === 'duvida' ? ' <span title="participação em dúvida">❓</span>' : ''}${fix[a.p] === ti ? ' <span title="fixado neste time">📌</span>' : ''}</span><b class="mesa__ov">${o99(forca(a))}</b></div>`;
+        <span class="mesa__pos">${a.goleiro ? 'GOL' : esc(posTxt(a, 1).split('/')[0])}</span><span class="mesa__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.espinha ? ' <span title="espinha">🦴</span>' : ''}${a.part === 'duvida' ? ' <span title="participação em dúvida">❓</span>' : ''}${fix[a.p] === ti ? ' <span title="fixado neste time">📌</span>' : ''}</span><b class="mesa__ov">${o99(forca(a))}</b>${sel && sel !== a.p && ti >= 0 && !(ids.t[ti] || []).includes(sel) ? `<button class="mesa__trocar" data-mtrocar="${esc(a.p)}" title="Trocar ${esc(porP[sel].nome)} com ${esc(a.nome)}" aria-label="Trocar com ${esc(a.nome)}">⇄</button>` : ''}</div>`;
     const col = (t, i) => { const m = medias[i], dv = m - mLiga, c = contaPos(t), cls = Math.abs(dv) <= FAIXA ? 'ok' : Math.abs(dv) <= 2 * FAIXA ? 'meio' : 'ruim';
       const pct = Math.max(-1, Math.min(1, dv / (4 * FAIXA)));
       return `<section class="mesa__col ${i === sug ? 'mesa__col--sug' : ''}" data-mdrop="${i}" aria-label="${esc(L.times[i])}">${i === sug ? '<div class="mesa__sugt">Sugestão: próximo vem para cá</div>' : ''}
@@ -445,7 +445,7 @@ PAGES.diretoria = q => {
       </section>` : ''}
       <div class="mesa__eq mesa__eq--${estado[0]}"><div><b>${estado[1]}</b><span>Diferença entre o time mais forte e o mais fraco: <b>${o99(1 + dif) - 40}</b> ${o99(1 + dif) - 40 === 1 ? 'ponto' : 'pontos'}. ${!(q.get('modo') === 'draft') && o99(1 + ref) - 40 < o99(1 + dif) - 40 ? `Dá para chegar a ${o99(1 + ref) - 40}: veja as trocas sugeridas abaixo.` : ''}</span></div>
         <div class="mesa__leg">Força média de cada time (40 a 99) a partir das notas dos avaliadores; quem ainda não tem nota usa a sugestão pelos números. O ponto na régua mostra o time acima ou abaixo da média da liga.</div></div>
-      ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}). Toque em "Mover para cá" no time de destino${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador para outro time. No celular, toque no jogador e depois em "Mover para cá".</div>'}
+      ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}). Toque em "Mover para cá" no time de destino, no ⇄ de quem vai trocar com ele${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador: solte em cima de outro jogador para trocar os dois, ou no espaço livre do time para só mover. No celular, toque no jogador e depois em "Mover para cá" ou no ⇄ de quem vai trocar com ele.</div>'}
       <div class="mesa__grade ${draft ? 'mesa__grade--draft' : ''}">${times.map(col).join('')}
         <section class="mesa__col mesa__col--sobra" data-mdrop="s" ${draft ? 'hidden' : ''}><header class="mesa__ch"><b>Sem time</b><span class="mesa__f">${sobra.length}</span></header>
           <div class="mesa__lista">${sobra.sort(porPosicao).map(a => linha(a, -1)).join('') || '<div class="mesa__vazio">Todos os atletas da liga estão em algum time.</div>'}</div>
@@ -466,7 +466,25 @@ PAGES.diretoria = q => {
       registra(`${porP[p].nome.split(/\s+[-–]\s+/)[0]}: ${nomeT(de)} → ${nomeT(para)}`);
       MESA_SEL = null; salvar(st); PAGES.diretoria(q);
     };
+    // trocar dois atletas de lugar (time ↔ time, ou time ↔ lista sem time)
+    const trocar = (p1, p2) => {
+      const i1 = onde(p1), i2 = onde(p2); if (p1 === p2 || i1 === i2) return mover(p1, i2 < 0 ? 's' : i2);
+      desfGuardar(st, 'trocar ' + porP[p1].nome + ' e ' + porP[p2].nome);
+      const l1 = i1 < 0 ? ids.s : ids.t[i1], l2 = i2 < 0 ? ids.s : ids.t[i2];
+      l1.splice(l1.indexOf(p1), 1, p2); l2.splice(l2.indexOf(p2), 1, p1);
+      st.fix ||= {}; for (const [p, i] of [[p1, i2], [p2, i1]]) { if (i >= 0) st.fix[p] = i; else delete st.fix[p]; }
+      const nm = p => porP[p].nome.split(/\s+[-–]\s+/)[0];
+      registra(`Troca: ${nm(p1)} (${nomeT(i1)} → ${nomeT(i2)}) e ${nm(p2)} (${nomeT(i2)} → ${nomeT(i1)})`);
+      MESA_SEL = null; salvar(st); PAGES.diretoria(q);
+    };
     const app = $('#app');
+    app.querySelectorAll('[data-mtrocar]').forEach(b => b.onclick = e => { e.stopPropagation(); if (MESA_SEL) trocar(MESA_SEL, b.dataset.mtrocar); });
+    // soltar em cima de um jogador = troca; soltar no espaço livre do time = só move
+    app.querySelectorAll('.mesa__col [data-mp]').forEach(el => {
+      el.ondragover = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('alvo-troca'); el.closest('.mesa__col')?.classList.remove('alvo'); };
+      el.ondragleave = () => el.classList.remove('alvo-troca');
+      el.ondrop = e => { e.preventDefault(); e.stopPropagation(); el.classList.remove('alvo-troca'); const p = e.dataTransfer.getData('text/plain'); if (porP[p] && p !== el.dataset.mp) trocar(p, el.dataset.mp); };
+    });
     app.querySelectorAll('[data-mp]').forEach(el => {
       el.onclick = () => { MESA_SEL = MESA_SEL === el.dataset.mp ? null : el.dataset.mp; PAGES.diretoria(q); };
       el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.onclick(); } };
