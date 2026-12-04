@@ -20,6 +20,8 @@
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1]],
   ];
   Object.assign(D.P, JOGADORES);
+  D.F ||= {};
+  D.F['tadeo-goleiro'] = { ...(D.F['tadeo-goleiro'] || {}), f: 'img/jogadores/tadeo-goleiro.jpg' };  // foto enviada pela Diretoria
   const idx = Object.fromEntries(D.M.map((m, i) => [m[0], i]));
   for (const [id, lado, linha] of ESCALACOES) {
     const m = D.M[idx[id]]; if (!m) continue;
