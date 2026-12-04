@@ -295,13 +295,15 @@ function pagePlayer(p) {
       <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason.slice(-10), { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}${bySeason.length > 10 ? '<div class="muted small">Últimos 10 semestres.</div>' : ''}</div>
       <div class="card"><h2>Temporada a temporada</h2><div id="tsea"></div></div>
     </div>
-    <div class="card sec"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
     <div class="grid g2 sec">
+      <div class="card"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
       <div class="card"><h2>🤝 Parceiros de time</h2><div class="muted small" style="margin-bottom:6px">Com quem mais jogou junto, e o aproveitamento da dupla</div><div id="tmate"></div></div>
-      <div class="card"><h2>Por categoria</h2><div id="tcat"></div>
+    </div>
+    <div class="grid g2 sec">
+      ${cats.length > 1 || best.length || s.gc || s.pen ? `<div class="card">${cats.length > 1 ? '<h2>Por categoria</h2>' : ''}<div id="tcat" ${cats.length > 1 ? '' : 'hidden'}></div>
         ${best.length ? `<h3 style="margin-top:18px">🎩 Hat-tricks (${best.length})</h3>${best.slice(0, 6).map(b => `<div class="evt"><b class="num" style="font-size:18px;width:26px">${b.g}</b>${matchRow(b.m).replace('class="match-row"', 'class="match-row" style="flex:1;border:0"')}</div>`).join('')}` : ''}
         ${s.gc ? `<p class="muted small">Gols contra: ${s.gc}</p>` : ''}${s.pen ? `<p class="muted small">Gols de pênalti: ${s.pen}</p>` : ''}
-      </div>
+      </div>` : ''}
     </div>
     <div class="card sec"><h2>Todos os jogos (${log.length})</h2><div id="tlog"></div></div>`;
 
@@ -319,7 +321,7 @@ function pagePlayer(p) {
   ], mateRows)($('#tmate'));
   table([
     { k: 'c', h: 'Categoria' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 }, { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) },
-  ], cats, { rank: false })($('#tcat'));
+  ], cats, { rank: false })($('#tcat') || document.createElement('div'));
   table([
     { k: 'd', h: 'Data', f: r => fmtDate(r.m.date), sv: r => r.m.date },
     { k: 'r', h: '', f: r => `<span class="res ${resultFor(r.m, r.side)}">${resultFor(r.m, r.side)}</span>`, sort: false },
