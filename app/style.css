@@ -337,3 +337,6 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .chip { width: calc(33% - 4px); max-width: 104px; padding: 5px 4px 4px; }
 .chip .av { width: 32px; height: 32px; }
 .chip select { max-width: 100%; }
+.btn.tirar { margin-left: 6px; color: #b3261e; border-color: #f0c9c6; background: #fff; }
+.forabox { background: var(--card, #fff); border-radius: 14px; padding: 10px 14px; }
+.forabox summary { cursor: pointer; padding: 4px 0; }
