@@ -279,34 +279,41 @@ function pagePlayer(p) {
     goleada && ['💥', 'Maior vitória', `<a href="#/jogo/${encodeURIComponent(goleada.a.m.id)}">${esc(cname(goleada.a.m.home))} ${goleada.a.m.hs} × ${goleada.a.m.as} ${esc(cname(goleada.a.m.away))}</a> <span class="muted small">${fmtDate(goleada.a.m.date)}</span>`],
   ].filter(Boolean);
 
+  // número de camisa que ele mais usou (das escalações)
+  const nums = {}; for (const a of x.apps) { const e = (a.side === 'h' ? a.m.hl : a.m.al).find(y => y[0] === p); if (e && e[1] != null && e[1] !== '') nums[e[1]] = (nums[e[1]] || 0) + 1; }
+  const camisa = Object.entries(nums).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const desc = [mainPos(p) && mainCat(p) ? `${mainPos(p)} na ${mainCat(p)}` : mainPos(p) || mainCat(p), `${s.seasons.size} ${s.seasons.size === 1 ? 'temporada' : 'temporadas'}`, s.g ? `${rank}º maior artilheiro da história` : ''].filter(Boolean).join(', ');
   $('#app').innerHTML = `
-    <div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div>
-    <div class="hero ficha"><div class="ficha__id">
-      ${atual ? `<div class="ficha__clube">${badge(atual)} ${esc(cname(atual))} <span>${esc(log[0].m.season)}</span></div>` : ''}
-      <h1>${esc(pname(p))}</h1>
-      <div class="muted">${[mainPos(p), mainCat(p), s.seasons.size + ' temporadas', s.g ? rank + 'º maior artilheiro da história' : ''].filter(Boolean).join(' · ')}</div>
+    <nav class="migalha"><a href="#/jogadores">Jogadores</a></nav>
+    <div class="hero ficha pf">
+      <span class="pf__foto"></span>
+      <div class="ficha__id">
+        <h1>${esc(pname(p))}</h1>
+        <div class="pf__desc">${desc}</div>
+        ${atual ? `<div class="ficha__clube">${badge(atual)} ${esc(cname(atual))}, ${esc(log[0].m.season)}${camisa ? `, camisa ${esc(camisa)}` : ''}</div>` : ''}
+      </div>
+      <div class="pf__forma"><span>Últimos ${form.length} jogos</span><div class="form">${form.map(r => `<span class="res ${r}" title="${r === 'V' ? 'vitória' : r === 'E' ? 'empate' : 'derrota'}">${r}</span>`).join('')}</div></div>
     </div>
-    <div><div class="muted small" style="margin-bottom:4px">Últimos ${form.length} jogos</div><div class="form">${form.map(r => `<span class="res ${r}">${r}</span>`).join('')}</div></div></div>
-    <div class="kpis">
-      <div class="kpi"><div class="num">${s.j}</div><div class="lbl">Jogos</div></div>
-      <div class="kpi"><div class="num">${s.g}</div><div class="lbl">Gols</div></div>
-      <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">Gols por jogo</div></div>
-      <div class="kpi"><div class="num">${pct(s.pts, 3 * s.j)}</div><div class="lbl">Aproveitamento</div></div>
-      <div class="kpi"><div class="num num--ved ved${Math.min(10, `${s.v}-${s.e}-${s.d}`.length)}">${s.v}-${s.e}-${s.d}</div><div class="lbl">V-E-D</div></div>
-      <div class="kpi"><div class="num">${s.y}<span class="muted" style="font-size:20px"> / </span>${s.r}</div><div class="lbl">Amarelos / Vermelhos</div></div>
+    <div class="kpis pf__kpis">
+      <div class="kpi"><div class="num">${s.j}</div><div class="lbl">jogos</div></div>
+      <div class="kpi"><div class="num">${s.g}</div><div class="lbl">gols</div></div>
+      <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">gols por jogo</div></div>
+      <div class="kpi"><div class="num">${pct(s.pts, 3 * s.j)}</div><div class="lbl">aproveitamento</div></div>
+      <div class="kpi"><div class="num num--ved ved${Math.min(10, `${s.v}-${s.e}-${s.d}`.length)}">${s.v}-${s.e}-${s.d}</div><div class="lbl">vitórias, empates, derrotas</div></div>
+      <div class="kpi"><div class="num">${s.y}<span class="pf__barra">/</span>${s.r}</div><div class="lbl">amarelos / vermelhos</div></div>
     </div>
-    ${curios.length ? `<div class="card sec curios"><h2>Curiosidades</h2><div class="curios__g">${curios.map(([i, t, v]) => `<div class="curio"><span class="curio__i">${i}</span><div><div class="curio__t">${t}</div><div class="curio__v">${v}</div></div></div>`).join('')}</div></div>` : ''}
+    ${curios.length ? `<div class="card sec curios"><h2>Curiosidades</h2><div class="curios__g">${curios.map(([i, t, v]) => `<div class="curio"><div><div class="curio__t">${t}</div><div class="curio__v">${v}</div></div></div>`).join('')}</div></div>` : ''}
     <div class="grid g2 sec">
       <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason.slice(-10), { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}${bySeason.length > 10 ? '<div class="muted small">Últimos 10 semestres.</div>' : ''}</div>
       <div class="card"><h2>Temporada a temporada</h2><div id="tsea"></div></div>
     </div>
     <div class="grid g2 sec">
       <div class="card"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
-      <div class="card"><h2>🤝 Parceiros de time</h2><div class="muted small" style="margin-bottom:6px">Com quem mais jogou junto, e o aproveitamento da dupla</div><div id="tmate"></div></div>
+      <div class="card"><h2>Parceiros de time</h2><div class="muted small" style="margin-bottom:6px">Com quem mais jogou junto, e o aproveitamento da dupla</div><div id="tmate"></div></div>
     </div>
     <div class="grid g2 sec">
       ${cats.length > 1 || best.length || s.gc || s.pen ? `<div class="card">${cats.length > 1 ? '<h2>Por categoria</h2>' : ''}<div id="tcat" ${cats.length > 1 ? '' : 'hidden'}></div>
-        ${best.length ? `<h3 style="margin-top:18px">🎩 Hat-tricks (${best.length})</h3>${best.slice(0, 6).map(b => `<div class="evt"><b class="num" style="font-size:18px;width:26px">${b.g}</b>${matchRow(b.m).replace('class="match-row"', 'class="match-row" style="flex:1;border:0"')}</div>`).join('')}` : ''}
+        ${best.length ? `<h3 style="margin-top:18px">Hat-tricks (${best.length})</h3>${best.slice(0, 6).map(b => `<div class="evt"><b class="num" style="font-size:18px;width:26px">${b.g}</b>${matchRow(b.m).replace('class="match-row"', 'class="match-row" style="flex:1;border:0"')}</div>`).join('')}` : ''}
         ${s.gc ? `<p class="muted small">Gols contra: ${s.gc}</p>` : ''}${s.pen ? `<p class="muted small">Gols de pênalti: ${s.pen}</p>` : ''}
       </div>` : ''}
     </div>

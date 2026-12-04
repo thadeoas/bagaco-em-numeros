@@ -769,3 +769,39 @@ h2, h3 { text-transform: none; letter-spacing: -.01em; }
 .ini__sec table { background: none; }
 .ini__sec .seg { margin-bottom: 6px; }
 .news__ph { background: linear-gradient(135deg, #173c80, #0f254c); }
+
+/* Perfil do jogador: cabeçalho como as costas da camisa + faixa de placar com os números */
+.migalha { font-size: 13px; margin: 4px 0 8px; } .migalha a { color: var(--muted); }
+.pf { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "foto id" "forma forma"; gap: 14px 16px; align-items: center;
+  border-radius: 18px 18px 0 0; padding: 20px 18px 16px; margin-bottom: 0; isolation: isolate; }
+.pf::after { display: none; }
+.pf__camisa { position: absolute; right: -6px; top: 50%; transform: translateY(-58%); z-index: -1; font: 900 clamp(120px, 34vw, 210px)/1 Montserrat, sans-serif;
+  color: transparent; -webkit-text-stroke: 2px rgba(239,191,57,.28); letter-spacing: -.04em; pointer-events: none; }
+.pf__foto { grid-area: foto; }
+.pf__foto .foto { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; object-position: center 25%; border: 3px solid #efbf39; margin: 0; display: block; }
+.pf__foto:empty { display: none; }
+.pf .ficha__id { grid-area: id; min-width: 0; }
+.pf h1 { font: 800 clamp(24px, 6.4vw, 36px)/1.08 Montserrat, sans-serif; color: #fff; margin: 0 0 4px; }
+.pf__desc { color: rgba(255,255,255,.78); font-size: 14.5px; }
+.pf__desc a { color: #efbf39; }
+.pf .ficha__clube { margin-top: 8px; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 6px; }
+.pf .ficha__clube span { display: none; }
+.pf__forma { grid-area: forma; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pf__forma > span { font-size: 12.5px; color: rgba(255,255,255,.65); }
+.pf__kpis { margin: 0 0 4px; border-radius: 0 0 18px 18px; background: #081a3a; box-shadow: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; overflow: hidden; }
+.pf__kpis .kpi { padding: 12px 14px 13px; border-top: 1px solid rgba(255,255,255,.07); }
+.pf__kpis .kpi::after { border-right-color: rgba(255,255,255,.07); top: 0; bottom: 0; }
+.pf__kpis .kpi .num { color: #efbf39; font-size: 26px; }
+.pf__kpis .kpi .lbl { color: rgba(255,255,255,.7); font-size: 12px; text-transform: none; letter-spacing: 0; }
+.pf__barra { color: rgba(255,255,255,.35); font-size: 18px; margin: 0 3px; }
+.pf__titulos { font-size: 14px; color: var(--ink); font-weight: 600; align-self: center; }
+@media (min-width: 760px) {
+  .pf { grid-template-columns: auto 1fr auto; grid-template-areas: "foto id forma"; padding: 24px 26px; }
+  .pf__foto .foto { width: 112px; height: 112px; }
+  .pf__kpis { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+}
+.pf__kpis .kpi .num--ved { font-size: 19px; line-height: 26px; letter-spacing: -.3px; }
+.pf__camisa { top: auto; bottom: -26px; transform: none; font-size: 112px; -webkit-text-stroke-width: 1.5px; }
+@media (min-width: 760px) { .pf__camisa { font-size: 190px; bottom: -40px; right: 8px; } .pf__forma { position: relative; z-index: 1; } }
+.pf__camisa { display: none; }
+@media (max-width: 759px) { .pf { margin: 0 -16px; border-radius: 0; } .pf__kpis { margin: 0 -16px 4px; border-radius: 0 0 18px 18px; } .pf h1 { font-size: 26px; } }

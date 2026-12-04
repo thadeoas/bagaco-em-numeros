@@ -215,19 +215,21 @@ PAGES.mais = () => {
     const p = parts[1]; if (!B.PI[p]) return;
     const info = F[p] || {}, anos = idade(info), tl = (B.titles || {})[p] || [], co = coordDe(p);
     const h1 = document.querySelector('.hero h1');
-    if (h1 && info.f) h1.insertAdjacentHTML('beforebegin', `<img class="foto" src="${esc(info.f)}" alt="" onerror="this.remove()">`);
-    const sub = h1?.nextElementSibling;
-    if (sub && anos) sub.insertAdjacentHTML('afterbegin', `${anos} anos · `);
+    const rosto = (window.BAGACO_ROSTO || {})[p], fsrc = rosto ? 'rostos/' + rosto : info.f, slot = document.querySelector('.pf__foto');
+    if (fsrc && slot) slot.innerHTML = `<img class="foto${rosto ? ' foto--rosto' : ''}" src="${esc(fsrc)}" alt="" onerror="this.remove()">`; else if (h1 && info.f) h1.insertAdjacentHTML('beforebegin', `<img class="foto" src="${esc(info.f)}" alt="" onerror="this.remove()">`);
+    const sub = document.querySelector('.pf__desc') || h1?.nextElementSibling;
+    if (sub && anos) sub.insertAdjacentHTML('afterbegin', `${anos} anos, `);
     const kp = document.querySelector('.kpis');
-    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">Títulos</div></div><div class="kpi kpi--coord"><div class="num">${co.length}</div><div class="lbl">Vezes coordenador</div></div>`);
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">títulos</div></div><div class="kpi kpi--coord"><div class="num">${co.length}</div><div class="lbl">vezes coordenador</div></div>`);
     // destaque do jogo (súmulas) e ligação entre o cadastro de linha e o de goleiro da mesma pessoa
     const SU = B.D.SU || {}, dest = Object.entries(SU).filter(([, x]) => x[2] === p).map(([id]) => B.byId[id]).filter(Boolean);
-    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${dest.length}</div><div class="lbl">Destaque do jogo</div></div>`);
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${dest.length}</div><div class="lbl">vezes destaque do jogo</div></div>`);
     const kc = kp?.querySelector('.kpi--coord'); if (kc) kp.appendChild(kc);   // coordenador sempre por último
-    if (dest.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>⭐ Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das súmulas a partir do 2º semestre de 2026.</div></div>`);
+    const ancora = kp?.nextElementSibling?.classList.contains('filters') ? kp.nextElementSibling : kp;   // depois dos botões de compartilhar/comparar
+    if (dest.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das súmulas a partir do 2º semestre de 2026.</div></div>`);
     const outro = (B.D.MESMA || {})[p];
     if (outro && sub) sub.insertAdjacentHTML('beforeend', ` · também tem estatísticas separadas como <a href="#/jogador/${encodeURIComponent(outro)}">${esc(B.pname(outro))}</a>`);
-    if (co.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>📋 Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
+    if (co.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
   };
 })();
 

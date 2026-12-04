@@ -396,10 +396,10 @@ PAGES.jogador = (q, parts) => {
   const actions = document.createElement('div');
   actions.className = 'filters sec';
   actions.style.width = '100%';
-  actions.innerHTML = `<button class="btn" id="btnShare">📤 Compartilhar cartão</button>
-    <a class="btn" href="#/comparar?a=${encodeURIComponent(p)}">⚖️ Comparar com…</a>
-    ${tl.map(r => `<span class="pill gold">🏆 ${esc(r.season)} · ${esc(cname(r.champ))}</span>`).join(' ')}`;
-  hero.after(actions);
+  actions.innerHTML = `<button class="btn" id="btnShare">Compartilhar cartão</button>
+    <a class="btn" href="#/comparar?a=${encodeURIComponent(p)}">Comparar com outro jogador</a>
+    ${tl.length ? `<span class="pf__titulos">Campeão: ${tl.map(r => `${esc(cname(r.champ))} (${esc(r.season)})`).join(', ')}</span>` : ''}`;
+  (document.querySelector('.pf__kpis') || hero).after(actions);
   const prev = document.createElement('div'); prev.id = 'cardPreview'; prev.hidden = true; actions.after(prev);
   $('#btnShare').onclick = () => shareCard(p);
 };

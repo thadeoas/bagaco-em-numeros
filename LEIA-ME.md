@@ -84,9 +84,13 @@ Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anter
 
 Em ordem de impacto:
 1. **Confirmação de presença por link (Fase 2)**: jogador confirma sem login; o coordenador escala o time do sábado usando o mesmo campo do modo FIFA.
-2. **Suspensões automáticas**: calcular "suspenso na próxima rodada" pelos cartões, seguindo o código de disciplina.
+2. **Suspensões na área do coordenador**: a lista de suspensos e pendurados já existe (Mais → Suspensos e pendurados e no Início); falta levar para a escalação do coordenador.
 3. **"Meu perfil" fixo**: o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
 4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
 5. **Craque da rodada por voto**: mesmo esquema de link sem login da presença.
 
-Coordenadores 2026-2º sem como avaliadores: a regra já está em `app/diretoria.js` (`COORD_2026`, nota para o próprio time com peso ½). Faltam os nomes.
+Coordenadores 2026-2º sem como avaliadores: `COORD_2026` em `app/diretoria.js`, preenchido a partir das súmulas (campo coordenador de cada jogo); nota para o próprio time com peso ½, inclusive para diretores que coordenaram (Zé Rodrigo, Boca, Lino). Notas de 1 a 5 com meio ponto; cartas mostram 40–99.
+
+## Redesenho (04/12/2026)
+
+Pedido do Thadeo: tirar a "cara de IA". Feito no Início e no perfil do jogador (piloto): sem emojis, títulos sem caixa-alta, seções sem moldura no Início, placar com placas de número como destaque, perfil com rosto + faixa de números no azul noite. Falta aplicar no resto do app (Jogos, Tabelas, Jogadores, Mais, páginas internas) se o piloto for aprovado. Tentativa descartada: número da camisa gigante vazado atrás do nome (parecia defeito).
