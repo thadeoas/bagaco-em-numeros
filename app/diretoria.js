@@ -20,7 +20,7 @@ const salvarNuvemCfg = () => { try { localStorage.setItem(NUVEM_K, JSON.stringif
 const GERAIS = ['coord', 'cfg', 'incluir', 'novos', 'removidos', 'fix'];
 const chaves = st => {
   const o = {};
-  for (const grupo of ['aj', 'notas', 'times']) for (const [k, v] of Object.entries(st[grupo] || {})) o[grupo + '|' + k] = JSON.stringify(v);
+  for (const grupo of ['aj', 'notas', 'times', 'versoes']) for (const [k, v] of Object.entries(st[grupo] || {})) o[grupo + '|' + k] = JSON.stringify(v);
   for (const g of GERAIS) if (st[g] != null) o[g] = JSON.stringify(st[g]);
   return o;
 };
@@ -148,7 +148,7 @@ function atletas(posAjuste = {}, opts = {}) {
     const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
     const salvo = posAjuste[p] || POS_SALVAS[p] || [];
     const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
-    return { p, nome: pname(p), idade: idadeEm(p), j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
+    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
   // nota automática 1 a 5: gols por jogo (40%), aproveitamento (35%) e participação (25%), em percentis dentro da faixa de idade
   const grupos = opts.grupoUnico ? [lista] : LIGAS.map(L => lista.filter(a => (a.goleiro && a.gkCat ? a.gkCat : catPorIdade(a.idade)) === L.cat));
@@ -216,6 +216,21 @@ function montar(grupo, nTimes, modo = 'ambos', fixos = {}) {
   return { times, sobra };
 }
 
+// ---------- Nota rápida, desfazer e WhatsApp ----------
+const NOTA_PULADOS = new Set(), NOTA_HIST = [];
+let NOTA_TECLA = null;
+document.addEventListener('keydown', e => {
+  if (!NOTA_TECLA || !location.hash.includes('aba=nota') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (/^[1-5]$/.test(e.key)) { e.preventDefault(); NOTA_TECLA(+e.key); }
+});
+const copiarOuCompartilhar = async (txt, bt) => {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(txt); const t = bt.textContent; bt.textContent = '✅ Copiado'; setTimeout(() => bt.textContent = t, 2000); } catch { prompt('Copie o texto:', txt); }
+};
+const DESF_K = 'bagaco-diretoria-desfazer';
+const desfLer = () => { try { return JSON.parse(localStorage.getItem(DESF_K)) || []; } catch { return []; } };
+const desfGuardar = (st, rotulo) => { const h = desfLer(); h.push({ rotulo, quando: Date.now(), times: st.times, fix: st.fix || {}, aj: st.aj }); try { localStorage.setItem(DESF_K, JSON.stringify(h.slice(-15))); } catch {} };
+
 // ---------- Página ----------
 PAGES.diretoria = q => {
   const aba = q.get('aba') || 'atletas', fcat = q.get('cat') || '';
@@ -247,8 +262,8 @@ PAGES.diretoria = q => {
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
   const head0 = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
-    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'apres' ? 'on' : ''}" href="#/diretoria?aba=apres">📊 Apresentação</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
-  const nuvemCard = `<details class="card sec nuvem" ${nuvem.url ? '' : 'open'}><summary><b>${nuvem.url ? '☁️ Compartilhado com a Diretoria' : '☁️ Compartilhar com a Diretoria'}</b> <span class="muted small" id="nuvemStatus">${esc(nuvem.url ? nuvem.msg || 'conectado' : 'hoje os ajustes ficam só neste aparelho')}</span></summary>
+    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'nota' ? 'on' : ''}" href="#/diretoria?aba=nota">⭐ Dar notas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'apres' ? 'on' : ''}" href="#/diretoria?aba=apres">📊 Apresentação</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
+  const nuvemCard = `<details class="card sec nuvem" ${nuvem.url || aba === 'nota' ? '' : 'open'}><summary><b>${nuvem.url ? '☁️ Compartilhado com a Diretoria' : '☁️ Compartilhar com a Diretoria'}</b> <span class="muted small" id="nuvemStatus">${esc(nuvem.url ? nuvem.msg || 'conectado' : 'hoje os ajustes ficam só neste aparelho')}</span></summary>
     <p class="small">Com a planilha da Diretoria ligada, posições, notas de cada avaliador, quem está fora, categorias, times e coordenadores ficam iguais em todos os aparelhos. Cada um continua dando a própria nota; o app faz a média.</p>
     <form id="fnuvem" class="filters"><input name="url" placeholder="Endereço da planilha (termina em /exec)" value="${esc(nuvem.url || '')}" style="flex:1;min-width:220px"><input name="pin" placeholder="Código da Diretoria" value="${esc(nuvem.pin || '')}" style="width:160px"><button class="btn on">${nuvem.url ? 'Salvar' : 'Ligar'}</button>${nuvem.url ? '<button class="btn" type="button" id="nuvemSync">Atualizar agora</button><button class="btn" type="button" id="nuvemOff">Desligar neste aparelho</button>' : ''}</form></details>`;
   const head = head0 + nuvemCard;
@@ -300,6 +315,59 @@ PAGES.diretoria = q => {
       <div class="pnl"><div class="pnl__t">Total</div><div class="num">${tot}<span class="muted small"> / ${alvo}</span></div><div class="small ${tot < alvo ? 'neg' : ''}">${tot < alvo ? `faltam ${alvo - tot}` : tot > alvo ? `sobram ${tot - alvo}` : 'completo'}</div>
       <div class="small muted">${nAv} avaliador(es) · ${semAval} sem nota</div></div></div>`;
   };
+
+  if (aba === 'nota') {
+    // Nota rápida: um atleta por vez, nota de 1 a 5 com um toque
+    const ordemCat = c => LIGAS.findIndex(L => L.cat === c);
+    const fila0 = lista.filter(a => !a.fora && (!fcat || a.cat === fcat)).sort((a, b) => ordemCat(a.cat) - ordemCat(b.cat) || a.nome.localeCompare(b.nome));
+    const minhas = st.notas[eu] || {};
+    const feitos = fila0.filter(a => minhas[a.p]).length, total = fila0.length;
+    const faltam = fila0.filter(a => !minhas[a.p]);
+    const a = faltam.find(x => !NOTA_PULADOS.has(x.p));
+    const pct = total ? Math.round(100 * feitos / total) : 0;
+    const convite = `Diretoria: preciso das suas notas de 1 a 5 para montar os times de 2027.\n\n1. Abra ${location.origin + location.pathname}#/diretoria?aba=nota\n2. Toque em "☁️ Compartilhar com a Diretoria" e use o endereço e o código que mandei em particular (assim sua nota vai para a planilha)\n3. Escreva seu nome e vá tocando na nota de cada atleta. Leva uns 10 minutos.`;
+    let corpo;
+    if (!eu) {
+      corpo = `<form class="card sec nota-q" id="fEu"><h2>Quem está avaliando?</h2><p class="muted small">Cada diretor dá a própria nota; o app faz a média de todos. Seu nome fica só para separar as avaliações.</p>
+        <input name="nome" placeholder="Seu nome" required autocomplete="name"> <button class="btn on">Começar</button></form>`;
+    } else if (!a) {
+      corpo = `<div class="card sec nota-q"><h2>${faltam.length ? `Você pulou ${faltam.length} atleta(s)` : '✅ Pronto!'}</h2>
+        <p>${faltam.length ? 'Quer avaliar os que pulou agora?' : `Você deu nota para todos os ${total} atletas${fcat ? ' da ' + esc(fcat) : ''}.`}</p>
+        <div class="filters">${faltam.length ? '<button class="btn on" id="revPul">Avaliar os pulados</button>' : ''}<a class="btn" href="#/diretoria?aba=times">Ver os times</a></div>
+        <p class="muted small">Os times já montados não mudam sozinhos: na aba Times, toque em 🔀 Sortear de novo para usar as notas novas (os 📌 fixados ficam).</p></div>`;
+    } else {
+      const outros = avaliacoes(a.p).filter(([q2]) => q2 !== eu).length;
+      const stat = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
+      const nums = a.novo ? stat('novo', 'sem jogos no site') : a.goleiro
+        ? stat(a.gkj || 0, 'jogos no gol') + stat(a.gkj ? dec1(a.gs / a.gkj) : '–', 'gols sofridos/jogo') + stat(Math.round(100 * a.aprov) + '%', 'aproveitamento') + stat(dec1(a.porSem), 'jogos por semestre')
+        : stat(a.j, 'jogos') + stat(a.g ?? 0, 'gols') + stat(Math.round(100 * a.aprov) + '%', 'aproveitamento') + stat(dec1(a.porSem), 'jogos por semestre');
+      corpo = `<div class="card sec nota-q">
+        <div class="nota-prog"><i style="width:${pct}%"></i></div>
+        <div class="muted small">${feitos} de ${total} avaliados${fcat ? ' na ' + esc(fcat) : ''} · faltam ${faltam.length}</div>
+        <div class="nota-at">${foto(a.p)}<div><h2>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}</h2><div class="muted">${esc(a.cat)} · ${a.idade ?? '?'} anos · ${esc(a.goleiro ? 'Goleiro' : posTxt(a))}${a.part === 'duvida' ? ' · ❓ participação em dúvida' : ''}</div>
+          ${a.novo ? '' : `<a class="small" href="#/jogador/${encodeURIComponent(a.p)}">ver ficha completa</a>`}</div></div>
+        <div class="nota-nums">${nums}</div>
+        <div class="muted small">Últimos 4 semestres. Pelos números o app sugere <b>${a.notaAuto}</b>; ${outros ? `${outros} diretor(es) já avaliaram` : 'ninguém avaliou ainda'}. Sua nota é sobre como ele joga.</div>
+        <div class="nota-bts">${[[1, 'fraco'], [2, 'abaixo'], [3, 'na média'], [4, 'bom'], [5, 'destaque']].map(([n, r]) => `<button class="nota-b" data-nota="${n}"><b>${n}</b><span>${r}</span></button>`).join('')}</div>
+        <div class="filters" style="justify-content:space-between"><button class="btn" id="notaVolta" ${NOTA_HIST.length ? '' : 'disabled'}>↩️ Voltar</button><button class="btn" id="notaPula">Pular ›</button></div>
+        <div class="muted small" style="text-align:center">No computador dá para usar as teclas 1 a 5.</div></div>`;
+    }
+    $('#app').innerHTML = head + filtro('nota') + corpo + `<details class="card sec small"><summary><b>Chamar os outros diretores</b> <span class="muted">mensagem pronta para o WhatsApp</span></summary>
+      <p>Sem a planilha ligada, as notas ficam só no aparelho de quem avaliou. Mande o endereço e o código da planilha em particular, não no grupo.</p>
+      <pre class="nota-conv">${esc(convite)}</pre><button class="btn" id="copConv">📋 Copiar convite</button></details>`;
+    if ($('#fEu')) $('#fEu').onsubmit = e => { e.preventDefault(); st.eu = new FormData(e.target).get('nome').trim(); salvar(st); PAGES.diretoria(q); };
+    if ($('#revPul')) $('#revPul').onclick = () => { NOTA_PULADOS.clear(); PAGES.diretoria(q); };
+    $('#copConv').onclick = () => copiarOuCompartilhar(convite, $('#copConv'));
+    if (a && eu) {
+      if (NOTA_HIST.length) $('.nota-q').scrollIntoView({ block: 'start' });
+      const dar = n => { const m = st.notas[eu] ||= {}; NOTA_HIST.push([a.p, m[a.p]]); m[a.p] = n; salvar(st); PAGES.diretoria(q); };
+      $('#app').querySelectorAll('[data-nota]').forEach(b => b.onclick = () => dar(+b.dataset.nota));
+      $('#notaPula').onclick = () => { NOTA_PULADOS.add(a.p); NOTA_HIST.push([a.p, 'pulou']); PAGES.diretoria(q); };
+      NOTA_TECLA = n => dar(n);
+    } else NOTA_TECLA = null;
+    if ($('#notaVolta')) $('#notaVolta').onclick = () => { const x = NOTA_HIST.pop(); if (!x) return; const [p, v] = x; if (v === 'pulou') NOTA_PULADOS.delete(p); else { const m = st.notas[eu] ||= {}; if (v) m[p] = v; else delete m[p]; salvar(st); } PAGES.diretoria(q); };
+    return;
+  }
 
   if (aba === 'apres') {
     // ---------- Apresentação para a Diretoria: números, pendências e times de cada liga, pronta para PDF ----------
@@ -613,6 +681,26 @@ PAGES.diretoria = q => {
   const modo = q.get('modo') || 'lista';
   const resumoPos = t => { const c = {}; for (const a of t) { const k = a.goleiro ? 'GOL' : (a.det || POSN[a.pos1]).slice(0, 3).toUpperCase(); c[k] = (c[k] || 0) + 1; } return ['GOL', 'ZAG', 'LAT', 'DEF', 'VOL', 'MEI', 'ATA'].filter(k => c[k]).map(k => c[k] + ' ' + k).join(', '); };
   const eq = st.cfg.equilibrio || 'ambos';
+  const cmp = q.get('cmp') || '';
+  const versoesHTML = (L, ids) => {
+    const vs = (st.versoes || {})[L.cat] || []; if (!vs.length) return '';
+    const onde = t => { const o = {}; t.forEach((x, i) => x.forEach(p => o[p] = i)); return o; };
+    let diff = '';
+    const [cc, ci] = cmp.split('|');
+    if (cc === L.cat && vs[+ci]) {
+      const v = vs[+ci], a0 = onde(v.t), a1 = onde(ids.t), med = t => t.reduce((s, p) => s + (porP[p]?.nota || 0), 0) / (t.filter(p => porP[p]).length || 1);
+      const mud = [...new Set([...Object.keys(a0), ...Object.keys(a1)])].filter(p => porP[p] && a0[p] !== a1[p]).sort((x, y) => porP[x].nome.localeCompare(porP[y].nome));
+      const nm = i => i == null ? 'sem time' : L.times[i];
+      diff = `<div class="vdiff"><b>"${esc(v.n)}" comparada com a montagem atual</b><div class="small">${mud.length ? mud.length + ' atleta(s) em outro time:' : 'Nenhum atleta mudou de time.'}</div>
+        ${mud.map(p => `<div class="small">${esc(porP[p].nome)}: ${esc(nm(a0[p]))} → <b>${esc(nm(a1[p]))}</b></div>`).join('')}
+        <div class="small muted" style="margin-top:4px">Nota média por time (versão → atual): ${L.times.map((n, i) => `${esc(n)} ${dec1(med(v.t[i] || []))} → ${dec1(med(ids.t[i]))}`).join(' · ')}</div></div>`;
+    }
+    const lk = extra => '#/diretoria?' + new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', ...extra });
+    return `<div class="versoes"><span class="muted small">Versões salvas:</span> ${vs.map((v, i) => `<span class="vchip"><b>${esc(v.n)}</b><span class="muted small">${new Date(v.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${v.autor ? ' · ' + esc(v.autor) : ''}</span>
+      <a href="${lk({ cmp: cmp === L.cat + '|' + i ? '' : L.cat + '|' + i })}">${cmp === L.cat + '|' + i ? 'fechar' : 'comparar'}</a><button class="lnk" data-abrirv="${esc(L.cat)}|${i}">abrir</button><button class="lnk" data-apagav="${esc(L.cat)}|${i}" title="Apagar">🗑</button></span>`).join('')}</div>${diff}`;
+  };
+  const ult = desfLer().slice(-1)[0];
+  const barraDesf = ult ? `<div class="filters sec"><button class="btn" id="desfazer">↩️ Desfazer: ${esc(ult.rotulo)}</button><span class="muted small">às ${new Date(ult.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · guarda as últimas 15 mudanças neste aparelho</span></div>` : '';
   const blocos = LIGAS.map(L => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
     let ids = st.times[L.cat];
@@ -645,7 +733,8 @@ PAGES.diretoria = q => {
         <div class="muted small">Use o seletor embaixo de cada atleta para mandá-lo a outro time.</div></div>`;
     }
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
-      <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button><span class="muted small">os 📌 fixados continuam no time</span></div>
+      <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button><button class="btn" data-salvav="${esc(L.cat)}">💾 Salvar versão</button><button class="btn" data-wpp="${esc(L.cat)}">📤 WhatsApp</button><span class="muted small">os 📌 fixados continuam no time</span></div>
+      ${versoesHTML(L, ids)}
       <div class="muted small">Resumo por posição: ${times.map((t, i) => `<b>${esc(L.times[i])}</b> ${resumoPos(t)}`).join(' · ')}</div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
         ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas${t.some(a => a.part === 'duvida') ? ` (${t.filter(a => a.part === 'duvida').length} ❓)` : ''} · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
@@ -656,20 +745,38 @@ PAGES.diretoria = q => {
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
   $('#app').innerHTML = head + painel() + `<div class="card sec small">❓ = participação em dúvida; quem a Diretoria marcou como "Não" fica fora. Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
-    ${filtro('times')}<div class="card sec small"><b>Ao sortear, equilibrar por:</b> <div class="seg" style="margin:6px 0 4px">${[['nota', 'Só nota'], ['ambos', 'Nota e posição'], ['posicao', 'Posição primeiro']].map(([k, n]) => `<a class="segl ${eq === k ? 'on' : ''}" href="#" data-eq="${k}">${n}</a>`).join('')}</div><div class="muted">Os atletas são distribuídos posição por posição (zagueiros, laterais, volantes, meias, atacantes), para cada time ter um elenco completo, e depois o app troca jogadores entre times até as notas ficarem parecidas. Quem tem 2ª posição conta meio ponto nela. Trocar a opção sorteia de novo.</div></div><div class="seg" style="margin:10px 0 0 6px">${[['lista', '☰ Lista'], ['campo', '⚽ Campo']].map(([k, n]) => `<a class="segl ${modo === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', modo: k })}">${n}</a>`).join('')}</div>${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
-  $('#app').querySelectorAll('[data-eq]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (!confirm('Sortear todos os times de novo com esse equilíbrio? As trocas manuais serão perdidas.')) return; st.cfg.equilibrio = b.dataset.eq; st.times = {}; salvar(st); PAGES.diretoria(q); });
-  $('#app').querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { st.fix ||= {}; const p = b.dataset.fix, t = +b.dataset.t; if (st.fix[p] === t) delete st.fix[p]; else st.fix[p] = t; salvar(st); PAGES.diretoria(q); });
-  $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
+    ${filtro('times')}${barraDesf}<div class="card sec small"><b>Ao sortear, equilibrar por:</b> <div class="seg" style="margin:6px 0 4px">${[['nota', 'Só nota'], ['ambos', 'Nota e posição'], ['posicao', 'Posição primeiro']].map(([k, n]) => `<a class="segl ${eq === k ? 'on' : ''}" href="#" data-eq="${k}">${n}</a>`).join('')}</div><div class="muted">Os atletas são distribuídos posição por posição (zagueiros, laterais, volantes, meias, atacantes), para cada time ter um elenco completo, e depois o app troca jogadores entre times até as notas ficarem parecidas. Quem tem 2ª posição conta meio ponto nela. Trocar a opção sorteia de novo.</div></div><div class="seg" style="margin:10px 0 0 6px">${[['lista', '☰ Lista'], ['campo', '⚽ Campo']].map(([k, n]) => `<a class="segl ${modo === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', modo: k })}">${n}</a>`).join('')}</div>${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
+  $('#app').querySelectorAll('[data-eq]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (!confirm('Sortear todos os times de novo com esse equilíbrio? Dá para desfazer.')) return; desfGuardar(st, 'trocar o equilíbrio'); st.cfg.equilibrio = b.dataset.eq; st.times = {}; salvar(st); PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { desfGuardar(st, (st.fix?.[b.dataset.fix] === +b.dataset.t ? 'soltar ' : 'fixar ') + porP[b.dataset.fix].nome); st.fix ||= {}; const p = b.dataset.fix, t = +b.dataset.t; if (st.fix[p] === t) delete st.fix[p]; else st.fix[p] = t; salvar(st); PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { desfGuardar(st, 'sortear ' + b.dataset.sortear); delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {
     const ids = st.times[sel.dataset.cat], p = sel.dataset.mover;
+    if (sel.value === 'x' && !confirm(`Tirar ${porP[p].nome} de 2027? Dá para desfazer.`)) { PAGES.diretoria(q); return; }
+    desfGuardar(st, (sel.value === 'x' ? 'tirar ' : 'mover ') + porP[p].nome);
     st.fix ||= {}; if (/^\d+$/.test(sel.value)) st.fix[p] = +sel.value; else delete st.fix[p];   // quem a Diretoria muda de time fica fixado
-    if (sel.value === 'x') { if (!confirm(`Tirar ${porP[p].nome} de 2027? Dá para trazer de volta na aba Atletas.`)) { PAGES.diretoria(q); return; } ajusta(p, 'fora', true); PAGES.diretoria(q); return; }
+    if (sel.value === 'x') { ajusta(p, 'fora', true); PAGES.diretoria(q); return; }
     for (const t of [...ids.t, ids.s]) { const i = t.indexOf(p); if (i >= 0) t.splice(i, 1); }
     (sel.value === 's' ? ids.s : ids.t[+sel.value]).push(p); salvar(st); PAGES.diretoria(q);
   });
-  $('#copiar').onclick = async () => {
-    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => porP[p]).sort(porPosicao).map(a => `• ${a.nome} – ${a.goleiro ? 'Goleiro' : posTxt(a)}${a.novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
-    try { await navigator.clipboard.writeText(txt); $('#copiar').textContent = '✅ Copiado'; } catch { prompt('Copie o texto:', txt); }
-  };
+  const wpp = Ls => `*Copa Bagaço 2027 – proposta de times* (${new Date().toLocaleDateString('pt-BR')})\n\n` + Ls.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => { const co = (st.coord || {})[L.cat + '|' + L.times[i]]; return `\n*${L.times[i]}* (${t.length})${co ? '\nCoordenador: ' + (porP[co]?.nome || pname(co)) : ''}\n` + t.map(p => porP[p]).filter(Boolean).sort(porPosicao).map(a => `• ${a.goleiro ? '🧤 ' + a.nome.replace(/\s+[-–]\s+Goleiro$/i, '') : a.nome + ' – ' + posTxt(a)}${a.novo ? ' (novo)' : ''}`).join('\n'); }).join('\n')).join('\n\n') + '\n\n_Proposta para discussão da Diretoria._';
+  $('#copiar').onclick = () => copiarOuCompartilhar(wpp(LIGAS.filter(L => !fcat || L.cat === fcat)), $('#copiar'));
+  $('#app').querySelectorAll('[data-wpp]').forEach(b => b.onclick = () => copiarOuCompartilhar(wpp(LIGAS.filter(L => L.cat === b.dataset.wpp)), b));
+  if ($('#desfazer')) $('#desfazer').onclick = () => { const h = desfLer(), x = h.pop(); if (!x) return; st.times = x.times; st.fix = x.fix; st.aj = x.aj; try { localStorage.setItem(DESF_K, JSON.stringify(h)); } catch {} salvar(st); PAGES.diretoria(q); };
+  $('#app').querySelectorAll('[data-salvav]').forEach(b => b.onclick = () => {
+    const cat = b.dataset.salvav, vs = (st.versoes ||= {})[cat] ||= [];
+    const n = prompt('Nome desta versão:', 'Versão ' + String.fromCharCode(65 + vs.length)); if (!n) return;
+    const noCat = new Set([...st.times[cat].t.flat(), ...st.times[cat].s]);
+    vs.push({ n: n.trim(), quando: new Date().toISOString(), autor: eu, t: st.times[cat].t, s: st.times[cat].s, fix: Object.fromEntries(Object.entries(st.fix || {}).filter(([p]) => noCat.has(p))) });
+    salvar(st); PAGES.diretoria(q);
+  });
+  $('#app').querySelectorAll('[data-abrirv]').forEach(b => b.onclick = () => {
+    const [cat, i] = b.dataset.abrirv.split('|'), v = st.versoes[cat][+i];
+    if (!confirm(`Voltar os times da ${cat} para "${v.n}"? Dá para desfazer.`)) return;
+    desfGuardar(st, `abrir "${v.n}"`);
+    const noCat = new Set([...st.times[cat].t.flat(), ...st.times[cat].s, ...v.t.flat(), ...v.s]);
+    st.fix = Object.fromEntries(Object.entries(st.fix || {}).filter(([p]) => !noCat.has(p))); Object.assign(st.fix, v.fix || {});
+    st.times[cat] = JSON.parse(JSON.stringify({ t: v.t, s: v.s })); salvar(st); PAGES.diretoria(q);
+  });
+  $('#app').querySelectorAll('[data-apagav]').forEach(b => b.onclick = () => { const [cat, i] = b.dataset.apagav.split('|'); if (!confirm(`Apagar a versão "${st.versoes[cat][+i].n}"?`)) return; st.versoes[cat].splice(+i, 1); salvar(st); PAGES.diretoria(q); });
 };
 })();

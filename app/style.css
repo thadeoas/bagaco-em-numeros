@@ -483,3 +483,28 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
   body { background: #fff; } .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
   .apres__liga { break-before: page; }
 }
+/* Nota rápida */
+.nota-q{scroll-margin-top:70px;max-width:560px;margin-left:auto;margin-right:auto}
+.nota-q input{padding:10px;border:1px solid #cdd5e4;border-radius:8px;font:inherit;width:min(100%,260px)}
+.nota-prog{height:6px;background:#e6ebf4;border-radius:3px;overflow:hidden;margin-bottom:6px}
+.nota-prog i{display:block;height:100%;background:#efbf39}
+.nota-at{display:flex;gap:14px;align-items:center;margin:14px 0 10px}
+.nota-at .av{display:inline-flex;align-items:center;justify-content:center;width:76px!important;height:76px!important;border-radius:50%;object-fit:cover;flex:none;font-size:26px}
+.nota-at h2{margin:0 0 2px;font-size:1.3rem}
+.nota-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.nota-nums div{background:#f3f6fb;border-radius:8px;padding:8px 4px;text-align:center}
+.nota-nums b{display:block;font:700 1.15rem Montserrat,sans-serif;color:#173c80}
+.nota-nums span{font-size:.72rem;color:#5b6577}
+.nota-bts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
+.nota-b{border:2px solid #173c80;background:#fff;color:#173c80;border-radius:12px;padding:12px 2px 8px;cursor:pointer;font:inherit}
+.nota-b b{display:block;font:800 1.6rem Montserrat,sans-serif;line-height:1}
+.nota-b span{font-size:.7rem}
+.nota-b:hover,.nota-b:focus-visible{background:#173c80;color:#fff}
+.nota-b:active{background:#efbf39;border-color:#efbf39;color:#0f254c}
+.nota-conv{white-space:pre-wrap;background:#f3f6fb;padding:10px;border-radius:8px;font:inherit;font-size:.85rem}
+@media (max-width:480px){.nota-nums{grid-template-columns:repeat(2,1fr)}}
+/* Versões */
+.versoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.vchip{display:inline-flex;gap:6px;align-items:center;border:1px solid #cdd5e4;border-radius:999px;padding:3px 10px;background:#fff;font-size:.85rem}
+.vchip a,.lnk{color:#173c80;font-size:.8rem;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.vdiff{background:#fff8e1;border:1px solid #efbf39;border-radius:8px;padding:8px 10px;margin:0 0 10px}
