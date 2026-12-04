@@ -101,8 +101,9 @@ th.sorted::after { content: " ▾"; }
 th.sorted.asc::after { content: " ▴"; }
 th.s:not(.sorted)::after { content: " ⇅"; opacity: .35; font-size: .85em; }
 .tbl-sort { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; font-size: .85rem; color: var(--muted, #5b6577); }
-.tbl-sort select { padding: 5px 8px; border: 1px solid #cdd5e4; border-radius: 8px; font: inherit; color: #0f254c; margin-left: 4px; }
-.tbl-dir { padding: 5px 10px; border: 1px solid #cdd5e4; border-radius: 8px; background: #fff; font: inherit; color: #173c80; cursor: pointer; }
+.tbl-sort select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; color: var(--ink); background: var(--card); margin-left: 4px; }
+.tbl-sort select option { color: var(--ink); background: var(--card); }
+.tbl-dir { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; color: var(--ink); cursor: pointer; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 td.rk { color: var(--muted); width: 28px; }
 tr:last-child td { border-bottom: 0; }
@@ -527,3 +528,13 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .resumo{white-space:pre-wrap;font:inherit;font-size:.9rem;background:#f3f6fb;border-radius:8px;padding:12px;margin:0}
 .kpi .num--ved{white-space:nowrap;font-size:clamp(18px,4.2vw,26px);letter-spacing:-.5px}
 .final{background:#e8f5e9;border:1px solid #81c784}
+/* modo escuro para os componentes novos */
+.nota-q input,.regra-f select,.nota-busca input,.nota-esp,.vchip,.nota-b{background:var(--card);color:var(--ink);border-color:var(--line)}
+.nota-b{border-color:var(--brand,#173c80)}
+.nota-nums div,.resumo,.nota-conv{background:var(--bg)}
+.nota-nums b{color:var(--ink)}
+.nota-esp.on{background:#efbf39;border-color:#efbf39;color:#0f254c}
+.nota-b.on,.nota-b:hover,.nota-b:focus-visible{background:var(--brand,#173c80);color:#fff}
+@media (prefers-color-scheme: dark){.vdiff,.gkc{background:rgba(239,191,57,.12)}.final{background:rgba(129,199,132,.15)}}
+:root[data-theme="dark"] .vdiff,:root[data-theme="dark"] .gkc{background:rgba(239,191,57,.12)}
+:root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}

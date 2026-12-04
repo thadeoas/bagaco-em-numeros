@@ -129,7 +129,7 @@ function table(cols, rows, { sortKey, rank = true, id = 't' + Math.random().toSt
       const v = c.sv || (r => r[c.k]);
       rs.sort((a, b) => { const x = v(a), y = v(b); return (x > y ? 1 : x < y ? -1 : 0) * state.dir; });
     }
-    const nome = c => (c.t || String(c.h).replace(/<[^>]+>/g, '').trim() || c.k);
+    const nome = c => (c.t || String(c.h).replace(/<[^>]+>/g, '').trim() || ({ y: 'Amarelos', r: 'Vermelhos', yr: 'Cartões' })[c.k] || c.k);
     const ord = cols.filter(c => c.sort !== false);
     const barra = rows.length > 6 && ord.length > 1 ? `<div class="tbl-sort"><label>Ordenar por <select>${state.key ? '' : '<option value="">—</option>'}${ord.map(c => `<option value="${c.k}" ${state.key === c.k ? 'selected' : ''}>${esc(nome(c))}</option>`).join('')}</select></label>${state.key ? `<button type="button" class="tbl-dir">${state.dir < 0 ? '↓ maior primeiro' : '↑ menor primeiro'}</button>` : ''}</div>` : '';
     return `${barra}<div class="tbl-wrap"><table id="${id}"><thead><tr>${rank ? '<th>#</th>' : ''}${cols.map(c =>
