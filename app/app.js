@@ -441,7 +441,7 @@ function route() {
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
   const parts = (path || '/').split('/').filter(Boolean).map(dec);
   const name = parts[0] || 'home';
-  const navOf = { resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
+  const navOf = { avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);

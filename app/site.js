@@ -178,7 +178,7 @@ PAGES.mais = () => {
       ${item('#/regras', '📘', 'Regras do campeonato', 'Resumo: pontos, semifinal, cartões e W.O.')}
       ${item('#/cartoes', '🟥', 'Suspensos e pendurados')}
       ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento, julgamentos, código e estatuto')}
-      ${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
+      ${item('#/avisos', '📣', 'Avisos da liga', 'Festa, eleição, inscrições 2027, uniformes')}${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
     <h3 class="sec">Diretoria</h3><div class="menu">
       ${item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América')}

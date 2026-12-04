@@ -547,3 +547,13 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .pill--alerta{background:#fde2e2;border-color:#f5b5b5;color:#8a1c1c;font-weight:600}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill--alerta{background:rgba(229,83,75,.18);border-color:rgba(229,83,75,.5);color:#ffb4ab}}
 :root[data-theme="dark"] .pill--alerta{background:rgba(229,83,75,.18);border-color:rgba(229,83,75,.5);color:#ffb4ab}
+.aviso summary{display:flex;gap:12px;align-items:flex-start;cursor:pointer;list-style:none}
+.aviso summary::-webkit-details-marker{display:none}
+.aviso__ic{font-size:26px;line-height:1}
+.aviso__c{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.aviso__c h3{font:700 15px Montserrat,sans-serif;margin:14px 0 6px}
+.av-dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:0}
+.av-dl dt{color:var(--muted,#5b6577);font-size:13px}.av-dl dd{margin:0}
+.av-t{width:100%;border-collapse:collapse}.av-t td{padding:5px 0;border-bottom:1px solid var(--line)}
+.aviso-faixa{display:block;background:#efbf39;color:#0f254c;border-radius:12px;padding:10px 14px;margin:0 0 12px;text-decoration:none;font-size:14px}
+.aviso-faixa span{float:right;font-weight:600}
