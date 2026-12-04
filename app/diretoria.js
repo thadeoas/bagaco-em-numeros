@@ -198,7 +198,9 @@ function atletas(posAjuste = {}, opts = {}) {
     for (const tipo of [false, true]) {
       const g = grupo.filter(a => a.goleiro === tipo); if (!g.length) continue;
       const zf = fn => { const v = g.map(fn).filter(x => x != null), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => { const x = fn(a); return x == null ? null : (x - mu) / sd; }; };
-      const zs = [zf(a => a.j ? a.sal : null), tipo ? zf(a => a.gkj ? -a.gsj : null) : zf(a => a.j ? a.gpj : null), zf(a => a.destpj)];
+      // gols por jogo comparados só com quem joga na mesma posição (lateral com lateral, atacante com atacante)
+      const zGols = tipo ? zf(a => a.gkj ? -a.gsj : null) : (() => { const porPos = {}; for (const k of ['d', 'm', 'a']) porPos[k] = (() => { const gg = g.filter(x => x.pos1 === k && x.j); const v = gg.map(x => x.gpj), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => a.j ? (a.gpj - mu) / sd : null; })(); return a => (porPos[a.pos1] || porPos.m)(a); })();
+      const zs = [zf(a => a.j ? a.sal : null), zGols, zf(a => a.destpj)];
       for (const a of g) { const v = zs.map(z => z(a)).filter(x => x != null); a.mq = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
       const com = g.filter(a => a.mq != null);
       for (const a of g) a.score = a.mq == null ? 3 : 1 + 4 * com.filter(x => x.mq < a.mq).length / Math.max(1, com.length - 1);
