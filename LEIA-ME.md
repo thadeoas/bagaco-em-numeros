@@ -1,0 +1,58 @@
+# Turma do Bagaço: dados raspados e app "Bagaço em Números"
+
+Projeto de estatísticas não oficiais da Turma do Bagaço, montadas a partir dos dados públicos de turmadobagaco.com.br (scraping feito numa conversa fora deste projeto).
+
+- **App/artefato:** "Bagaço em Números" (https://claude.ai/artifact/UvRBACD16wKHPjTGAZVDFq), privado. Páginas: Início, Jogadores, Jogos, Tabelas, Recordes, busca por jogador, campeões, clubes, goleiros, comparar jogadores e cartão para compartilhar.
+- **Última atualização dos dados:** 28/11/2026 (jogos de 28/11 ainda sem placar no momento do scraping)
+- **Versão atual (03/12/2026):** visual igual ao site oficial e instalável na tela inicial do celular.
+
+## Identidade visual (copiada do site oficial em 03/12/2026)
+
+- Azul principal `#173c80`, azul escuro `#0f254c`, dourado de destaque `#efbf39`, texto `#3d3d3d`
+- Fontes: Montserrat (títulos) e Roboto (texto)
+- Tema WordPress do site: The7, com plugin "Football Leagues by AnWPPro"
+- O logo oficial (mascote) não foi usado no app; o ícone é um "B" próprio. Só trocar se a organização autorizar.
+
+## O que tem nos dados
+
+- 938 jogos (927 realizados) de 03/10/2020 a 28/11/2026
+- 465 jogadores, 92 clubes
+- Categorias: Super Master (só até 2022), Master, Sênior
+- **Não há jogos de 2023-2º sem.** Ainda não confirmado se é falha do scraping ou semestre sem campeonato.
+- Páginas de jogo do site: `https://turmadobagaco.com.br/jogo/<slug-do-jogo>/` (o slug é o `jogo_id`)
+
+## Conferência dos dados (03/12/2026)
+
+- Sem jogos duplicados, sem jogador repetido em escalação, todos os IDs batem entre as tabelas.
+- **44 jogos têm placar maior que os gols registrados.** Conferido por amostragem no site oficial: o próprio site não informa o autor desses gols (ex.: Man. United x Leicester Master 05/06/2021, 3x0 sem autores; Fulham x Man. United Sênior 01/08/2026, 6 gols e só 4 autores). Não é erro do scraping. O app agora avisa isso na página do jogo.
+- 20 eventos sem jogador (14 amarelos, 6 gols), também vindos do site.
+- ~50 jogos com escalação incompleta (0 a 9 jogadores listados).
+- **Gol contra:** o lado do evento indica o time beneficiado (convenção do scraping). Um caso estava invertido (Parma x Milan Sênior 07/12/2024, gol contra do Januario) e foi corrigido no data.js do app; o eventos.csv deste projeto ainda tem a versão antiga.
+- Clubes com o mesmo nome em semestres diferentes têm IDs diferentes (ex.: liverpool-senior e liverpool-senior-2), então o histórico de um "Liverpool" fica dividido.
+
+## Arquivos (pasta dados/)
+
+| Arquivo | Conteúdo |
+|---|---|
+| jogos.csv | Um jogo por linha: data, hora, temporada, categoria, competição, mandante, visitante, placar e se foi realizado |
+| eventos.csv | Gols, gols de pênalti, gols contra, amarelos, segundo amarelo e vermelhos, com jogo, lado e jogador |
+| escalacoes.csv | Quem jogou em cada partida: lado, número, posição (goleiro/defensor/meio/atacante). A coluna flag_original veio do scraping e o significado não está documentado |
+| jogadores.csv | Lista de jogadores com totais |
+| clubes.csv | ID, nome e categoria de cada clube |
+
+## Código do app (pasta codigo/)
+
+index.html, app.js, features.js e style.css. O artefato também tem data.js (dados), manifest.json, sw.js (funciona offline) e os ícones. Os dados ficam em `window.BAGACO`:
+- `P`: { jogador_id: nome } · `C`: { clube_id: [nome, categoria] }
+- `M`: `[id, data, hora, temporada, categoria, competição, mandante, visitante, gols_mandante, gols_visitante, realizado, escalação_mandante, escalação_visitante, eventos]`
+  - escalação: `[jogador_id, número, posição g/d/m/a, flag]` · evento: `[tipo, lado h/a, jogador_id]` (G gol, P pênalti, O gol contra, Y amarelo, Y2 segundo amarelo, R vermelho)
+
+## Plano
+
+1. **Fase 1 (em andamento):** app de visualização. Falta: recuperar o scraper e automatizar a atualização; entender 2023-2º sem.
+2. **Fase 2 (futuro):** área do coordenador de cada time. Confirmação de presença hoje é pelo WhatsApp, cada coordenador do seu jeito. Ideia: link da partida mandado no grupo, jogador toca no nome pra confirmar (sem login), coordenador vê quem confirmou e quem está suspenso. Testar com um time antes de expandir.
+
+## Pendências
+
+- O código do scraper não está aqui: ficou na outra conversa. Mova aquela conversa para este projeto ou cole o script aqui.
+- Falar com a organização da liga antes de divulgar o app.

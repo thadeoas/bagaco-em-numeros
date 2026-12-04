@@ -1,0 +1,361 @@
+/* Bagaço em Números — app de página única, sem dependências */
+(() => {
+const D = window.BAGACO;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pname = s => D.P[s] || s;
+const cname = s => (D.C[s]?.[0] || s || '?').split(/ [-–] /)[0].trim();
+const fmtDate = iso => iso ? iso.split('-').reverse().join('/') : '';
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
+const plink = s => `<a href="#/jogador/${encodeURIComponent(s)}">${esc(pname(s))}</a>`;
+const CATS = ['Sênior', 'Master', 'Super Master'];
+
+// ---------- Modelo ----------
+// M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
+const matches = D.M.map(r => ({
+  id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13],
+}));
+const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+const seasons = [...new Set(matches.map(m => m.season))].filter(Boolean).sort().reverse();
+const resultFor = (m, side) => !m.fin || m.hs == null ? null : m.hs === m.as ? 'E' : ((side === 'h') === (m.hs > m.as) ? 'V' : 'D');
+
+// índice: jogador -> participações
+const PI = {};
+const blank = () => ({ apps: [], ev: [] });
+for (const m of matches) {
+  for (const [side, list] of [['h', m.hl], ['a', m.al]]) for (const [p, no, pos] of list) {
+    (PI[p] ||= blank()).apps.push({ m, side, no, pos });
+  }
+  for (const [k, side, p] of m.ev) if (p) (PI[p] ||= blank()).ev.push({ m, k, side });
+}
+
+function aggregate(p, filt = () => true) {
+  const x = PI[p] || blank();
+  const s = { p, j: 0, v: 0, e: 0, d: 0, g: 0, pen: 0, gc: 0, y: 0, r: 0, clubs: new Set(), seasons: new Set() };
+  for (const a of x.apps) {
+    if (!filt(a.m)) continue;
+    const res = resultFor(a.m, a.side);
+    if (!res) continue;
+    s.j++; s[res === 'V' ? 'v' : res === 'E' ? 'e' : 'd']++;
+    s.clubs.add(a.side === 'h' ? a.m.home : a.m.away); s.seasons.add(a.m.season);
+  }
+  for (const e of x.ev) {
+    if (!filt(e.m)) continue;
+    if (e.k === 'G' || e.k === 'P') s.g++;
+    if (e.k === 'P') s.pen++;
+    if (e.k === 'O') s.gc++;
+    if (e.k === 'Y') s.y++;
+    if (e.k === 'R' || e.k === 'Y2') s.r++;
+    s.seasons.add(e.m.season);
+  }
+  s.pts = 3 * s.v + s.e;
+  s.aprov = s.j ? s.pts / (3 * s.j) : 0;
+  s.gpj = s.j ? s.g / s.j : 0;
+  return s;
+}
+const filterFn = (cat, season) => m => (!cat || m.cat === cat) && (!season || m.season === season);
+const allPlayers = () => Object.keys(PI);
+
+function mainCat(p) {
+  const c = {}; for (const a of PI[p]?.apps || []) c[a.m.cat] = (c[a.m.cat] || 0) + 1;
+  return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+function mainPos(p) {
+  const c = {}; for (const a of PI[p]?.apps || []) if (a.pos) c[a.pos] = (c[a.pos] || 0) + 1;
+  const k = Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return { g: 'Goleiro', d: 'Defesa', m: 'Meio-campo', a: 'Ataque' }[k] || '';
+}
+
+// ---------- Componentes ----------
+function table(cols, rows, { sortKey, rank = true, id = 't' + Math.random().toString(36).slice(2) } = {}) {
+  const state = { key: sortKey, dir: -1 };
+  const render = () => {
+    const rs = [...rows];
+    if (state.key) {
+      const c = cols.find(c => c.k === state.key);
+      const v = c.sv || (r => r[c.k]);
+      rs.sort((a, b) => { const x = v(a), y = v(b); return (x > y ? 1 : x < y ? -1 : 0) * state.dir; });
+    }
+    return `<div class="tbl-wrap"><table id="${id}"><thead><tr>${rank ? '<th>#</th>' : ''}${cols.map(c =>
+      `<th class="${c.n ? 'n ' : ''}${c.sort !== false ? 's ' : ''}${state.key === c.k ? 'sorted' : ''}" data-k="${c.k}">${c.h}</th>`).join('')}</tr></thead><tbody>${
+      rs.map((r, i) => `<tr>${rank ? `<td class="rk">${i + 1}</td>` : ''}${cols.map(c => `<td class="${c.n ? 'n' : ''} ${c.cls || ''}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')
+    }</tbody></table></div>`;
+  };
+  const mount = host => {
+    host.innerHTML = render();
+    host.querySelectorAll('th.s').forEach(th => th.onclick = () => {
+      const k = th.dataset.k; state.dir = state.key === k ? -state.dir : -1; state.key = k; mount(host);
+    });
+  };
+  return mount;
+}
+
+function barChart(items, { a, b, la, lb }) {
+  const W = 640, H = 200, pad = { l: 8, r: 8, t: 18, b: 34 };
+  const max = Math.max(1, ...items.map(i => Math.max(i[a], b ? i[b] : 0)));
+  const bw = (W - pad.l - pad.r) / Math.max(items.length, 1);
+  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  let g = '';
+  items.forEach((it, i) => {
+    const x = pad.l + i * bw;
+    const w = b ? bw * 0.36 : bw * 0.6;
+    const x1 = b ? x + bw * 0.12 : x + bw * 0.2;
+    if (b) g += `<rect x="${x1 + w}" y="${y(it[b])}" width="${w}" height="${H - pad.b - y(it[b])}" rx="3" fill="var(--bar2)"><title>${it[b]} ${lb}</title></rect>`;
+    g += `<rect x="${x1}" y="${y(it[a])}" width="${w}" height="${H - pad.b - y(it[a])}" rx="3" fill="var(--bar)"><title>${it[a]} ${la}</title></rect>`;
+    if (it[a]) g += `<text class="v" x="${x1 + w / 2}" y="${y(it[a]) - 4}" text-anchor="middle">${it[a]}</text>`;
+    const [yr, sem] = it.label.split('-');
+    g += `<text x="${x + bw / 2}" y="${H - pad.b + 14}" text-anchor="middle">${yr}</text><text x="${x + bw / 2}" y="${H - pad.b + 27}" text-anchor="middle">${sem.replace(' sem', '')}</text>`;
+  });
+  return `<div class="legend"><span><i style="background:var(--bar)"></i>${la}</span>${b ? `<span><i style="background:var(--bar2)"></i>${lb}</span>` : ''}</div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+
+const filtersHTML = (cat, season, extra = '') => `<div class="filters">
+  <select id="fcat"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
+  <select id="fsea"><option value="">Todas as temporadas</option>${seasons.map(s => `<option ${s === season ? 'selected' : ''}>${s}</option>`).join('')}</select>${extra}</div>`;
+const bindFilters = (base) => {
+  const go = () => { const p = new URLSearchParams(); if ($('#fcat').value) p.set('cat', $('#fcat').value); if ($('#fsea').value) p.set('t', $('#fsea').value); location.hash = base + (p.toString() ? '?' + p : ''); };
+  $('#fcat').onchange = go; $('#fsea').onchange = go;
+};
+
+const matchRow = m => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
+  <span class="dt muted small">${fmtDate(m.date)} · ${esc(m.cat)}</span>
+  <span class="h">${esc(cname(m.home))}</span><span class="sc">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}</span><span>${esc(cname(m.away))}</span></a>`;
+
+// ---------- Páginas ----------
+function pageHome(q) {
+  const cat = q.get('cat') || '', season = q.get('t') || '';
+  const f = filterFn(cat, season);
+  const ms = matches.filter(m => f(m) && m.fin);
+  const stats = allPlayers().map(p => aggregate(p, f)).filter(s => s.j || s.g || s.y || s.r);
+  const goals = ms.reduce((t, m) => t + (m.hs || 0) + (m.as || 0), 0);
+  const top = (key, n = 10, filt = () => true) => stats.filter(filt).sort((a, b) => b[key] - a[key] || b.j - a.j).slice(0, n);
+  const minJ = season ? 5 : 20;
+  const list = (rows, val, sub) => `<table>${rows.map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}${sub ? `<div class="muted small">${sub(s)}</div>` : ''}</td><td class="n num" style="font-size:20px;font-weight:700">${val(s)}</td></tr>`).join('')}</table>`;
+  $('#app').innerHTML = `
+    <div class="hero"><div><h1>${season ? esc(season) : 'Todos os tempos'}</h1>
+      <div class="muted">${esc(cat) || 'Todas as categorias'} · ${ms.length} jogos</div></div>${filtersHTML(cat, season)}</div>
+    <div class="kpis">
+      <div class="kpi"><div class="num">${ms.length}</div><div class="lbl">Jogos</div></div>
+      <div class="kpi"><div class="num">${goals}</div><div class="lbl">Gols</div></div>
+      <div class="kpi"><div class="num">${dec(goals, ms.length)}</div><div class="lbl">Gols por jogo</div></div>
+      <div class="kpi"><div class="num">${stats.filter(s => s.j).length}</div><div class="lbl">Jogadores</div></div>
+      <div class="kpi"><div class="num">${stats.reduce((t, s) => t + s.y, 0)}</div><div class="lbl">Amarelos</div></div>
+      <div class="kpi"><div class="num">${stats.reduce((t, s) => t + s.r, 0)}</div><div class="lbl">Vermelhos</div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><h2>⚽ Artilheiros</h2>${list(top('g'), s => s.g, s => `${s.j} jogos · ${dec(s.g, s.j)} por jogo`)}</div>
+      <div class="card"><h2>🏃 Mais jogos</h2>${list(top('j'), s => s.j, s => `${s.v}V ${s.e}E ${s.d}D`)}</div>
+      <div class="card"><h2>🏆 Aproveitamento</h2>${list(top('aprov', 10, s => s.j >= minJ), s => pct(s.pts, 3 * s.j), s => `${s.j} jogos (mín. ${minJ})`)}</div>
+      <div class="card"><h2>🎯 Gols por jogo</h2>${list(top('gpj', 10, s => s.j >= minJ), s => dec(s.g, s.j), s => `${s.g} gols em ${s.j} jogos`)}</div>
+      <div class="card"><h2><span class="cardY"></span> Mais amarelos</h2>${list(top('y'), s => s.y, s => `${s.r} vermelho(s)`)}</div>
+      <div class="card"><h2>📅 Últimos jogos</h2>${ms.slice(-8).reverse().map(matchRow).join('')}</div>
+    </div>`;
+  bindFilters('#/');
+}
+
+function pagePlayers(q) {
+  const cat = q.get('cat') || '', season = q.get('t') || '';
+  const f = filterFn(cat, season);
+  const rows = allPlayers().map(p => aggregate(p, f)).filter(s => s.j || s.g).map(s => ({ ...s, name: pname(s.p) }));
+  $('#app').innerHTML = `<div class="hero"><div><h1>Jogadores</h1><div class="muted">${rows.length} jogadores · toque no nome para ver a ficha · toque no título da coluna para ordenar</div></div>${filtersHTML(cat, season)}</div>
+    <div class="card sec" id="ptbl"></div>`;
+  bindFilters('#/jogadores');
+  table([
+    { k: 'name', h: 'Jogador', f: r => plink(r.p), sv: r => r.name.toLowerCase() },
+    { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+    { k: 'gpj', h: 'G/J', n: 1, f: r => dec(r.g, r.j) },
+    { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
+    { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) },
+    { k: 'y', h: '<span class="cardY"></span>', n: 1 }, { k: 'r', h: '<span class="cardR"></span>', n: 1 },
+  ], rows, { sortKey: 'g' })($('#ptbl'));
+}
+
+function pagePlayer(p) {
+  const x = PI[p];
+  if (!x) { $('#app').innerHTML = '<div class="empty">Jogador não encontrado.</div>'; return; }
+  const s = aggregate(p);
+  const bySeason = seasons.slice().reverse().map(se => ({ label: se, ...aggregate(p, m => m.season === se) })).filter(r => r.j || r.g);
+  // por categoria
+  const cats = CATS.map(c => ({ c, ...aggregate(p, m => m.cat === c) })).filter(r => r.j || r.g);
+  // clubes
+  const clubs = {};
+  for (const a of x.apps) { if (!a.m.fin) continue; const c = a.side === 'h' ? a.m.home : a.m.away; const k = c + '|' + a.m.season; clubs[k] ||= { c, se: a.m.season, j: 0, g: 0 }; clubs[k].j++; }
+  for (const e of x.ev) if (e.k === 'G' || e.k === 'P') { const c = e.side === 'h' ? e.m.home : e.m.away; const k = c + '|' + e.m.season; if (clubs[k]) clubs[k].g++; }
+  // parceiros
+  const mates = {};
+  for (const a of x.apps) {
+    const res = resultFor(a.m, a.side); if (!res) continue;
+    for (const [q] of (a.side === 'h' ? a.m.hl : a.m.al)) if (q !== p) { (mates[q] ||= { p: q, j: 0, v: 0, e: 0 }).j++; if (res === 'V') mates[q].v++; if (res === 'E') mates[q].e++; }
+  }
+  const mateRows = Object.values(mates).sort((a, b) => b.j - a.j).slice(0, 10);
+  // log de jogos
+  const goalsIn = {}; for (const e of x.ev) { const o = goalsIn[e.m.id] ||= { g: 0, y: 0, r: 0, gc: 0 }; if (e.k === 'G' || e.k === 'P') o.g++; if (e.k === 'Y') o.y++; if (e.k === 'R' || e.k === 'Y2') o.r++; if (e.k === 'O') o.gc++; }
+  const log = x.apps.filter(a => a.m.fin).sort((a, b) => (b.m.date + b.m.time).localeCompare(a.m.date + a.m.time));
+  const form = log.slice(0, 10).map(a => resultFor(a.m, a.side)).reverse();
+  const best = Object.entries(goalsIn).filter(([, o]) => o.g >= 3).map(([id, o]) => ({ m: byId[id], g: o.g })).sort((a, b) => b.g - a.g || b.m.date.localeCompare(a.m.date));
+  // artilharia: posição no ranking geral
+  const rank = allPlayers().map(q => aggregate(q)).filter(r => r.g > s.g).length + 1;
+
+  $('#app').innerHTML = `
+    <div class="hero"><div>
+      <div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div>
+      <h1>${esc(pname(p))}</h1>
+      <div class="muted">${[mainPos(p), mainCat(p), s.seasons.size + ' temporadas', s.g ? rank + 'º maior artilheiro da história' : ''].filter(Boolean).join(' · ')}</div>
+    </div>
+    <div><div class="muted small" style="margin-bottom:4px">Últimos ${form.length} jogos</div><div class="form">${form.map(r => `<span class="res ${r}">${r}</span>`).join('')}</div></div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="num">${s.j}</div><div class="lbl">Jogos</div></div>
+      <div class="kpi"><div class="num">${s.g}</div><div class="lbl">Gols</div></div>
+      <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">Gols por jogo</div></div>
+      <div class="kpi"><div class="num">${pct(s.pts, 3 * s.j)}</div><div class="lbl">Aproveitamento</div></div>
+      <div class="kpi"><div class="num">${s.v}-${s.e}-${s.d}</div><div class="lbl">V-E-D</div></div>
+      <div class="kpi"><div class="num">${s.y}<span class="muted" style="font-size:20px"> / </span>${s.r}</div><div class="lbl">Amarelos / Vermelhos</div></div>
+    </div>
+    <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason, { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}</div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Temporada a temporada</h2><div id="tsea"></div></div>
+      <div class="card"><h2>Clubes que defendeu</h2><div id="tclub"></div></div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>🤝 Parceiros de time</h2><div class="muted small" style="margin-bottom:6px">Com quem mais jogou junto, e o aproveitamento da dupla</div><div id="tmate"></div></div>
+      <div class="card"><h2>Por categoria</h2><div id="tcat"></div>
+        ${best.length ? `<h3 style="margin-top:18px">🎩 Hat-tricks (${best.length})</h3>${best.slice(0, 6).map(b => `<div class="evt"><b class="num" style="font-size:18px;width:26px">${b.g}</b>${matchRow(b.m).replace('class="match-row"', 'class="match-row" style="flex:1;border:0"')}</div>`).join('')}` : ''}
+        ${s.gc ? `<p class="muted small">Gols contra: ${s.gc}</p>` : ''}${s.pen ? `<p class="muted small">Gols de pênalti: ${s.pen}</p>` : ''}
+      </div>
+    </div>
+    <div class="card sec"><h2>Todos os jogos (${log.length})</h2><div id="tlog"></div></div>`;
+
+  table([
+    { k: 'label', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+    { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
+    { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) }, { k: 'y', h: '<span class="cardY"></span>', n: 1 },
+  ], bySeason.slice().reverse(), { rank: false })($('#tsea'));
+  table([
+    { k: 'c', h: 'Clube', f: r => esc(cname(r.c)) }, { k: 'se', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+  ], Object.values(clubs).sort((a, b) => b.se.localeCompare(a.se)), { rank: false })($('#tclub'));
+  table([
+    { k: 'p', h: 'Jogador', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'Juntos', n: 1 },
+    { k: 'ap', h: 'Aprov.', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j), sv: r => (3 * r.v + r.e) / r.j },
+  ], mateRows)($('#tmate'));
+  table([
+    { k: 'c', h: 'Categoria' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 }, { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) },
+  ], cats, { rank: false })($('#tcat'));
+  table([
+    { k: 'd', h: 'Data', f: r => fmtDate(r.m.date), sv: r => r.m.date },
+    { k: 'r', h: '', f: r => `<span class="res ${resultFor(r.m, r.side)}">${resultFor(r.m, r.side)}</span>`, sort: false },
+    { k: 'jg', h: 'Jogo', f: r => `<a href="#/jogo/${encodeURIComponent(r.m.id)}">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))}</a>`, sort: false },
+    { k: 'g', h: 'Gols', n: 1, f: r => goalsIn[r.m.id]?.g || '', sv: r => goalsIn[r.m.id]?.g || 0 },
+    { k: 'c', h: 'Cartões', f: r => '<span class="cardY"></span> '.repeat(goalsIn[r.m.id]?.y || 0) + '<span class="cardR"></span> '.repeat(goalsIn[r.m.id]?.r || 0), sort: false },
+  ], log, { rank: false })($('#tlog'));
+}
+
+function pageMatches(q) {
+  const cat = q.get('cat') || '', season = q.get('t') || seasons[0];
+  const ms = matches.filter(filterFn(cat, season)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${ms.length} jogos</div></div>${filtersHTML(cat, season)}</div>
+    <div class="card sec">${ms.map(matchRow).join('') || '<div class="empty">Nenhum jogo.</div>'}</div>`;
+  bindFilters('#/jogos');
+}
+
+function pageMatch(id) {
+  const m = byId[id];
+  if (!m) { $('#app').innerHTML = '<div class="empty">Jogo não encontrado.</div>'; return; }
+  const evs = side => m.ev.filter(e => e[1] === side);
+  const evIcon = k => ({ G: '⚽', P: '⚽ <span class="muted small">(pên.)</span>', O: '⚽ <span class="muted small">(contra)</span>', Y: '<span class="cardY"></span>', R: '<span class="cardR"></span>', Y2: '<span class="cardY"></span><span class="cardR"></span>' })[k];
+  const evList = side => evs(side).map(([k, , p]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}</div>`).join('') || '<div class="muted small">—</div>';
+  const goalsOf = side => m.ev.filter(e => e[1] === side && (e[0] === 'G' || e[0] === 'P' || e[0] === 'O')).length;
+  const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
+  const lineup = l => l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
+  $('#app').innerHTML = `
+    <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
+    <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}</div>
+      <div class="score"><div class="team">${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}</div><div class="team">${esc(cname(m.away))}</div></div>
+      ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
+    <div class="grid g2 sec">
+      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
+      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}</div>
+    </div>`;
+}
+
+function pageCompare(q) {
+  const a = q.get('a') || '', b = q.get('b') || '';
+  const opts = sel => allPlayers().sort((x, y) => pname(x).localeCompare(pname(y))).map(p => `<option value="${esc(p)}" ${p === sel ? 'selected' : ''}>${esc(pname(p))}</option>`).join('');
+  let body = '<div class="empty">Escolha dois jogadores.</div>';
+  if (a && b && PI[a] && PI[b]) {
+    const A = aggregate(a), B = aggregate(b);
+    const rows = [
+      ['Jogos', A.j, B.j], ['Gols', A.g, B.g], ['Gols por jogo', A.gpj, B.gpj, v => dec(v, 1)],
+      ['Vitórias', A.v, B.v], ['Empates', A.e, B.e, null, 0], ['Derrotas', A.d, B.d, null, -1],
+      ['Aproveitamento', A.aprov, B.aprov, v => Math.round(v * 100) + '%'],
+      ['Temporadas', A.seasons.size, B.seasons.size], ['Amarelos', A.y, B.y, null, -1], ['Vermelhos', A.r, B.r, null, -1],
+    ];
+    // jogos juntos / contra
+    let tog = 0, vs = 0, aw = 0, bw = 0, tv = 0;
+    for (const x of PI[a].apps) {
+      const m = x.m; const other = (PI[b].apps.find(y => y.m === m)); if (!other || !m.fin) continue;
+      if (other.side === x.side) { tog++; if (resultFor(m, x.side) === 'V') tv++; }
+      else { vs++; const r = resultFor(m, x.side); if (r === 'V') aw++; if (r === 'D') bw++; }
+    }
+    body = `<div class="card sec"><table class="cmp">${rows.map(([l, x, y, f, dir = 1]) => {
+      const fx = f ? f(x) : x, fy = f ? f(y) : y;
+      const bx = dir && (dir > 0 ? x > y : x < y), by = dir && (dir > 0 ? y > x : y < x);
+      return `<tr><td class="${bx ? 'best' : ''}">${fx}</td><td>${l}</td><td class="${by ? 'best' : ''}">${fy}</td></tr>`;
+    }).join('')}</table></div>
+    <div class="grid g2 sec">
+      <div class="card"><h3>🤝 Juntos no mesmo time</h3><div class="num" style="font-size:34px">${tog} jogos</div><div class="muted">${tv} vitórias (${pct(tv, tog)})</div></div>
+      <div class="card"><h3>⚔️ Frente a frente</h3><div class="num" style="font-size:34px">${vs} jogos</div><div class="muted">${esc(pname(a))} venceu ${aw} · ${esc(pname(b))} venceu ${bw} · ${vs - aw - bw} empates</div></div>
+    </div>`;
+  }
+  $('#app').innerHTML = `<div class="hero"><div><h1>Comparar</h1></div></div>
+    <div class="filters sec"><select id="ca"><option value="">Jogador A…</option>${opts(a)}</select><select id="cb"><option value="">Jogador B…</option>${opts(b)}</select></div>${body}`;
+  const go = () => location.hash = `#/comparar?a=${encodeURIComponent($('#ca').value)}&b=${encodeURIComponent($('#cb').value)}`;
+  $('#ca').onchange = go; $('#cb').onchange = go;
+}
+
+// ---------- Busca ----------
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const index = allPlayers().map(p => ({ p, k: norm(pname(p)) }));
+let sel = 0;
+$('#q').addEventListener('input', () => {
+  const v = norm($('#q').value.trim());
+  const box = $('#qres');
+  if (!v) { box.hidden = true; return; }
+  const hits = index.filter(i => i.k.includes(v)).slice(0, 12);
+  sel = 0;
+  box.innerHTML = hits.map((h, i) => `<a href="#/jogador/${encodeURIComponent(h.p)}" class="${i === 0 ? 'sel' : ''}">${esc(pname(h.p))} <span class="muted small">${esc(mainCat(h.p))}</span></a>`).join('') || '<div class="muted small" style="padding:10px 14px">Nada encontrado</div>';
+  box.hidden = false;
+});
+$('#q').addEventListener('keydown', e => {
+  const links = [...$('#qres').querySelectorAll('a')];
+  if (!links.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach((l, i) => l.classList.toggle('sel', i === sel)); }
+  if (e.key === 'Enter' && links[sel]) { location.hash = links[sel].getAttribute('href'); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#qres').hidden = true; });
+
+// ---------- Rotas ----------
+function route() {
+  const [path, qs] = location.hash.slice(1).split('?');
+  const q = new URLSearchParams(qs || '');
+  const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  const parts = (path || '/').split('/').filter(Boolean).map(dec);
+  const name = parts[0] || 'home';
+  const navOf = { jogador: 'jogadores', jogo: 'jogos', comparar: 'jogadores', goleiros: 'jogadores', clube: 'tabelas', campeoes: 'tabelas' };
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
+  $('#qres').hidden = true; $('#q').value = '';
+  (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);
+  window.scrollTo(0, 0);
+}
+const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
+// API interna para os módulos extras (features.js)
+window.BG = { D, $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.addEventListener('hashchange', route);
+$('#upd').textContent = fmtDate(D.updated);
+window.addEventListener('DOMContentLoaded', route);
+if (document.readyState !== 'loading') setTimeout(route);
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

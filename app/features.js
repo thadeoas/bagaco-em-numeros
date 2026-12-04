@@ -1,0 +1,347 @@
+/* Módulos extras: tabelas, campeões, clubes, goleiros, recordes, cartão para compartilhar */
+(() => {
+const B = window.BG;
+const { $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, seasons, resultFor, PI, aggregate, filterFn, allPlayers, table, filtersHTML, bindFilters, matchRow, PAGES } = B;
+
+const isKO = c => /semif|fina[il]|coloc|lugar/i.test(c || '');
+const clink = s => `<a href="#/clube/${encodeURIComponent(s)}">${esc(cname(s))}</a>`;
+const fin = matches.filter(m => m.fin && m.hs != null);
+
+// ---------- Classificação ----------
+function standings(ms) {
+  const t = {};
+  for (const m of ms) {
+    if (!m.fin || m.hs == null) continue;
+    for (const [c, g, s] of [[m.home, m.hs, m.as], [m.away, m.as, m.hs]]) {
+      const o = t[c] ||= { c, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0 };
+      o.j++; o.gp += g; o.gc += s;
+      if (g > s) { o.v++; o.pts += 3; } else if (g === s) { o.e++; o.pts++; } else o.d++;
+    }
+  }
+  return Object.values(t).map(o => ({ ...o, sg: o.gp - o.gc }))
+    .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
+}
+const campaign = (season, cat) => standings(fin.filter(m => m.season === season && m.cat === cat && !isKO(m.comp)));
+const rankOf = (st, c) => st.findIndex(x => x.c === c);
+
+// ---------- Campeões ----------
+// Regra observada nos dados: mata-mata empatado -> avança o time de melhor campanha.
+const champions = [];
+for (const season of seasons.slice().reverse()) for (const cat of CATS) {
+  const ms = matches.filter(m => m.season === season && m.cat === cat);
+  if (!ms.length) continue;
+  const st = campaign(season, cat);
+  const isFinal = c => /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c);
+  const semis = ms.filter(m => /semif/i.test(m.comp) && m.fin && m.hs != null);
+  const winnerOf = m => m.hs > m.as ? m.home : m.as > m.hs ? m.away : (rankOf(st, m.home) <= rankOf(st, m.away) ? m.home : m.away);
+  const semiWinners = new Set(semis.map(winnerOf));
+  // a competição "Finais" às vezes inclui a disputa de 3º lugar: a final é o jogo entre os vencedores das semis
+  const finals = ms.filter(m => isFinal(m.comp) && m.fin && m.hs != null);
+  const final = finals.find(m => semiWinners.size === 2 && semiWinners.has(m.home) && semiWinners.has(m.away)) || (semiWinners.size ? null : finals[0]);
+  const lastDate = ms.reduce((d, m) => m.date > d ? m.date : d, '');
+  // só o semestre mais recente pode estar "em andamento"; jogos antigos sem placar são ignorados
+  const ongoing = season === seasons[0] && !final;
+  let row = { season, cat, st, leader: st[0]?.c };
+  if (final) {
+    const w = winnerOf(final), l = w === final.home ? final.away : final.home;
+    row = { ...row, type: final.hs === final.as ? 'final-empate' : 'final', champ: w, vice: l, match: final };
+  } else if (ongoing) {
+    row = { ...row, type: 'andamento' };
+  } else if (semis.length === 2) {
+    row = { ...row, type: 'finalistas', finalists: semis.map(winnerOf) };
+  } else {
+    row = { ...row, type: 'campanha', champ: st[0]?.c, vice: st[1]?.c };
+  }
+  row.lastDate = lastDate;
+  champions.push(row);
+}
+const officialTitle = r => r.type === 'final' || r.type === 'final-empate';
+// títulos por jogador (só finais decididas)
+const titles = {};
+for (const r of champions) if (officialTitle(r)) {
+  const seen = new Set();
+  for (const m of fin.filter(m => m.season === r.season && m.cat === r.cat)) {
+    for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
+      if ((side === 'h' ? m.home : m.away) !== r.champ) continue;
+      for (const [p] of list) if (!seen.has(p)) { seen.add(p); (titles[p] ||= []).push(r); }
+    }
+  }
+}
+B.champions = champions; B.titles = titles; B.standings = standings;
+
+const howLabel = r => ({
+  final: `Venceu a final ${r.match ? `(${r.match.hs} × ${r.match.as})` : ''}`,
+  'final-empate': `Final empatada ${r.match ? `(${r.match.hs} × ${r.match.as})` : ''} · título pela melhor campanha`,
+  finalistas: 'Final não registrada no site',
+  campanha: 'Melhor campanha (sem final registrada)',
+  andamento: 'Em andamento',
+})[r.type];
+
+function champCard(r) {
+  if (r.type === 'andamento') {
+    return `<div class="card"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div><h3 style="margin:4px 0">⏳ Em andamento</h3>
+      <div class="muted small">Líder: ${r.leader ? clink(r.leader) : '–'}</div></div>`;
+  }
+  if (r.type === 'finalistas') {
+    return `<div class="card"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div><h3 style="margin:4px 0">🥇 ${r.finalists.map(clink).join(' × ')}</h3>
+      <div class="muted small">Finalistas · ${howLabel(r)}</div></div>`;
+  }
+  return `<div class="card champ ${officialTitle(r) ? 'gold' : ''}"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div>
+    <h3 style="margin:4px 0">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ)}</h3>
+    <div class="muted small">${howLabel(r)}${r.vice ? ` · Vice: ${clink(r.vice)}` : ''}</div></div>`;
+}
+
+// ---------- Página: Tabelas ----------
+PAGES.tabelas = q => {
+  const season = q.get('t') || seasons[0], cat = q.get('cat') || '';
+  const ms = matches.filter(filterFn(cat, season));
+  const comps = [...new Set(ms.slice().sort((a, b) => a.date.localeCompare(b.date)).map(m => m.comp))];
+  const ch = champions.filter(r => r.season === season && (!cat || r.cat === cat));
+  $('#app').innerHTML = `<div class="hero"><div><h1>Tabelas</h1><div class="muted">${esc(season)} · <a href="#/campeoes">ver todos os campeões →</a></div></div>
+    ${filtersHTML(cat, season).replace('<option value="">Todas as temporadas</option>', '')}</div>
+    <div class="grid g3 sec">${ch.map(champCard).join('')}</div>
+    ${ch.filter(r => r.st.length).map(r => `<div class="card sec"><h2>Campanha no semestre · ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:8px">Soma de todos os turnos/fases (sem mata-mata)</div><div id="camp-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
+    <p class="muted small sec">Pontos calculados pelos resultados (vitória 3, empate 1). A tabela oficial do site pode incluir pontos de bônus do regulamento (por exemplo, para o vencedor de turno anterior), então pode haver pequenas diferenças.</p>
+    ${comps.map((c, i) => `<div class="card sec"><h2>${esc(c)}</h2><div id="comp${i}"></div></div>`).join('')}`;
+  bindFilters('#/tabelas');
+  const cols = [
+    { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
+    { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
+    { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts, 3 * r.j), sort: false },
+  ];
+  for (const r of ch.filter(r => r.st.length)) table(cols, r.st, { sortKey: null })($(`#camp-${r.cat.replace(/\W/g, '')}`));
+  comps.forEach((c, i) => {
+    const cm = ms.filter(m => m.comp === c);
+    if (isKO(c)) $(`#comp${i}`).innerHTML = cm.map(matchRow).join('');
+    else table(cols, standings(cm), { sortKey: null })($(`#comp${i}`));
+  });
+};
+
+// ---------- Página: Campeões ----------
+PAGES.campeoes = () => {
+  const rows = champions.filter(r => r.type !== 'andamento');
+  const tt = Object.entries(titles).map(([p, l]) => ({ p, n: l.length, list: l })).sort((a, b) => b.n - a.n || pname(a.p).localeCompare(pname(b.p)));
+  $('#app').innerHTML = `<div class="hero"><div><h1>Campeões</h1>
+    <div class="muted">🏆 = venceu a final · ⭐ = melhor campanha (quando não há final registrada no site)</div></div></div>
+    <div class="card sec"><div id="tch"></div></div>
+    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só finais disputadas (2025 em diante no site) e jogadores que entraram em campo pelo campeão no semestre</div><div id="ttit"></div></div>`;
+  table([
+    { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
+    { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(clink).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ)}`, sort: false },
+    { k: 'vice', h: 'Vice', f: r => r.vice ? clink(r.vice) : '–', sort: false },
+    { k: 'how', h: 'Como', f: r => `<span class="muted small">${howLabel(r)}</span>`, sort: false, cls: 'wrapcell' },
+  ], rows, { rank: false })($('#tch'));
+  table([
+    { k: 'p', h: 'Jogador', f: r => plink(r.p), sort: false }, { k: 'n', h: 'Títulos', n: 1 },
+    { k: 'l', h: 'Quando', f: r => r.list.map(x => `${esc(x.season)} (${esc(cname(x.champ))})`).join(', '), sort: false, cls: 'wrapcell' },
+  ], tt)($('#ttit'));
+};
+
+// ---------- Página: Clube ----------
+PAGES.clube = (q, parts) => {
+  const c = parts[1];
+  const ms = matches.filter(m => m.home === c || m.away === c).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  if (!ms.length) { $('#app').innerHTML = '<div class="empty">Clube não encontrado.</div>'; return; }
+  const st = standings(ms).find(x => x.c === c) || {};
+  const seasonsC = [...new Set(ms.map(m => m.season))];
+  const ch = champions.filter(r => r.champ === c || r.vice === c || r.finalists?.includes(c));
+  const sq = {};
+  for (const m of ms.filter(m => m.fin)) {
+    const side = m.home === c ? 'h' : 'a';
+    for (const [p, , pos] of side === 'h' ? m.hl : m.al) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; o.j++; o.gk ||= pos === 'g'; }
+    for (const [k, s, p] of m.ev) if (s === side && p) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
+  }
+  const cat = ms[0].cat;
+  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(seasonsC[0])}">Tabelas</a> ›</div>
+    <h1>${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${seasonsC.map(esc).join(', ')}</div></div></div>
+    ${ch.length ? `<div class="grid g3 sec">${ch.map(r => `<div class="card ${officialTitle(r) && r.champ === c ? 'champ gold' : ''}"><div class="muted small">${esc(r.season)}</div><h3 style="margin:4px 0">${r.champ === c ? (officialTitle(r) ? '🏆 Campeão' : '⭐ Melhor campanha') : r.vice === c ? '🥈 Vice' : '🥇 Finalista'}</h3><div class="muted small">${howLabel(r)}</div></div>`).join('')}</div>` : ''}
+    <div class="kpis">
+      <div class="kpi"><div class="num">${st.j || 0}</div><div class="lbl">Jogos</div></div>
+      <div class="kpi"><div class="num">${st.v || 0}-${st.e || 0}-${st.d || 0}</div><div class="lbl">V-E-D</div></div>
+      <div class="kpi"><div class="num">${pct(st.pts, 3 * st.j)}</div><div class="lbl">Aproveitamento</div></div>
+      <div class="kpi"><div class="num">${st.gp || 0}</div><div class="lbl">Gols marcados</div></div>
+      <div class="kpi"><div class="num">${st.gc || 0}</div><div class="lbl">Gols sofridos</div></div>
+    </div>
+    <div class="grid g2"><div class="card"><h2>Elenco</h2><div id="tsq"></div></div>
+    <div class="card"><h2>Jogos</h2>${ms.map(matchRow).join('')}</div></div>`;
+  table([
+    { k: 'p', h: 'Jogador', f: r => plink(r.p) + (r.gk ? ' <span class="pill">GOL</span>' : ''), sv: r => pname(r.p) },
+    { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+    { k: 'y', h: '<span class="cardY"></span>', n: 1 }, { k: 'r', h: '<span class="cardR"></span>', n: 1 },
+  ], Object.values(sq), { sortKey: 'g' })($('#tsq'));
+};
+
+// ---------- Página: Goleiros ----------
+function keeperStats(f) {
+  const t = {};
+  for (const m of fin) {
+    if (!f(m)) continue;
+    for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
+      const gks = list.filter(x => x[2] === 'g');
+      if (gks.length !== 1) continue; // ambíguo: 0 ou 2+ goleiros listados
+      const p = gks[0][0];
+      const conc = side === 'h' ? m.as : m.hs;
+      const res = resultFor(m, side);
+      const o = t[p] ||= { p, j: 0, gs: 0, cs: 0, v: 0, e: 0, d: 0 };
+      o.j++; o.gs += conc; if (!conc) o.cs++;
+      o[res === 'V' ? 'v' : res === 'E' ? 'e' : 'd']++;
+    }
+  }
+  return Object.values(t).map(o => ({ ...o, media: o.gs / o.j, ap: (3 * o.v + o.e) / (3 * o.j) }));
+}
+PAGES.goleiros = q => {
+  const cat = q.get('cat') || '', season = q.get('t') || '';
+  const minJ = season ? 4 : 15;
+  const rows = keeperStats(filterFn(cat, season)).filter(r => r.j >= minJ);
+  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div><h1>🧤 Goleiros</h1>
+    <div class="muted">Mínimo de ${minJ} jogos · conta só os jogos com exatamente um goleiro na escalação (cerca de 3 em cada 4 jogos têm essa informação)</div></div>${filtersHTML(cat, season)}</div>
+    <div class="card sec" id="tgk"></div>`;
+  bindFilters('#/goleiros');
+  const t = table([
+    { k: 'p', h: 'Goleiro', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'J', n: 1 },
+    { k: 'gs', h: 'Sofridos', n: 1 }, { k: 'media', h: 'Média', n: 1, f: r => dec(r.gs, r.j) },
+    { k: 'cs', h: 'Sem sofrer', n: 1 }, { k: 'csp', h: '% s/ sofrer', n: 1, f: r => pct(r.cs, r.j), sv: r => r.cs / r.j },
+    { k: 'ap', h: 'Aprov.', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j) },
+  ], rows, { sortKey: 'media' });
+  t($('#tgk'));
+  // menor média primeiro
+  const th = $('#tgk th[data-k="media"]'); if (th) th.click();
+};
+
+// ---------- Página: Recordes ----------
+function streaks() {
+  const out = { win: [], unb: [], score: [] };
+  for (const p of allPlayers()) {
+    const apps = (PI[p].apps || []).filter(a => a.m.fin && a.m.hs != null).sort((a, b) => (a.m.date + a.m.time).localeCompare(b.m.date + b.m.time));
+    const goalsIn = new Set(PI[p].ev.filter(e => e.k === 'G' || e.k === 'P').map(e => e.m.id));
+    const best = { win: [0], unb: [0], score: [0] }, cur = { win: [0], unb: [0], score: [0] };
+    for (const a of apps) {
+      const r = resultFor(a.m, a.side);
+      const step = (k, ok) => { if (ok) { if (!cur[k][0]) cur[k][1] = a.m.date; cur[k][0]++; cur[k][2] = a.m.date; if (cur[k][0] > best[k][0]) best[k] = [...cur[k]]; } else cur[k] = [0]; };
+      step('win', r === 'V'); step('unb', r !== 'D'); step('score', goalsIn.has(a.m.id));
+    }
+    for (const k in out) if (best[k][0] >= 2) out[k].push({ p, n: best[k][0], from: best[k][1], to: best[k][2] });
+  }
+  for (const k in out) out[k].sort((a, b) => b.n - a.n).splice(10);
+  return out;
+}
+PAGES.recordes = () => {
+  const byDiff = fin.slice().sort((a, b) => Math.abs(b.hs - b.as) - Math.abs(a.hs - a.as) || (b.hs + b.as) - (a.hs + a.as)).slice(0, 10);
+  const byGoals = fin.slice().sort((a, b) => (b.hs + b.as) - (a.hs + a.as) || b.date.localeCompare(a.date)).slice(0, 10);
+  const pm = {};
+  for (const m of fin) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) { const key = p + '|' + m.id; (pm[key] ||= { p, m, g: 0 }).g++; }
+  const bestGame = Object.values(pm).sort((a, b) => b.g - a.g || b.m.date.localeCompare(a.m.date)).slice(0, 10);
+  const ps = [];
+  for (const p of allPlayers()) for (const se of seasons) { const s = aggregate(p, m => m.season === se); if (s.g) ps.push({ p, se, g: s.g, j: s.j }); }
+  const bestSeason = ps.sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
+  const longevity = allPlayers().map(p => aggregate(p)).sort((a, b) => b.seasons.size - a.seasons.size || b.j - a.j).slice(0, 10);
+  const clubCamp = [];
+  for (const r of champions) for (const x of r.st) if (x.j >= 8) clubCamp.push({ ...x, season: r.season, cat: r.cat });
+  const bestCamp = clubCamp.sort((a, b) => b.pts / b.j - a.pts / a.j || b.sg - a.sg).slice(0, 10);
+  const S = streaks();
+  const L = (rows, left, right) => `<table>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td class="wrapcell">${left(r)}</td><td class="n num" style="font-size:20px;font-weight:700">${right(r)}</td></tr>`).join('')}</table>`;
+  const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(cname(m.home))} ${m.hs} × ${m.as} ${esc(cname(m.away))}</a><div class="muted small">${fmtDate(m.date)} · ${esc(m.cat)}</div>`;
+  const per = r => `<div class="muted small">${fmtDate(r.from)} a ${fmtDate(r.to)}</div>`;
+  $('#app').innerHTML = `<div class="hero"><div><h1>Recordes e curiosidades</h1><div class="muted">Desde ${fmtDate(matches[0].date)}</div></div>
+    <div class="filters"><a class="btn" href="#/goleiros">🧤 Goleiros</a><a class="btn" href="#/campeoes">🏆 Campeões</a></div></div>
+    <div class="grid g3 sec">
+      <div class="card"><h2>💥 Maiores goleadas</h2>${L(byDiff, mlink, m => '+' + Math.abs(m.hs - m.as))}</div>
+      <div class="card"><h2>🥅 Jogos com mais gols</h2>${L(byGoals, mlink, m => m.hs + m.as)}</div>
+      <div class="card"><h2>🎩 Mais gols num jogo</h2>${L(bestGame, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.g)}</div>
+      <div class="card"><h2>⚽ Artilheiro de um semestre</h2>${L(bestSeason, r => `${plink(r.p)}<div class="muted small">${esc(r.se)} · ${r.j} jogos</div>`, r => r.g)}</div>
+      <div class="card"><h2>🔥 Mais vitórias seguidas</h2>${L(S.win, r => plink(r.p) + per(r), r => r.n)}</div>
+      <div class="card"><h2>🛡️ Mais jogos invicto</h2>${L(S.unb, r => plink(r.p) + per(r), r => r.n)}</div>
+      <div class="card"><h2>🎯 Mais jogos seguidos marcando</h2>${L(S.score, r => plink(r.p) + per(r), r => r.n)}</div>
+      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      <div class="card"><h2>🗓️ Mais temporadas</h2>${L(longevity, s => `${plink(s.p)}<div class="muted small">${s.j} jogos</div>`, s => s.seasons.size)}</div>
+    </div>`;
+};
+
+// ---------- Cartão do jogador (imagem para compartilhar) ----------
+function drawCard(p) {
+  const s = aggregate(p);
+  const tt = titles[p]?.length || 0;
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#173c80'); g.addColorStop(1, '#0f254c');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 4;
+  x.beginPath(); x.arc(W / 2, H / 2, 260, 0, 7); x.stroke(); x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.stroke();
+  x.strokeRect(40, 40, W - 80, H - 80);
+  const font = (w, sz) => `${w} ${sz}px Montserrat, "Arial Narrow", Arial, sans-serif`;
+  x.fillStyle = '#efbf39'; x.font = font(700, 44); x.fillText('BAGAÇO EM NÚMEROS', 90, 130);
+  x.fillStyle = '#fff'; x.font = font(800, 104);
+  let name = pname(p); while (x.measureText(name).width > W - 180 && name.length > 4) name = name.slice(0, -2) + '…';
+  x.fillText(name, 90, 260);
+  x.fillStyle = 'rgba(255,255,255,.75)'; x.font = font(600, 40);
+  x.fillText([B.mainPos(p), B.mainCat(p), s.seasons.size + ' temporadas'].filter(Boolean).join('  ·  '), 90, 320);
+  const tiles = [['JOGOS', s.j], ['GOLS', s.g], ['GOLS/JOGO', dec(s.g, s.j)], ['APROVEIT.', pct(s.pts, 3 * s.j)], ['V-E-D', `${s.v}-${s.e}-${s.d}`], [tt ? 'TÍTULOS' : 'CARTÕES', tt ? '🏆 ' + tt : `${s.y}/${s.r}`]];
+  tiles.forEach(([l, v], i) => {
+    const cx = 90 + (i % 2) * 460, cy = 400 + Math.floor(i / 2) * 250;
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath();
+    if (x.roundRect) x.roundRect(cx, cy, 420, 210, 24); else x.rect(cx, cy, 420, 210);
+    x.fill();
+    x.fillStyle = '#fff'; x.font = font(800, 110); x.fillText(String(v), cx + 34, cy + 130);
+    x.fillStyle = '#efbf39'; x.font = font(700, 34); x.fillText(l, cx + 36, cy + 180);
+  });
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = font(600, 30);
+  x.fillText('Estatísticas não oficiais · dados de turmadobagaco.com.br', 90, H - 90);
+  return c;
+}
+async function shareCard(p) {
+  try { await document.fonts.load('800 100px Montserrat'); } catch {}
+  const c = drawCard(p);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], `bagaco-${p}.png`, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: pname(p) }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const box = $('#cardPreview');
+  box.innerHTML = `<img src="${url}" alt="Cartão de ${esc(pname(p))}" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:12px auto">
+    <div style="text-align:center"><a class="btn" href="${url}" download="bagaco-${esc(p)}.png">⬇️ Baixar imagem</a></div>`;
+  box.hidden = false;
+}
+B.drawCard = drawCard;
+
+// ---------- Extensões das páginas existentes ----------
+const origPlayer = PAGES.jogador;
+PAGES.jogador = (q, parts) => {
+  origPlayer(q, parts);
+  const p = parts[1];
+  if (!PI[p]) return;
+  const tl = titles[p] || [];
+  const hero = $('.hero');
+  const actions = document.createElement('div');
+  actions.className = 'filters sec';
+  actions.style.width = '100%';
+  actions.innerHTML = `<button class="btn" id="btnShare">📤 Compartilhar cartão</button>
+    <a class="btn" href="#/comparar?a=${encodeURIComponent(p)}">⚖️ Comparar com…</a>
+    ${tl.map(r => `<span class="pill gold">🏆 ${esc(r.season)} · ${esc(cname(r.champ))}</span>`).join(' ')}`;
+  hero.after(actions);
+  const prev = document.createElement('div'); prev.id = 'cardPreview'; prev.hidden = true; actions.after(prev);
+  $('#btnShare').onclick = () => shareCard(p);
+};
+const origMatch = PAGES.jogo;
+PAGES.jogo = (q, parts) => {
+  origMatch(q, parts);
+  const m = B.byId[parts[1]]; if (!m) return;
+  const teams = document.querySelectorAll('.score .team');
+  if (teams[0]) teams[0].innerHTML = clink(m.home);
+  if (teams[1]) teams[1].innerHTML = clink(m.away);
+};
+const origPlayers = PAGES.jogadores;
+PAGES.jogadores = q => {
+  origPlayers(q);
+  const f = document.querySelector('.hero .filters');
+  f?.insertAdjacentHTML('beforeend', '<a class="btn" href="#/goleiros">🧤 Goleiros</a><a class="btn" href="#/comparar">⚖️ Comparar</a>');
+};
+const origHome = PAGES.home;
+PAGES.home = q => {
+  origHome(q);
+  const recent = champions.filter(r => r.type !== 'andamento').slice(-2).reverse();
+  const live = champions.filter(r => r.type === 'andamento');
+  const html = `<div class="grid g3" style="margin-bottom:16px">${[...live, ...recent].slice(0, 3).map(champCard).join('')}</div>`;
+  document.querySelector('.kpis')?.insertAdjacentHTML('afterend', html);
+};
+})();
