@@ -292,7 +292,7 @@ function pagePlayer(p) {
       <div class="kpi"><div class="num">${s.g}</div><div class="lbl">Gols</div></div>
       <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">Gols por jogo</div></div>
       <div class="kpi"><div class="num">${pct(s.pts, 3 * s.j)}</div><div class="lbl">Aproveitamento</div></div>
-      <div class="kpi"><div class="num">${s.v}-${s.e}-${s.d}</div><div class="lbl">V-E-D</div></div>
+      <div class="kpi"><div class="num num--ved">${s.v}-${s.e}-${s.d}</div><div class="lbl">V-E-D</div></div>
       <div class="kpi"><div class="num">${s.y}<span class="muted" style="font-size:20px"> / </span>${s.r}</div><div class="lbl">Amarelos / Vermelhos</div></div>
     </div>
     ${curios.length ? `<div class="card sec curios"><h2>Curiosidades</h2><div class="curios__g">${curios.map(([i, t, v]) => `<div class="curio"><span class="curio__i">${i}</span><div><div class="curio__t">${t}</div><div class="curio__v">${v}</div></div></div>`).join('')}</div></div>` : ''}

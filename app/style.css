@@ -525,3 +525,5 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .nota-b.on{background:#173c80;color:#fff}
 .gkc{background:#fff8e1;border:1px solid #efbf39;border-radius:10px;padding:10px}
 .resumo{white-space:pre-wrap;font:inherit;font-size:.9rem;background:#f3f6fb;border-radius:8px;padding:12px;margin:0}
+.kpi .num--ved{white-space:nowrap;font-size:clamp(18px,4.2vw,26px);letter-spacing:-.5px}
+.final{background:#e8f5e9;border:1px solid #81c784}
