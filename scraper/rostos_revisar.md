@@ -1,0 +1,103 @@
+# Fotos para conferir
+
+Rosto não encontrado automaticamente; o recorte usou a parte de cima da foto.
+
+- Andre Oliveira (`andre-oliveira`)
+- Cacu - Goleiro (`cacu-goleiro`)
+- Carlao Emerenciano (`carlao-emerenciano`)
+- Deusdete - Goleiro (`deusdete-goleiro`)
+- Jorginho (`jorginho`)
+- Juliano (`juliano`)
+- Marcel (`marcel`)
+- Nelson D´Andrea (`nelson-dandrea`)
+- Paulo Banespa-Goleiro (`paulo-banespa`)
+- Paulo Teixeira (`paulo-teixeira`)
+- Valter Correia (`valter-correia`)
+- Vitinho D'Andrea (`vitinho-dandrea`)
+
+## Não deu para baixar
+
+- 7261: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- daniel-millini: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2021/02/1-2.jpg
+- vinicius-marcus-vinicius-barbosa: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- carbone-carlos-eduardo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- mauro-kamada: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2021/02/1-1.jpg
+- marcelinho-marcelo-corso: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- wilber: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- cassio-ii-cassio-carlos-pereira: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2021/02/1-2.jpg
+- arnaldo-turcao: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- edson-anunciacao: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2020/07/1-5.png
+- luciano-de-paula: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- edilson-de-bellis: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2020/07/1Sem-titulo-2.png
+- floro-anderson: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- w9-washington: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- cesar-soler: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- rubio: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- ze-luiz: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- queiji-miasiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- filardi: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2021/02/1-1.jpg
+- kuratinha: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- elcio-sodre: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- gallo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- arizinho: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/09/Sem-titulo-3.jpg
+- fontenelle: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- paulao-pdc-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- odair: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1Sem-titulo-1.png
+- dudu-jose-carlos-duarte: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- mario-rossetti: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- roney: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- aranha-joao-andre: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- telo-jose-ricardo-veronesi: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- tiago-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- marlon: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- luciano-bibancos: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- paulao-paulo-amancio: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- kadu-ricardo-cucio: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- fred-frederico-marques: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- poneis-carlos-alberto: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- mauro-janucci: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- marcelo-sherek: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- zeze-jose-de-almeida: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- jose-carlos-orsi: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/wp/2021/02/1-2.jpg
+- rapha-sampaio: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- paolo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- walmarcio: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- luigi-lorenzo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- valdir-da-silva: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- giosa: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- raul-cury: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- dudu-carlos-eduardo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- soares: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- lacorte: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- andre-riskalla: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- albuquerque: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho.jpg
+- caetano: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- pipoca-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/09/Sem-titulo-11.jpg
+- j-b-joao-batista: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- fabio-marques: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- cesar-martins: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- luis-monastero-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- conrado: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- pinheiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- cesar-hyssa-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- ze-ricardo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- marcio-careca: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- mosca: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- bardella: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- andre-sessa: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/09/Sem-titulo-10.jpg
+- yuri-tanque: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- celso-augusto: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- celso: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- paulo-yoon: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-2.jpg
+- marcelo-federicci: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
+- fogaca: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- ze-rafael-rodrigo: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/08/Ze-Rafael-1.jpg
+- fogaca-ii: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho.jpg
+- fabio-junqueira-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- bragatto: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- ragas: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- kevin-keegan: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- marquinhos-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho.jpg
+- furacao-edson: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho.jpg
+- rafa-gazarra: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2022/06/Bagacinho-Hippie.jpg
+- ney-goleiro: 404 Client Error: Not Found for url: https://turmadobagaco.com.br/wp-content/uploads/2021/02/1-1.jpg
