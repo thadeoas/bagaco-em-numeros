@@ -74,7 +74,7 @@ Visual de videogame (classes `f27__*` e `c27*` no style.css): campo escuro em pe
 
 ## Aba Testes: qual nota acerta mais (04/12/2026)
 
-Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. A nota do montador ainda **não** usa o saldo ajustado (decisão pendente).
+Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. Nota sem presença (só gols/aproveitamento): 54% / 0,12 / 15 de 37, ou seja, a presença não ajuda a medir qualidade. A nota do montador ainda **não** usa o saldo ajustado e ainda conta presença (decisão pendente). No radar da carta, "Jogos" foi trocado por SAL (saldo ajustado) e a presença diz que não é nota.
 
 ## Ideias guardadas para depois (04/12/2026)
 

@@ -196,6 +196,8 @@ function atletas(posAjuste = {}, opts = {}) {
       const gkGrupo = grupo.filter(x => x.goleiro), menosGols = gkGrupo.filter(x => x.gsj > a.gsj).length / Math.max(1, gkGrupo.length - 1);
       const s = a.goleiro ? 0.5 * menosGols + 0.25 * apr + 0.25 * pct('porSem', a) : w[0] * pct('gpj', a) + w[1] * apr + w[2] * pct('porSem', a);
       a.score = 1 + s * 4;
+      // versão só de qualidade (sem presença): para o teste
+      a.scoreQ = 1 + 4 * (a.goleiro ? (0.5 * menosGols + 0.25 * apr) / 0.75 : (w[0] * pct('gpj', a) + w[1] * apr) / (w[0] + w[1]));
       a.notaAuto = Math.max(1, Math.min(5, Math.round(a.score)));
     }
   }
@@ -360,10 +362,11 @@ PAGES.diretoria = q => {
       // mistura: média das duas notas na mesma escala (desvios da média)
       const zs = (vals) => { const v = Object.values(vals), mu = v.reduce((a, b) => a + b, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / (v.length || 1)) || 1; return Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, (x - mu) / sd])); };
       const vNota = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].score]));
+      const vQual = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].scoreQ]));
       const vSaldo = Object.fromEntries([...ids].filter(p => saldo.w[p] != null).map(p => [p, saldo.w[p]]));
       const zN = zs(vNota), zS = zs(vSaldo);
       const vMix = Object.fromEntries([...ids].filter(p => zN[p] != null || zS[p] != null).map(p => [p, zN[p] != null && zS[p] != null ? (zN[p] + zS[p]) / 2 : zN[p] ?? zS[p]]));
-      const CAND = [['nota', '⭐ Nota atual', vNota, 'gols por jogo, aproveitamento com e sem o atleta, participação'], ['saldo', '⚖️ Saldo ajustado', vSaldo, 'saldo de gols do time com o atleta em campo, corrigido pela força dos adversários e dos companheiros'], ['mix', '🔀 Mistura', vMix, 'metade nota atual, metade saldo ajustado']];
+      const CAND = [['nota', '⭐ Nota atual', vNota, 'gols por jogo, aproveitamento com e sem o atleta, participação'], ['qual', '🎯 Nota sem presença', vQual, 'a nota atual sem contar quantos jogos o atleta faz por semestre'], ['saldo', '⚖️ Saldo ajustado', vSaldo, 'saldo de gols do time com o atleta em campo, corrigido pela força dos adversários e dos companheiros'], ['mix', '🔀 Mistura', vMix, 'metade nota atual, metade saldo ajustado']];
       const medLista = (l, v) => { const k = l.filter(x => v[x[0]] != null); return k.length >= 5 ? k.reduce((s, x) => s + v[x[0]], 0) / k.length : null; };
       const corr = (xs, ys) => { const n = xs.length; if (n < 3) return 0; const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let a = 0, b = 0, c = 0; for (let k = 0; k < n; k++) { a += (xs[k] - mx) * (ys[k] - my); b += (xs[k] - mx) ** 2; c += (ys[k] - my) ** 2; } return a / Math.sqrt(b * c || 1); };
       const camp = B.standings(ms);
@@ -906,12 +909,13 @@ PAGES.diretoria = q => {
   const nivel = v => v >= 4 ? 'esp' : v >= 3.2 ? 'ouro' : v >= 2.4 ? 'prata' : 'bronze';
   const estrelas = v => { const n = Math.round(v * 2) / 2; return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') + '<i>' + '★'.repeat(5 - Math.ceil(n)) + '</i>'; };
   // atributos 1-99 (percentil dentro da categoria), como no videogame
+  const SAL = saldoAjustado(B.seasons.slice(0, 4));   // saldo ajustado com os 4 últimos semestres
   const atributos = a => {
     const g = lista.filter(x => !x.fora && x.cat === a.cat && (a.goleiro ? x.goleiro : !x.goleiro));
     const pc = (fn) => { const v = fn(a); return Math.round(1 + 98 * g.filter(x => fn(x) < v).length / Math.max(1, g.length - 1)); };
     return a.goleiro
-      ? [['DEF', pc(x => -x.gsj), 'gols sofridos'], ['APR', pc(x => x.aprov), 'aproveitamento'], ['IMP', pc(x => x.impacto), 'impacto'], ['PRE', pc(x => x.porSem), 'presença'], ['EXP', pc(x => x.gkj), 'jogos no gol'], ['NOT', pc(overall), 'nota']]
-      : [['ATQ', pc(x => x.gpj), 'gols por jogo'], ['APR', pc(x => x.aprov), 'aproveitamento'], ['IMP', pc(x => x.impacto), 'impacto'], ['PRE', pc(x => x.porSem), 'presença'], ['EXP', pc(x => x.j), 'jogos'], ['NOT', pc(overall), 'nota']];
+      ? [['DEF', pc(x => -x.gsj), 'gols sofridos'], ['APR', pc(x => x.aprov), 'aproveitamento'], ['IMP', pc(x => x.impacto), 'impacto'], ['PRE', pc(x => x.porSem), 'presença (não é nota)'], ['SAL', pc(x => SAL.w[x.p] ?? 0), 'saldo ajustado'], ['NOT', pc(overall), 'nota']]
+      : [['ATQ', pc(x => x.gpj), 'gols por jogo'], ['APR', pc(x => x.aprov), 'aproveitamento'], ['IMP', pc(x => x.impacto), 'impacto'], ['PRE', pc(x => x.porSem), 'presença (não é nota)'], ['SAL', pc(x => SAL.w[x.p] ?? 0), 'saldo ajustado'], ['NOT', pc(overall), 'nota']];
   };
   const radar = at => {
     const ang = k => (-90 + 60 * k) * Math.PI / 180, P = (k, r) => [50 + r * Math.cos(ang(k)), 50 + r * Math.sin(ang(k))].map(v => v.toFixed(1)).join(',');
@@ -973,7 +977,7 @@ PAGES.diretoria = q => {
           <div class="f27__num">${sa.goleiro ? `${sa.gkj} jogos no gol · ${sa.gkj ? dec1(sa.gs / sa.gkj) : '–'} gols sofridos/jogo` : `${sa.j} jogos · ${sa.g ?? 0} gols`} · ${Math.round(100 * sa.aprov)}% aproveitamento · impacto ${(sa.impacto >= 0 ? '+' : '') + Math.round(100 * sa.impacto)}</div>
           <div class="f27__num">${av.length ? 'Notas: ' + av.map(([k, v, w]) => `${esc(k)} ${dec1(v)}${w < 1 ? ' (peso ½)' : ''}`).join(' · ') : `Sem nota de avaliador: vale a sugestão pelos números (${sa.notaAuto}).`}</div>
           ${parc.length ? `<div class="f27__num">🤝 Já jogou com: ${parc.map(([x, n]) => `${esc(x.nome.split(/\s+[-–]\s+/)[0])} (${n})`).join(', ')}</div>` : '<div class="f27__num">🤝 Não jogou com ninguém deste elenco nos últimos 4 semestres.</div>'}
-          <div class="f27__nota">Atributos de 1 a 99: posição do atleta entre os ${sa.goleiro ? 'goleiros' : 'jogadores de linha'} da ${esc(sa.cat)}, nos últimos 4 semestres.</div>
+          <div class="f27__nota">Atributos de 1 a 99: posição do atleta entre os ${sa.goleiro ? 'goleiros' : 'jogadores de linha'} da ${esc(sa.cat)}, nos últimos 4 semestres. Presença mostra quanto ele joga, não se é bom. Saldo ajustado (${(SAL.w[sa.p] ?? 0) >= 0 ? '+' : ''}${(SAL.w[sa.p] ?? 0).toFixed(2).replace('.', ',')} gol/jogo) é o que mais acertou na aba Testes.</div>
           ${selAqui.troca ? '<div class="f27__troca">🔄 Agora toque no jogador (ou lugar vazio) que vai trocar com ele.</div>' : ''}
           <div class="filters"><button type="button" class="btn ${selAqui.troca ? 'on' : ''}" data-ftroca="1">🔄 ${selAqui.troca ? 'Cancelar troca' : 'Trocar de lugar'}</button><a class="btn" href="#/jogador/${encodeURIComponent(sa.p)}">📊 Perfil completo</a>
             ${selAqui.tipo === 'xi' ? `<button type="button" class="btn" data-fpbanco="${esc(ck)}">⬇️ Pôr no banco</button>` : ''}
