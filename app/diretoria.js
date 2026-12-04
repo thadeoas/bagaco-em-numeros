@@ -23,7 +23,12 @@ const POS_SALVAS = window.BAGACO_POS || {};
 const NOVOS_SALVOS = window.BAGACO_NOVOS || [];
 const FORA_SALVOS = new Set(window.BAGACO_FORA || []);
 // posição detalhada (Lateral, Zagueiro, Volante…) e se participa em 2027 (sim / nao / duvida), vindos da Diretoria
-const POS_DET = window.BAGACO_POSDET || {}, PART = window.BAGACO_PART || {};
+const POS_DET = window.BAGACO_POSDET || {}, POS_DET2 = window.BAGACO_POSDET2 || {}, PART = window.BAGACO_PART || {};
+// posição específica -> grupo usado na nota e no equilíbrio dos times
+const DETS = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Atacante'];
+const DET2POS = { Goleiro: 'g', Zagueiro: 'd', Lateral: 'd', Volante: 'm', Meia: 'm', Atacante: 'a' };
+const selDet = (p, k, atual, grupo, vazio) => `<select data-p="${esc(p)}" data-k="${k}">${atual ? '' : `<option value="" selected>${vazio}</option>`}${DETS.map(d => `<option ${d === atual ? 'selected' : ''}>${d}</option>`).join('')}${k === 'det2' && atual ? '<option value="">— nenhuma</option>' : ''}</select>`;
+const posTxt = (a, curto) => { const f = x => curto ? x.slice(0, 3).toUpperCase() : x; const um = a.det || POSN[a.pos1], dois = a.det2 || (a.pos2 ? POSN[a.pos2] : ''); return f(um) + (dois ? '/' + f(dois) : ''); };
 const PARTN = { sim: '✅ Sim', nao: '❌ Não', duvida: '❓ Dúvida' };
 // peso de gols / aproveitamento / participação na nota, conforme a posição principal
 const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
@@ -141,7 +146,7 @@ PAGES.diretoria = q => {
   st.novos ||= [];
   const novos = [...NOVOS_SALVOS.filter(n => !st.novos.some(x => x.id === n.id) && !(st.removidos || []).includes(n.id)), ...st.novos].map(n => ({
     p: 'novo:' + n.id, novo: true, nome: n.nome, idade: n.idade ? +n.idade : null, j: 0, porSem: 0, gpj: 0, aprov: 0, impacto: 0, gsj: 9,
-    posAuto: n.pos1, pos1: posAj['novo:' + n.id]?.[0] || n.pos1, pos2: posAj['novo:' + n.id]?.[1] ?? (n.pos2 || ''), gkCat: null, notaAuto: 3, catInicial: n.cat,
+    posAuto: n.pos1, pos1: posAj['novo:' + n.id]?.[0] || n.pos1, pos2: posAj['novo:' + n.id]?.[1] ?? (n.pos2 || ''), gkCat: null, notaAuto: 3, catInicial: n.cat, det1: n.det1 || '', det2: n.det2 || '',
   })).map(a => ({ ...a, goleiro: a.pos1 === 'g' }));
   st.incluir ||= [];
   const base = [...atletas(posAj, { extra: new Set(st.incluir) }), ...novos].sort((a, b) => a.nome.localeCompare(b.nome));
@@ -152,7 +157,7 @@ PAGES.diretoria = q => {
     const part = st.aj[a.p]?.part || PART[a.p] || (a.novo ? 'sim' : '');
     // quem a Diretoria marcou que NÃO participa fica fora do sorteio (dá para mudar na lista)
     const fora = st.aj[a.p]?.fora ?? (part === 'nao' || FORA_SALVOS.has(a.p));
-    return { ...a, goleiro, fixo, part, det: POS_DET[a.p] && a.pos1 === (POS_SALVAS[a.p] || [])[0] ? POS_DET[a.p] : '', cat: fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade), ...(() => { const av = avaliacoes(a.p); return { nAval: av.length, nota: av.length ? av.reduce((s, [, v]) => s + v, 0) / av.length : a.notaAuto }; })(), fora };
+    return { ...a, goleiro, fixo, part, det: st.aj[a.p]?.det1 || a.det1 || (POS_DET[a.p] && a.pos1 === (POS_SALVAS[a.p] || [])[0] ? POS_DET[a.p] : (a.pos1 === 'g' ? 'Goleiro' : a.pos1 === 'a' ? 'Atacante' : '')), det2: st.aj[a.p]?.det2 ?? a.det2 ?? (POS_DET2[a.p] && DET2POS[POS_DET2[a.p]] === a.pos2 ? POS_DET2[a.p] : (a.pos2 === 'a' ? 'Atacante' : a.pos2 === 'g' ? 'Goleiro' : '')), cat: fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade), ...(() => { const av = avaliacoes(a.p); return { nAval: av.length, nota: av.length ? av.reduce((s, [, v]) => s + v, 0) / av.length : a.notaAuto }; })(), fora };
   });
   const porP = Object.fromEntries(lista.map(a => [a.p, a]));
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
@@ -346,19 +351,19 @@ PAGES.diretoria = q => {
         <h3>Novo atleta</h3>
         <label>Nome<input name="nome" required maxlength="60" placeholder="Como é conhecido na turma"></label>
         <label>Idade<input name="idade" type="number" min="18" max="99" placeholder="anos"></label>
-        <label>Posição<select name="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === 'm' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label>2ª posição<select name="pos2"><option value="">—</option>${Object.entries(POSN).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+        <label>Posição<select name="det1">${DETS.map(d => `<option ${d === 'Meia' ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+        <label>2ª posição<select name="det2"><option value="">—</option>${DETS.map(d => `<option>${d}</option>`).join('')}</select></label>
         <label>Categoria<select name="cat"><option value="">Pela idade</option>${LIGAS.map(L => `<option>${L.cat}</option>`).join('')}</select></label>
         <div class="filters"><button class="btn on" type="submit">Salvar</button><button class="btn" type="button" id="cnovo">Cancelar</button></div>
         <div class="muted small">Atleta novo entra com nota 3 (sem histórico); ajuste a nota na lista.</div>
       </form>${filtro('')}
-      <div class="seg" style="margin-left:6px">${[['', 'Todas'], ...Object.entries(POSN)].map(([k, n]) => `<a class="segl ${(q.get('pos') || '') === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...(fcat ? { cat: fcat } : {}), ...(q.get('part') ? { part: q.get('part') } : {}), pos: k })}">${n}</a>`).join('')}</div>
+      <div class="seg" style="margin-left:6px">${[['', 'Todas'], ...Object.entries(POSN), ['x', '❔ Sem posição exata']].map(([k, n]) => `<a class="segl ${(q.get('pos') || '') === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...(fcat ? { cat: fcat } : {}), ...(q.get('part') ? { part: q.get('part') } : {}), pos: k })}">${n}</a>`).join('')}</div>
       <div class="seg" style="margin-left:6px">${[['', 'Todos'], ['sim', '✅'], ['duvida', '❓'], ['nao', '❌']].map(([k, n]) => `<a class="segl ${(q.get('part') || '') === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...(fcat ? { cat: fcat } : {}), ...(q.get('pos') ? { pos: q.get('pos') } : {}), part: k })}">${n}</a>`).join('')}</div>
       <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>2027</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Minha nota</th><th>Média</th></tr></thead><tbody>
-      ${lista.filter(a => (q.get('part') === 'nao' || !a.fora) && (!fcat || a.cat === fcat) && (!q.get('part') || a.part === q.get('part')) && (!q.get('pos') || a.pos1 === q.get('pos') || a.pos2 === q.get('pos'))).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`} ${a.fora ? '' : `<button class="btn mini tirar" data-tirar="${esc(a.p)}" title="Tirar ${esc(a.nome)} de 2027">✕ Tirar</button>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
+      ${lista.filter(a => (q.get('part') === 'nao' || !a.fora) && (!fcat || a.cat === fcat) && (!q.get('part') || a.part === q.get('part')) && (!q.get('pos') || (q.get('pos') === 'x' ? !a.det : a.pos1 === q.get('pos') || a.pos2 === q.get('pos')))).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`} ${a.fora ? '' : `<button class="btn mini tirar" data-tirar="${esc(a.p)}" title="Tirar ${esc(a.nome)} de 2027">✕ Tirar</button>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
         <td><select data-p="${esc(a.p)}" data-k="part"><option value="">—</option>${Object.entries(PARTN).map(([k, n]) => `<option value="${k}" ${k === a.part ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-        <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.det ? ` <span class="muted small">${esc(a.det)}</span>` : a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
-        <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+        <td>${selDet(a.p, 'det1', a.det, a.pos1, POSN[a.pos1] + ' – qual?')}${!a.novo && a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
+        <td>${selDet(a.p, 'det2', a.det2, a.pos2, a.pos2 ? POSN[a.pos2] + ' – qual?' : '—')}</td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota" ${eu ? '' : 'disabled title="Informe seu nome acima"'}><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option ${n === st.notas[eu]?.[a.p] ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td class="n">${a.nAval ? `<b>${dec1(a.nota)}</b> <span class="muted small" title="${esc(avaliacoes(a.p).map(([k, v]) => k + ': ' + v).join(', '))}">(${a.nAval})</span>` : `<span class="muted small" title="sugestão pelos números de jogo">sug. ${a.notaAuto}</span>`}</td></tr>`).join('')}
@@ -370,8 +375,9 @@ PAGES.diretoria = q => {
       const out = {};
       for (const a of lista) if (!a.novo && (a.pos1 !== a.posAuto || a.pos2 || POS_SALVAS[a.p])) out[a.p] = a.pos2 ? [a.pos1, a.pos2] : [a.pos1];
       const foraT = lista.filter(a => a.fora && !a.novo).map(a => a.p);
-      const nv = lista.filter(a => a.novo).map(a => ({ id: a.p.slice(5), nome: a.nome, idade: a.idade, pos1: a.pos1, pos2: a.pos2, cat: a.cat }));
-      const blob = new Blob([JSON.stringify({ tipo: 'posicoes-bagaco', data: new Date().toISOString().slice(0, 10), posicoes: out, novos: nv, fora: foraT }, null, 1)], { type: 'application/json' });
+      const detalhe = Object.fromEntries(lista.filter(a => !a.novo && (a.det || a.det2)).map(a => [a.p, [a.det || '', a.det2 || '']]));
+      const nv = lista.filter(a => a.novo).map(a => ({ id: a.p.slice(5), nome: a.nome, idade: a.idade, pos1: a.pos1, pos2: a.pos2, det1: a.det, det2: a.det2, cat: a.cat }));
+      const blob = new Blob([JSON.stringify({ tipo: 'posicoes-bagaco', data: new Date().toISOString().slice(0, 10), posicoes: out, detalhe, novos: nv, fora: foraT }, null, 1)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), aEl = document.createElement('a');
       aEl.href = url; aEl.download = 'posicoes-bagaco.json'; document.body.appendChild(aEl); aEl.click(); aEl.remove();
       $('#exportar').textContent = `✅ Arquivo gerado (${Object.keys(out).length} posições, ${nv.length} novos)`;
@@ -379,6 +385,13 @@ PAGES.diretoria = q => {
     $('#app').querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
       const v = el.type === 'checkbox' ? el.checked : el.dataset.k === 'nota' ? +el.value : el.value;
       if (el.dataset.k === 'nota') { const n = st.notas[eu] ||= {}; if (v) n[el.dataset.p] = v; else delete n[el.dataset.p]; salvar(st); PAGES.diretoria(q); return; }
+      if (el.dataset.k === 'det1' || el.dataset.k === 'det2') {
+        const o = st.aj[el.dataset.p] ||= {}, a = porP[el.dataset.p];
+        o.pos1 ||= a.pos1; o.pos2 ??= a.pos2;
+        if (el.dataset.k === 'det1') { o.det1 = v; o.pos1 = DET2POS[v]; if (o.det2 === v) { o.det2 = ''; o.pos2 = ''; } }
+        else { o.det2 = v; o.pos2 = v ? DET2POS[v] : ''; }
+        salvar(st); PAGES.diretoria(q); return;
+      }
       if (el.dataset.k === 'pos1' || el.dataset.k === 'pos2') { const o = st.aj[el.dataset.p] ||= {}; const a = porP[el.dataset.p]; o.pos1 ||= a.pos1; o.pos2 ??= a.pos2; }
       if (el.dataset.k === 'part') { const o = st.aj[el.dataset.p] ||= {}; o.fora = v === 'nao'; }
       ajusta(el.dataset.p, el.dataset.k, v); if (el.dataset.k !== 'nota') PAGES.diretoria(q);
@@ -405,7 +418,7 @@ PAGES.diretoria = q => {
       e.preventDefault();
       const f = new FormData(e.target), nome = (f.get('nome') || '').trim();
       if (!nome) return;
-      st.novos.push({ id: Date.now().toString(36), nome, idade: f.get('idade') || null, pos1: f.get('pos1'), pos2: f.get('pos2') === f.get('pos1') ? '' : f.get('pos2'), cat: f.get('cat') || null });
+      st.novos.push({ id: Date.now().toString(36), nome, idade: f.get('idade') || null, det1: f.get('det1'), det2: f.get('det2') === f.get('det1') ? '' : f.get('det2'), pos1: DET2POS[f.get('det1')], pos2: f.get('det2') && f.get('det2') !== f.get('det1') ? DET2POS[f.get('det2')] : '', cat: f.get('cat') || null });
       salvar(st); PAGES.diretoria(q);
     };
     $('#app').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -443,7 +456,7 @@ PAGES.diretoria = q => {
       const ti = Math.min(+(q.get('t' + L.cat.replace(/\W/g, '')) || 0), L.times.length - 1), t = times[ti] || [];
       const linhas = [['a', 'Ataque'], ['m', 'Meio'], ['d', 'Defesa'], ['g', 'Gol']];
       const grupo2 = k => t.filter(a => (a.goleiro ? 'g' : a.pos1) === k).sort(porPosicao);
-      const chip = a => `<div class="chip" title="${esc(a.nome)}">${foto(a.p)}<b>${esc(a.nome.split(/\s+[-–]\s+/)[0])}</b><span>${a.det ? esc(a.det) : esc(POSN[a.pos1])}${a.part === 'duvida' ? ' ❓' : ''} · ${a.nAval ? '★' + dec1(a.nota) : a.notaAuto}</span>
+      const chip = a => `<div class="chip" title="${esc(a.nome)}">${foto(a.p)}<b>${esc(a.nome.split(/\s+[-–]\s+/)[0])}</b><span>${esc(posTxt(a))}${a.part === 'duvida' ? ' ❓' : ''} · ${a.nAval ? '★' + dec1(a.nota) : a.notaAuto}</span>
         <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}" aria-label="Mover ${esc(a.nome)}">${L.times.map((n, k) => `<option value="${k}" ${k === ti ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option><option value="x">❌ Fora de 2027</option></select></div>`;
       const med = (k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
       return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2>
@@ -456,7 +469,7 @@ PAGES.diretoria = q => {
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
         ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas${t.some(a => a.part === 'duvida') ? ` (${t.filter(a => a.part === 'duvida').length} ❓)` : ''} · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
-        ${t.sort(porPosicao).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : (a.det ? esc(a.det.slice(0, 3).toUpperCase()) : esc(POSN[a.pos1].slice(0, 3).toUpperCase())) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span>
+        ${t.sort(porPosicao).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : esc(posTxt(a, 1)) + ' · '}${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span>
           <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option><option value="x">❌ Fora de 2027</option></select></div>`).join('')}</div>`).join('')}</div>
       ${sobra.length ? `<div class="time sec"><div class="time__h"><b>🧤 Goleiros sem time (${sobra.length})</b></div><div class="muted small">Sobraram depois de um goleiro por time. A Diretoria decide se viram reserva ou mudam de time.</div>
         ${sobra.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>🧤 ${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
@@ -472,7 +485,7 @@ PAGES.diretoria = q => {
     (sel.value === 's' ? ids.s : ids.t[+sel.value]).push(p); salvar(st); PAGES.diretoria(q);
   });
   $('#copiar').onclick = async () => {
-    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => porP[p]).sort(porPosicao).map(a => `• ${a.nome} – ${a.goleiro ? 'Goleiro' : a.det || POSN[a.pos1]}${a.novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
+    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => porP[p]).sort(porPosicao).map(a => `• ${a.nome} – ${a.goleiro ? 'Goleiro' : posTxt(a)}${a.novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
     try { await navigator.clipboard.writeText(txt); $('#copiar').textContent = '✅ Copiado'; } catch { prompt('Copie o texto:', txt); }
   };
 };
