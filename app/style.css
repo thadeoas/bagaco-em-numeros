@@ -340,3 +340,61 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .btn.tirar { margin-left: 6px; color: #b3261e; border-color: #f0c9c6; background: #fff; }
 .forabox { background: var(--card, #fff); border-radius: 14px; padding: 10px 14px; }
 .forabox summary { cursor: pointer; padding: 4px 0; }
+
+/* ===================== Passada 2 de UX ===================== */
+/* cabeçalho compacto: a busca vira lupa no celular e abre ao tocar */
+@media (max-width: 760px) {
+  .top__inner { flex-wrap: nowrap; min-height: 56px; gap: 10px; padding-top: 4px; padding-bottom: 4px; }
+  .brand { font-size: 16px; gap: 8px; min-width: 0; }
+  .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand__logo { width: 40px; height: 40px; margin: 0; }
+  .search { flex: 0 0 42px; min-width: 0; margin-left: auto; transition: flex-basis .2s; }
+  .search input { height: 42px; padding: 0 0 0 40px; color: transparent; background: #f0f3f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173c80' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 11px 50%/20px no-repeat; cursor: pointer; }
+  .search input::placeholder { color: transparent; }
+  .search:focus-within { flex: 1 0 60%; }
+  .search:focus-within input { color: #0f1b33; cursor: text; }
+  .search:focus-within input::placeholder { color: #8a94a6; }
+  .top__inner:has(.search:focus-within) .brand span { display: none; }
+  .search__res { position: fixed; left: 12px; right: 12px; top: 64px; }
+}
+/* menu de baixo com ícones de linha, não emoji */
+.nav i svg { display: block; }
+@media (min-width: 761px) { .nav i { display: none; } }
+@media (max-width: 760px) {
+  .nav a { display: grid; justify-items: center; gap: 3px; font-size: 10.5px; letter-spacing: .02em; color: #5a6a88; background: none !important; }
+  .nav a.on { color: #173c80; }
+  .nav a.on i { background: rgba(239,191,57,.35); border-radius: 999px; padding: 2px 14px; }
+  .nav i { margin: 0; padding: 2px 14px; }
+}
+
+/* lista de jogos: agrupada por dia, linha em grade fixa */
+.dia { margin-top: 18px; }
+.dia__t { font-size: 15px; margin: 0 0 8px 2px; color: var(--ink); }
+.dia .card { padding-top: 4px; padding-bottom: 4px; }
+.match-row { grid-template-columns: 50px minmax(0, 1fr) 58px minmax(0, 1fr); gap: 8px; padding: 10px 2px; }
+.match-row:last-child { border-bottom: 0; }
+.match-row .dt { display: grid; line-height: 1.15; }
+.match-row .dt b { font: 700 14px Montserrat, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.match-row .dt small { font-size: 11px; color: var(--muted); }
+.match-row .h, .match-row .a { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.match-row .h { justify-content: flex-end; }
+.match-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.match-row .badge { flex: none; }
+.match-row .sc { font-size: 17px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.match-row .sc i { font-style: normal; color: var(--muted); font-weight: 600; margin: 0 3px; font-size: 13px; }
+.match-row .sc--vs { color: var(--muted); font-size: 14px; background: transparent; border: 1px dashed var(--line); }
+@media (max-width: 760px) { .match-row .badge { display: none; } .match-row { grid-template-columns: 44px minmax(0, 1fr) 52px minmax(0, 1fr); } }
+
+/* números: uma faixa só em vez de vários cartões iguais */
+.kpis { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); gap: 0; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); overflow: hidden; }
+.kpi, .kpi:hover { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 14px 16px; position: relative; }
+.kpi::after { content: ""; position: absolute; right: 0; top: 14px; bottom: 14px; border-right: 1px solid var(--line); }
+.kpi .num { font-size: 28px; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(3, 1fr); } .kpi { padding: 12px 10px; } .kpi .num { font-size: 22px; } .kpi .lbl { font-size: 11.5px; } }
+
+/* jogo ainda não jogado */
+.camp { padding: 4px 0; }
+.camp__t { font: 700 15px Montserrat, sans-serif; display: flex; align-items: center; gap: 8px; }
+.camp__n { color: var(--muted); font-size: 13px; margin: 4px 0 6px; }
+.score .team .badge { margin-bottom: 6px; }
+@media (max-width: 760px) { .match-row .dt { grid-column: auto; font-size: inherit; } }

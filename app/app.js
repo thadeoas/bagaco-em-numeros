@@ -150,9 +150,12 @@ const bindFilters = (base) => {
   $('#fcat').onchange = go; $('#fsea').onchange = go;
 };
 
-const matchRow = m => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
-  <span class="dt muted small">${fmtDate(m.date)} · ${esc(m.cat)}</span>
-  <span class="h">${esc(cname(m.home))} ${badge(m.home)}</span><span class="sc">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<small>pên. ${m.pen[0]}-${m.pen[1]}</small>` : ''}</span><span>${badge(m.away)} ${esc(cname(m.away))}</span></a>`;
+const curto = n => n.replace(/^Manchester /, 'Man. ').replace(/^Atletico de Madrid$/, 'Atl. Madrid').replace(/^Atletico Mineiro$/, 'Atl. Mineiro').replace(/^Wolverhampton$/, 'Wolves').replace(/^Inter de Milão$/, 'Inter');
+const CATCURTA = { 'Sênior': 'Sênior', 'Master': 'Master', 'Super Master': 'S. Master' };
+const matchRow = (m, o = {}) => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
+  <span class="dt"><b>${o.soHora ? esc(m.time) : fmtDate(m.date).slice(0, 5)}</b><small>${esc(CATCURTA[m.cat] || m.cat)}</small></span>
+  <span class="h"><span class="nm" title="${esc(cname(m.home))}">${esc(curto(cname(m.home)))}</span>${badge(m.home)}</span><span class="sc ${m.fin ? '' : 'sc--vs'}">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '×'}${m.pen ? `<small>pên. ${m.pen[0]}-${m.pen[1]}</small>` : ''}</span><span class="a">${badge(m.away)}<span class="nm" title="${esc(cname(m.away))}">${esc(curto(cname(m.away)))}</span></span></a>`;
+const diaExtenso = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 
 // ---------- Páginas ----------
 function pageHome(q) {
@@ -286,7 +289,8 @@ function pageMatches(q) {
   const cat = q.get('cat') || '', season = q.get('t') || seasons[0];
   const ms = matches.filter(filterFn(cat, season)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${ms.length} jogos</div></div>${filtersHTML(cat, season)}</div>
-    <div class="card sec">${ms.map(matchRow).join('') || '<div class="empty">Nenhum jogo.</div>'}</div>`;
+    ${(() => { const dias = []; for (const m of ms) { const d = dias[dias.length - 1]; if (d && d.date === m.date) d.ms.push(m); else dias.push({ date: m.date, ms: [m] }); }
+      return dias.map(d => `<section class="dia"><h2 class="dia__t">${esc(diaExtenso(d.date))}</h2><div class="card">${d.ms.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}</div></section>`).join('') || '<div class="empty">Nenhum jogo nesse filtro. Troque a categoria ou o semestre.</div>'; })()}`;
   bindFilters('#/jogos');
 }
 
@@ -302,12 +306,22 @@ function pageMatch(id) {
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}</div>
-      <div class="score"><div class="team">${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${esc(cname(m.away))}</div></div>
+      <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
       ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
-    <div class="grid g2 sec">
+    ${m.fin ? '' : (() => {
+      const camp = c => { const js = matches.filter(x => x.fin && x.season === m.season && (x.home === c || x.away === c)).sort((a, b) => a.date.localeCompare(b.date));
+        const r = js.map(x => resultFor(x, x.home === c ? 'h' : 'a')); const v = r.filter(z => z === 'V').length, e = r.filter(z => z === 'E').length;
+        return `<div class="camp"><div class="camp__t">${badge(c)} ${esc(cname(c))}</div><div class="camp__n"><b>${3 * v + e}</b> pts em ${js.length} jogos · ${v}V ${e}E ${js.length - v - e}D</div><div class="form">${r.slice(-5).map(z => `<span class="res ${z}">${z}</span>`).join('')}</div></div>`; };
+      const nh = cname(m.home), na = cname(m.away);
+      const h2h = matches.filter(x => x.fin && x !== m && x.cat === m.cat && ((cname(x.home) === nh && cname(x.away) === na) || (cname(x.home) === na && cname(x.away) === nh))).sort((a, b) => b.date.localeCompare(a.date));
+      return `<div class="card sec"><h2>Como chegam</h2><div class="grid g2">${camp(m.home)}${camp(m.away)}</div></div>
+        <div class="card sec"><h2>Confronto direto</h2>${h2h.length ? `<div class="muted small">Jogos entre ${esc(nh)} e ${esc(na)} na ${esc(m.cat)}, em todas as temporadas</div>${h2h.slice(0, 8).map(x => matchRow(x)).join('')}` : `<div class="muted">Primeiro encontro entre ${esc(nh)} e ${esc(na)} na ${esc(m.cat)}.</div>`}</div>
+        <div class="muted small sec">Escalação, gols e cartões aparecem aqui depois que o resultado for lançado no site oficial.</div>`;
+    })()}
+    ${m.fin ? `<div class="grid g2 sec">
       <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
       <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}</div>
-    </div>`;
+    </div>` : ''}`;
 }
 
 function pageCompare(q) {

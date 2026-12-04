@@ -220,18 +220,72 @@ PAGES.diretoria = q => {
       }
       for (const [k, , x] of m.ev) if (x && ult[x] && (k === 'G' || k === 'P')) ult[x].g++;
     }
-    const fora = Object.values(ult).filter(o => o.last !== atual);
+    const fora = Object.values(ult).filter(o => o.last !== atual && !porP[o.p]);
+    // ---- turnover: quanto do elenco de cada categoria muda de um semestre para o outro ----
+    const sems = [...B.seasons].reverse();                       // do mais antigo ao atual
+    const elencoSem = {};                                        // sem -> cat -> Set(jogadores)
+    for (const m of matches) if (m.fin) for (const l of [m.hl, m.al]) for (const [x] of l) ((elencoSem[m.season] ||= {})[m.cat] ||= new Set()).add(x);
+    const todosSem = s => new Set(Object.values(elencoSem[s] || {}).flatMap(z => [...z]));
+    const pares = [];
+    for (let i = 1; i < sems.length; i++) {
+      const a0 = todosSem(sems[i - 1]), a1 = todosSem(sems[i]); if (!a0.size || !a1.size) continue;
+      const sairam = [...a0].filter(x => !a1.has(x)).length, entraram = [...a1].filter(x => !a0.has(x)).length;
+      const porCat = Object.fromEntries(LIGAS.map(L => { const c0 = elencoSem[sems[i - 1]]?.[L.cat], c1 = elencoSem[sems[i]]?.[L.cat]; return [L.cat, c0?.size && c1 ? [...c0].filter(x => !a1.has(x)).length / c0.size : null]; }));
+      pares.push({ de: sems[i - 1], para: sems[i], n0: a0.size, n1: a1.size, sairam, entraram, saida: sairam / a0.size, entrada: entraram / a1.size, porCat });
+    }
+    const recentes = pares.slice(-6), media = k => recentes.reduce((t, x) => t + x[k], 0) / (recentes.length || 1);
+    const mediaCat = c => { const v = recentes.map(x => x.porCat[c]).filter(x => x != null); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : media('saida'); };
+    const pctf = v => Math.round(v * 100) + '%';
+    // ---- vagas por categoria e sugestão de quem chamar ----
+    const tam2 = c => +(st.cfg[c] || 14);
+    const vagas = Object.fromEntries(LIGAS.map(L => {
+      const ativos = lista.filter(a => !a.fora && a.cat === L.cat);
+      const alvo = L.times.length * tam2(L.cat), duvida = ativos.filter(a => a.part === 'duvida').length;
+      const perda = Math.round(duvida * mediaCat(L.cat));  // parte dos "dúvida" tende a não vir, no ritmo do turnover
+      return [L.cat, { alvo, tem: ativos.length, gk: ativos.filter(a => a.goleiro).length, falta: Math.max(0, alvo - ativos.length + perda), perda }];
+    }));
+    const anoNum = s => +s.slice(0, 4) + (s.includes('2º') ? .5 : 0), agora = anoNum(atual);
+    for (const o of fora) {
+      o.idade = idadeEm(o.p); o.goleiro = o.gk > o.j / 2;
+      o.cat27 = o.goleiro && LIGAS.some(L => L.cat === o.cat) && o.cat !== 'Super Master' ? o.cat : catPorIdade(o.idade);
+      o.nSem = new Set(matches.filter(m => m.fin && [...m.hl, ...m.al].some(([x]) => x === o.p)).map(m => m.season)).size;
+      const anos = agora - anoNum(o.last);                       // há quanto tempo parou
+      const rec = Math.max(0, 1 - (anos - .5) / 4), freq = Math.min(1, o.j / o.nSem / 12), gol = Math.min(1, o.g / o.j / .5);
+      o.sug = Math.round((.5 * rec + .4 * freq + .1 * (o.goleiro ? freq : gol)) * 100);
+    }
+    const vcat = q.get('vcat') || '', vgk = q.get('vgk') === '1';
+    const filtrados = fora.filter(o => (!vcat || o.cat27 === vcat) && (!vgk || o.goleiro));
+    const sugeridos = LIGAS.filter(L => !vcat || L.cat === vcat).map(L => {
+      const v = vagas[L.cat], semGk = Math.max(0, L.times.length - v.gk);
+      const cand = fora.filter(o => o.cat27 === L.cat && !st.incluir.includes(o.p)).sort((a, b) => b.sug - a.sug);
+      const gks = cand.filter(o => o.goleiro).slice(0, semGk), linha = cand.filter(o => !o.goleiro && (!vgk)).slice(0, Math.max(0, v.falta - gks.length));
+      return { L, v, semGk, lista: [...gks, ...linha] };
+    });
     const grupos = {};
-    for (const o of fora) (grupos[o.last.startsWith('2026') ? '2026 · só no 1º semestre' : o.last.slice(0, 4)] ||= []).push(o);
+    for (const o of filtrados) (grupos[o.last.startsWith('2026') ? '2026 · só no 1º semestre' : o.last.slice(0, 4)] ||= []).push(o);
     const chaves = Object.keys(grupos).sort().reverse();
-    const linha = o => { const inc = st.incluir.includes(o.p); return `<div class="tl"><span class="quem">${foto(o.p)}<span><a href="#/jogador/${encodeURIComponent(o.p)}">${esc(pname(o.p))}</a>${o.gk > o.j / 2 ? ' 🧤' : ''}<br>
-      <span class="muted small">${idadeEm(o.p) ?? '?'} anos · último: ${esc(B.cname(o.club))} ${esc(o.cat)} ${esc(o.last)} · ${o.j} jogos · ${o.g} gols</span></span></span>
+    const linha = o => { const inc = st.incluir.includes(o.p); return `<div class="tl"><span class="quem">${foto(o.p)}<span><a href="#/jogador/${encodeURIComponent(o.p)}">${esc(pname(o.p))}</a>${o.goleiro ? ' 🧤' : ''} <span class="pill">${esc(o.cat27)}</span><br>
+      <span class="muted small">${o.idade ?? '?'} anos · último: ${esc(B.cname(o.club))} ${esc(o.cat)} ${esc(o.last)} · ${o.j} jogos em ${o.nSem} sem. · ${o.g} gols · chance ${o.sug}</span></span></span>
       <button class="btn ${inc ? 'on' : ''}" data-inc="${esc(o.p)}">${inc ? '✓ Incluído' : 'Incluir'}</button></div>`; };
-    $('#app').innerHTML = head + `<div class="card sec small">Atletas que já jogaram na Turma do Bagaço e <b>não jogaram no ${esc(atual)}</b>, separados pelo último ano em que entraram em campo. Use para decidir quem chamar de volta. "Incluir" coloca o atleta na montagem de 2027 (aba Atletas). Idade calculada para fevereiro de 2027.</div>
-      <div class="filters sec">${chaves.map(k => `<a class="btn" href="#/diretoria?aba=volta#${encodeURIComponent(k)}" onclick="document.getElementById('g-${k.replace(/\W/g, '')}').open=true;document.getElementById('g-${k.replace(/\W/g, '')}').scrollIntoView();return false">${esc(k.split(' ')[0])} <span class="muted small">(${grupos[k].length})</span></a>`).join('')}</div>
+    const lk = o => '#/diretoria?' + new URLSearchParams({ aba: 'volta', ...(vcat ? { vcat } : {}), ...(vgk ? { vgk: '1' } : {}), ...o });
+    $('#app').innerHTML = head + `
+      <div class="card sec"><h2>Turnover: quanto o elenco muda</h2>
+        <div class="kpis" style="box-shadow:none;margin:8px 0"><div class="kpi"><div class="num">${pctf(media('saida'))}</div><div class="lbl">dos atletas não voltam no semestre seguinte</div></div><div class="kpi"><div class="num">${pctf(media('entrada'))}</div><div class="lbl">do elenco de cada semestre é gente que não jogou no anterior</div></div>
+        ${LIGAS.map(L => `<div class="kpi"><div class="num">${pctf(mediaCat(L.cat))}</div><div class="lbl">saem da ${esc(L.cat)}</div></div>`).join('')}</div>
+        <details><summary class="muted small">Ver semestre a semestre (média dos últimos ${recentes.length})</summary><div class="tbl-wrap"><table><thead><tr><th>De → para</th><th class="n">Atletas</th><th class="n">Saíram</th><th class="n">Entraram</th></tr></thead><tbody>
+        ${[...pares].reverse().map(x => `<tr><td>${esc(x.de)} → ${esc(x.para)}</td><td class="n">${x.n0} → ${x.n1}</td><td class="n">${x.sairam} (${pctf(x.saida)})</td><td class="n">${x.entraram} (${pctf(x.entrada)})</td></tr>`).join('')}</tbody></table></div>
+        <p class="muted small">Conta quem entrou em campo (escalação registrada no site). 2023-2º semestre não tem jogos registrados, então a passagem 2023-1º → 2024-1º cobre um ano.</p></details></div>
+      <div class="seg sec">${[['', 'Todas'], ...LIGAS.map(L => [L.cat, L.cat])].map(([k, n]) => `<a class="segl ${vcat === k ? 'on' : ''}" href="${lk({ vcat: k })}">${esc(n)}</a>`).join('')}</div>
+      <div class="seg" style="margin-left:6px"><a class="segl ${vgk ? '' : 'on'}" href="${lk({ vgk: '' })}">Todos</a><a class="segl ${vgk ? 'on' : ''}" href="${lk({ vgk: '1' })}">🧤 Só goleiros</a></div>
+      <div class="card sec"><h2>Sugeridos para chamar de volta</h2>
+        <p class="muted small">Para cada categoria: vagas = times × atletas por time, menos quem já está confirmado, mais a parte dos "dúvida" que tende a não vir (pelo turnover da categoria). Times sem goleiro puxam primeiro um goleiro. A ordem segue a "chance": parou há pouco tempo (50%), jogava bastante por semestre (40%) e gols por jogo (10%). É só sugestão: quem decide e chama é a Diretoria.</p>
+        ${sugeridos.map(({ L, v, semGk, lista: l }) => `<h3 style="margin-top:14px">${esc(L.cat)} <span class="muted small">· ${v.tem} de ${v.alvo}${v.perda ? `, ~${v.perda} dúvida(s) podem não vir` : ''} · ${v.falta ? `faltam ${v.falta}` : 'completo'}${semGk ? ` · ${semGk} time(s) sem goleiro` : ''}</span></h3>
+          ${l.length ? l.map(linha).join('') : `<div class="muted small">${v.falta || semGk ? 'Sem candidatos nessa faixa de idade.' : 'Nenhuma vaga sobrando.'}</div>`}`).join('')}</div>
       ${st.incluir.length ? `<div class="card sec"><b>✓ ${st.incluir.length} incluído(s) para 2027</b></div>` : ''}
+      <h2 class="sec">Todos que pararam${vcat ? ' · ' + esc(vcat) : ''} <span class="muted small">(${filtrados.length})</span></h2>
+      <div class="filters">${chaves.map(k => `<a class="btn" href="#" onclick="const d=document.getElementById('g-${k.replace(/\W/g, '')}');d.open=true;d.scrollIntoView();return false">${esc(k.split(' ')[0])} <span class="muted small">(${grupos[k].length})</span></a>`).join('')}</div>
       ${chaves.map((k, i) => `<details class="card sec" id="g-${k.replace(/\W/g, '')}" ${i === 0 ? 'open' : ''}><summary><b>${esc(k)}</b> <span class="muted small">· ${grupos[k].length} atletas</span></summary>
-        ${grupos[k].sort((a, b) => b.j - a.j).map(linha).join('')}</details>`).join('')}`;
+        ${grupos[k].sort((a, b) => b.sug - a.sug).map(linha).join('')}</details>`).join('')}`;
     $('#app').querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
       const x = b.dataset.inc, i = st.incluir.indexOf(x); if (i >= 0) st.incluir.splice(i, 1); else st.incluir.push(x);
       salvar(st); PAGES.diretoria(q);
