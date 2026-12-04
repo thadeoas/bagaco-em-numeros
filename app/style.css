@@ -98,6 +98,11 @@ th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spa
 th.s { cursor: pointer; user-select: none; }
 th.s:hover { color: var(--ink); }
 th.sorted::after { content: " ▾"; }
+th.sorted.asc::after { content: " ▴"; }
+th.s:not(.sorted)::after { content: " ⇅"; opacity: .35; font-size: .85em; }
+.tbl-sort { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; font-size: .85rem; color: var(--muted, #5b6577); }
+.tbl-sort select { padding: 5px 8px; border: 1px solid #cdd5e4; border-radius: 8px; font: inherit; color: #0f254c; margin-left: 4px; }
+.tbl-dir { padding: 5px 10px; border: 1px solid #cdd5e4; border-radius: 8px; background: #fff; font: inherit; color: #173c80; cursor: pointer; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 td.rk { color: var(--muted); width: 28px; }
 tr:last-child td { border-bottom: 0; }

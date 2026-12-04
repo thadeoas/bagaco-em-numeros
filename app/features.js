@@ -202,12 +202,13 @@ function keeperStats(f) {
 }
 PAGES.goleiros = q => {
   const cat = q.get('cat') || '', season = q.get('t') || '';
-  const minJ = season ? 4 : 15;
+  const minJ = +(q.get('min') || (season ? 3 : 5));
   const rows = keeperStats(filterFn(cat, season)).filter(r => r.j >= minJ);
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/jogadores">Jogadores</a> ›</div><h1>🧤 Goleiros</h1>
-    <div class="muted">Mínimo de ${minJ} jogos · conta só os jogos com exatamente um goleiro na escalação (cerca de 3 em cada 4 jogos têm essa informação)</div></div>${filtersHTML(cat, season)}</div>
+    <div class="muted"><label>Mínimo de <select id="gkmin">${[1, 3, 5, 10, 15, 30].map(n => `<option ${n === minJ ? 'selected' : ''}>${n}</option>`).join('')}</select> jogos</label> · conta só os jogos com exatamente um goleiro na escalação (cerca de 3 em cada 4 jogos têm essa informação)</div></div>${filtersHTML(cat, season)}</div>
     <div class="card sec" id="tgk"></div>`;
   bindFilters('#/goleiros');
+  $('#gkmin').onchange = e => { const q2 = new URLSearchParams(q); q2.set('min', e.target.value); location.hash = '#/goleiros?' + q2; };
   const t = table([
     { k: 'p', h: 'Goleiro', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'J', n: 1 },
     { k: 'gs', h: 'Sofridos', n: 1 }, { k: 'media', h: 'Média', n: 1, f: r => dec(r.gs, r.j) },
