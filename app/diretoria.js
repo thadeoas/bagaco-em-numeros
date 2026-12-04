@@ -19,6 +19,8 @@ const idadeEm = (p, ref = '2027-02') => {
 const POSN = { g: 'Goleiro', d: 'Defesa', m: 'Meio', a: 'Ataque' };
 // posições salvas para todos (app/posicoes.js, montado a partir do arquivo que a Diretoria exporta)
 const POS_SALVAS = window.BAGACO_POS || {};
+// atletas novos (ainda sem jogos no site), cadastrados pela Diretoria
+const NOVOS_SALVOS = window.BAGACO_NOVOS || [];
 // peso de gols / aproveitamento / participação na nota, conforme a posição principal
 const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
 // foto do atleta (do site oficial) ou as iniciais quando não houver
@@ -122,12 +124,17 @@ PAGES.diretoria = q => {
   const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
   const st = carregar(); st.aj ||= {}; st.times ||= {};
   const posAj = Object.fromEntries(Object.entries(st.aj).filter(([, v]) => v.pos1 || v.pos2).map(([p, v]) => [p, [v.pos1, v.pos2]]));
-  const base = atletas(posAj);
+  st.novos ||= [];
+  const novos = [...NOVOS_SALVOS.filter(n => !st.novos.some(x => x.id === n.id) && !(st.removidos || []).includes(n.id)), ...st.novos].map(n => ({
+    p: 'novo:' + n.id, novo: true, nome: n.nome, idade: n.idade ? +n.idade : null, j: 0, porSem: 0, gpj: 0, aprov: 0, impacto: 0, gsj: 9,
+    posAuto: n.pos1, pos1: posAj['novo:' + n.id]?.[0] || n.pos1, pos2: posAj['novo:' + n.id]?.[1] ?? (n.pos2 || ''), gkCat: null, notaAuto: 3, catInicial: n.cat,
+  })).map(a => ({ ...a, goleiro: a.pos1 === 'g' }));
+  const base = [...atletas(posAj), ...novos].sort((a, b) => a.nome.localeCompare(b.nome));
   const lista = base.map(a => {
     const goleiro = a.goleiro;
     // goleiro joga só na categoria em que já é goleiro (Sênior ou Master)
     const fixo = goleiro && a.gkCat;
-    return { ...a, goleiro, fixo, cat: fixo ? a.gkCat : st.aj[a.p]?.cat || catPorIdade(a.idade), nota: st.aj[a.p]?.nota || a.notaAuto, fora: !!st.aj[a.p]?.fora };
+    return { ...a, goleiro, fixo, cat: fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade), nota: st.aj[a.p]?.nota || a.notaAuto, fora: !!st.aj[a.p]?.fora };
   });
   const porP = Object.fromEntries(lista.map(a => [a.p, a]));
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
@@ -169,28 +176,55 @@ PAGES.diretoria = q => {
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
     $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). Condição física e nível técnico o app não mede: ajuste a nota e a categoria de cada um. Os ajustes ficam salvos só neste aparelho.</div>
-      <div class="kpis">${cont}</div>${filtro('')}
+      <div class="kpis">${cont}</div>
+      <div class="filters"><button class="btn on" id="bnovo">➕ Cadastrar novo atleta</button></div>
+      <form id="fnovo" class="card sec novo" hidden>
+        <h3>Novo atleta</h3>
+        <label>Nome<input name="nome" required maxlength="60" placeholder="Como é conhecido na turma"></label>
+        <label>Idade<input name="idade" type="number" min="18" max="99" placeholder="anos"></label>
+        <label>Posição<select name="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === 'm' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label>2ª posição<select name="pos2"><option value="">—</option>${Object.entries(POSN).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+        <label>Categoria<select name="cat"><option value="">Pela idade</option>${LIGAS.map(L => `<option>${L.cat}</option>`).join('')}</select></label>
+        <div class="filters"><button class="btn on" type="submit">Salvar</button><button class="btn" type="button" id="cnovo">Cancelar</button></div>
+        <div class="muted small">Atleta novo entra com nota 3 (sem histórico); ajuste a nota na lista.</div>
+      </form>${filtro('')}
       <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
-      ${lista.filter(a => !fcat || a.cat === fcat).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
+      ${lista.filter(a => !fcat || a.cat === fcat).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota">${[1, 2, 3, 4, 5].map(n => `<option ${n === a.nota ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.nota !== a.notaAuto ? ' <span class="muted small">(auto ' + a.notaAuto + ')</span>' : ''}</td>
         <td><input type="checkbox" data-p="${esc(a.p)}" data-k="fora" ${a.fora ? 'checked' : ''}></td></tr>`).join('')}
-      </tbody></table></div><div class="filters sec"><button class="btn on" id="exportar">💾 Salvar posições para todos</button><button class="btn" id="zerar">Desfazer meus ajustes</button></div>
-      <div class="muted small">"Salvar posições para todos" baixa um arquivo com as posições. Mande esse arquivo para o Claude: ele grava no app e as posições passam a valer em qualquer aparelho.</div></div>`;
+      </tbody></table></div><div class="filters sec"><button class="btn on" id="exportar">💾 Salvar posições e novos atletas para todos</button><button class="btn" id="zerar">Desfazer meus ajustes</button></div>
+      <div class="muted small">"Salvar para todos" baixa um arquivo com as posições e os atletas novos. Mande esse arquivo para o Claude: ele grava no app e as posições passam a valer em qualquer aparelho.</div></div>`;
     $('#exportar').onclick = () => {
       const out = {};
-      for (const a of lista) if (a.pos1 !== a.posAuto || a.pos2 || POS_SALVAS[a.p]) out[a.p] = a.pos2 ? [a.pos1, a.pos2] : [a.pos1];
-      const blob = new Blob([JSON.stringify({ tipo: 'posicoes-bagaco', data: new Date().toISOString().slice(0, 10), posicoes: out }, null, 1)], { type: 'application/json' });
+      for (const a of lista) if (!a.novo && (a.pos1 !== a.posAuto || a.pos2 || POS_SALVAS[a.p])) out[a.p] = a.pos2 ? [a.pos1, a.pos2] : [a.pos1];
+      const nv = lista.filter(a => a.novo).map(a => ({ id: a.p.slice(5), nome: a.nome, idade: a.idade, pos1: a.pos1, pos2: a.pos2, cat: a.cat }));
+      const blob = new Blob([JSON.stringify({ tipo: 'posicoes-bagaco', data: new Date().toISOString().slice(0, 10), posicoes: out, novos: nv }, null, 1)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), aEl = document.createElement('a');
       aEl.href = url; aEl.download = 'posicoes-bagaco.json'; document.body.appendChild(aEl); aEl.click(); aEl.remove();
-      $('#exportar').textContent = `✅ Arquivo gerado (${Object.keys(out).length} atletas)`;
+      $('#exportar').textContent = `✅ Arquivo gerado (${Object.keys(out).length} posições, ${nv.length} novos)`;
     };
     $('#app').querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
       const v = el.type === 'checkbox' ? el.checked : el.dataset.k === 'nota' ? +el.value : el.value;
       if (el.dataset.k === 'pos1' || el.dataset.k === 'pos2') { const o = st.aj[el.dataset.p] ||= {}; const a = porP[el.dataset.p]; o.pos1 ||= a.pos1; o.pos2 ??= a.pos2; }
       ajusta(el.dataset.p, el.dataset.k, v); if (el.dataset.k !== 'nota') PAGES.diretoria(q);
+    });
+    $('#bnovo').onclick = () => { $('#fnovo').hidden = false; $('#fnovo').nome.focus(); };
+    $('#cnovo').onclick = () => { $('#fnovo').hidden = true; };
+    $('#fnovo').onsubmit = e => {
+      e.preventDefault();
+      const f = new FormData(e.target), nome = (f.get('nome') || '').trim();
+      if (!nome) return;
+      st.novos.push({ id: Date.now().toString(36), nome, idade: f.get('idade') || null, pos1: f.get('pos1'), pos2: f.get('pos2') === f.get('pos1') ? '' : f.get('pos2'), cat: f.get('cat') || null });
+      salvar(st); PAGES.diretoria(q);
+    };
+    $('#app').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      if (!confirm('Remover este atleta novo?')) return;
+      const id = b.dataset.del; st.novos = st.novos.filter(n => n.id !== id);
+      if (NOVOS_SALVOS.some(n => n.id === id)) (st.removidos ||= []).push(id);
+      delete st.aj['novo:' + id]; salvar(st); PAGES.diretoria(q);
     });
     $('#fbusca').oninput = e => { const v = e.target.value.toLowerCase(); $('#tat').querySelectorAll('tbody tr').forEach(tr => tr.hidden = v && !tr.dataset.n.includes(v)); };
     $('#zerar').onclick = () => { if (confirm('Apagar todos os ajustes de categoria, nota, goleiro e fora?')) { st.aj = {}; st.times = {}; salvar(st); PAGES.diretoria(q); } };
@@ -226,7 +260,7 @@ PAGES.diretoria = q => {
     (sel.value === 's' ? ids.s : ids.t[+sel.value]).push(p); salvar(st); PAGES.diretoria(q);
   });
   $('#copiar').onclick = async () => {
-    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => `• ${porP[p].nome}${porP[p].goleiro ? ' (goleiro)' : ''}`).join('\n')).join('\n')).join('\n\n');
+    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => `• ${porP[p].nome}${porP[p].goleiro ? ' (goleiro)' : ''}${porP[p].novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
     try { await navigator.clipboard.writeText(txt); $('#copiar').textContent = '✅ Copiado'; } catch { prompt('Copie o texto:', txt); }
   };
 };

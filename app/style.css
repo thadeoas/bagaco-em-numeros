@@ -251,3 +251,7 @@ h1 .badge { vertical-align: 6px; }
 td.quem { white-space: nowrap; }
 .seg .segl { font: 600 13px Roboto, sans-serif; color: var(--muted); padding: 5px 14px; border-radius: 999px; text-decoration: none; }
 .seg .segl.on { background: var(--brand); color: #fff; }
+.novo { display: grid; gap: 10px; max-width: 520px; }
+.novo label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.novo input, .novo select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btn.mini { padding: 1px 7px; font-size: 11px; margin-left: 4px; }
