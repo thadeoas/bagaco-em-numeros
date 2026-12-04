@@ -16,6 +16,7 @@ S.headers["User-Agent"] = "BagacoEmNumeros/1.0 (estatisticas nao oficiais)"
 
 
 def get(url):
+    REQS["n"] += 1
     for tent in range(3):
         try:
             r = S.get(url, timeout=30)
@@ -30,6 +31,15 @@ def get(url):
 def slug(href, tipo):
     m = re.search(rf"/{tipo}/([^/?#]+)", href or "")
     return unquote(m.group(1)) if m else None
+
+
+import unicodedata
+def norm(t):
+    return re.sub(r"[^a-z0-9 ]", "", unicodedata.normalize("NFD", t or "").encode("ascii", "ignore").decode().lower()).strip()
+
+
+MAX_REQ = int(__import__("os").environ.get("MAX_REQ", "2500"))
+REQS = {"n": 0}
 
 
 def carregar():
@@ -129,8 +139,58 @@ def ler_jogo(url, D):
                 lado = "a" if lado == "h" else "h"
         eventos.append([k, lado, pid])
 
+    coord = []
+    for lado in ("home", "away"):
+        bloco = w.select_one(f"[class*='match-lineups__{lado}-coach']")
+        cid = None
+        if bloco:
+            a_ = bloco.select_one("a[href]")
+            if a_ and "/jogador/" in a_["href"]:
+                cid = slug(a_["href"], "jogador")
+            else:
+                nome = (a_ or bloco).get_text(" ", strip=True)
+                nome = re.sub(r"^(coordenador|t[ée]cnico|treinador|coach)\s*:?\s*", "", nome, flags=re.I).strip()
+                if nome:
+                    alvo = norm(nome)
+                    cid = next((k for k, v in D["P"].items() if norm(v) == alvo), "nome:" + nome)
+        coord.append(cid)
+    pen = None
+    mp = re.search(r"P[êe]naltis\s*:?\s*(\d+)\s*[-x×]\s*(\d+)", w.get_text(" ", strip=True), re.I)
+    if mp:
+        pen = [int(mp.group(1)), int(mp.group(2))]
     return [jid, data, hora, temporada(data), categoria(comp + " " + D["C"][clubes[0]][0]), comp,
-            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos]
+            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos, pen, coord]
+
+
+def fotos(D):
+    """Foto e mês/ano de nascimento de cada jogador, da página /jogador/<id>/ do site.
+    Guarda só ano e mês (o app mostra a idade), nunca a data completa."""
+    F = D.setdefault("F", {})
+    for pid in list(D["P"]):
+        if pid in F or REQS["n"] >= MAX_REQ:
+            continue
+        info = {}
+        try:
+            soup = BeautifulSoup(get(f"{BASE}/jogador/{pid}/"), "html.parser")
+            w = soup.select_one(".anwp-b-wrap") or soup
+            img = (w.select_one("[class*='player'][class*='photo'] img") or w.select_one("img[class*='photo']")
+                   or next((i for i in w.select("img") if "/uploads/" in (i.get("src") or "") and not re.search(r"logo|flag|bandeira|time_", i.get("src"), re.I)), None))
+            src = (img.get("data-src") or img.get("src") or "") if img else ""
+            if src and not re.search(r"default|placeholder|empty|no-?image", src, re.I):
+                info["f"] = src
+            texto = w.get_text(" ", strip=True)
+            mn = re.search(r"nascimento\s*:?\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", texto, re.I) or \
+                 re.search(r"(\d{1,2})[/.-](\d{1,2})[/.-](19\d{2}|20[0-2]\d)\s*\(?\s*\d{2}\s*anos", texto, re.I)
+            if mn:
+                info["n"] = f"{mn.group(3)}-{int(mn.group(2)):02d}"
+            else:
+                mi = re.search(r"idade\s*:?\s*(\d{2})", texto, re.I)
+                if mi:
+                    info["i"] = int(mi.group(1))  # só a idade, sem data
+        except Exception as e:
+            print(f"  sem perfil para {pid}: {e}", file=sys.stderr)
+        F[pid] = info
+        time.sleep(0.4)
 
 
 def checar(D):
@@ -178,6 +238,19 @@ def main():
             idx[jid] = len(D["M"]) - 1
             novos += 1
         time.sleep(1)  # educado com o site
+    # jogos antigos ainda sem pênaltis/coordenadores: relê uma vez (limitado por execução)
+    for i, m in enumerate(D["M"]):
+        if REQS["n"] >= MAX_REQ:
+            print("Limite de acessos desta execução atingido; continua na próxima.")
+            break
+        if len(m) < 16 and m[10]:
+            try:
+                D["M"][i] = ler_jogo(f"{BASE}/jogo/{m[0]}/", D)
+                time.sleep(0.4)
+            except Exception as e:
+                print(f"ERRO ao reler {m[0]}: {e}", file=sys.stderr)
+                D["M"][i] = (m + [None, None])[:16]
+    fotos(D)
     D["M"].sort(key=lambda m: (m[1], m[2]))
     reais = [m[1] for m in D["M"] if m[10]]
     if reais:

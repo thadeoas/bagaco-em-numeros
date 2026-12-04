@@ -4,7 +4,7 @@ const B = window.BG;
 const { $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, seasons, resultFor, PI, aggregate, filterFn, allPlayers, table, filtersHTML, bindFilters, matchRow, PAGES } = B;
 
 const isKO = c => /semif|fina[il]|coloc|lugar/i.test(c || '');
-const clink = s => `<a href="#/clube/${encodeURIComponent(s)}">${esc(cname(s))}</a>`;
+const clink = (s, t) => `<a href="#/clube/${encodeURIComponent(s)}${t ? '?t=' + encodeURIComponent(t) : ''}">${esc(cname(s))}</a>`;
 const fin = matches.filter(m => m.fin && m.hs != null);
 
 // ---------- Classificação ----------
@@ -33,7 +33,10 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const st = campaign(season, cat);
   const isFinal = c => /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c);
   const semis = ms.filter(m => /semif/i.test(m.comp) && m.fin && m.hs != null);
-  const winnerOf = m => m.hs > m.as ? m.home : m.as > m.hs ? m.away : (rankOf(st, m.home) <= rankOf(st, m.away) ? m.home : m.away);
+  const t3 = standings(fin.filter(m => m.season === season && m.cat === cat && /3º\s*turno|terceiro turno/i.test(m.comp)));
+  const ref = t3.length ? t3 : st;
+  const byPen = m => m.pen ? (m.pen[0] > m.pen[1] ? m.home : m.pen[1] > m.pen[0] ? m.away : null) : null;
+  const winnerOf = m => m.hs > m.as ? m.home : m.as > m.hs ? m.away : (byPen(m) || (rankOf(ref, m.home) <= rankOf(ref, m.away) ? m.home : m.away));
   const semiWinners = new Set(semis.map(winnerOf));
   // a competição "Finais" às vezes inclui a disputa de 3º lugar: a final é o jogo entre os vencedores das semis
   const finals = ms.filter(m => isFinal(m.comp) && m.fin && m.hs != null);
@@ -43,8 +46,10 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const ongoing = season === seasons[0] && !final;
   let row = { season, cat, st, leader: st[0]?.c };
   if (final) {
-    const w = winnerOf(final), l = w === final.home ? final.away : final.home;
-    row = { ...row, type: final.hs === final.as ? 'final-empate' : 'final', champ: w, vice: l, match: final };
+    const draw = final.hs === final.as, pw = byPen(final);
+    if (draw && !pw) row = { ...row, type: 'finalistas', finalists: [final.home, final.away], match: final };
+    else { const w = draw ? pw : winnerOf(final), l = w === final.home ? final.away : final.home;
+      row = { ...row, type: draw ? 'final-penaltis' : 'final', champ: w, vice: l, match: final }; }
   } else if (ongoing) {
     row = { ...row, type: 'andamento' };
   } else if (semis.length === 2) {
@@ -55,7 +60,7 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   row.lastDate = lastDate;
   champions.push(row);
 }
-const officialTitle = r => r.type === 'final' || r.type === 'final-empate';
+const officialTitle = r => r.type === 'final' || r.type === 'final-penaltis';
 // títulos por jogador (só finais decididas)
 const titles = {};
 for (const r of champions) if (officialTitle(r)) {
@@ -71,8 +76,8 @@ B.champions = champions; B.titles = titles; B.standings = standings;
 
 const howLabel = r => ({
   final: `Venceu a final ${r.match ? `(${r.match.hs} × ${r.match.as})` : ''}`,
-  'final-empate': `Final empatada ${r.match ? `(${r.match.hs} × ${r.match.as})` : ''} · título pela melhor campanha`,
-  finalistas: 'Final não registrada no site',
+  'final-penaltis': `Final ${r.match?.pen ? `${r.match.hs} × ${r.match.as}, pênaltis ${r.match.pen[0]} × ${r.match.pen[1]}` : 'nos pênaltis'}`,
+  finalistas: r.match ? `Final ${r.match.hs} × ${r.match.as} · pênaltis não registrados no site` : 'Final não registrada no site',
   campanha: 'Melhor campanha (sem final registrada)',
   andamento: 'Em andamento',
 })[r.type];
@@ -80,15 +85,15 @@ const howLabel = r => ({
 function champCard(r) {
   if (r.type === 'andamento') {
     return `<div class="card"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div><h3 style="margin:4px 0">⏳ Em andamento</h3>
-      <div class="muted small">Líder: ${r.leader ? clink(r.leader) : '–'}</div></div>`;
+      <div class="muted small">Líder: ${r.leader ? clink(r.leader, r.season) : '–'}</div></div>`;
   }
   if (r.type === 'finalistas') {
-    return `<div class="card"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div><h3 style="margin:4px 0">🥇 ${r.finalists.map(clink).join(' × ')}</h3>
+    return `<div class="card"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div><h3 style="margin:4px 0">🥇 ${r.finalists.map(c => clink(c, r.season)).join(' × ')}</h3>
       <div class="muted small">Finalistas · ${howLabel(r)}</div></div>`;
   }
   return `<div class="card champ ${officialTitle(r) ? 'gold' : ''}"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div>
-    <h3 style="margin:4px 0">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ)}</h3>
-    <div class="muted small">${howLabel(r)}${r.vice ? ` · Vice: ${clink(r.vice)}` : ''}</div></div>`;
+    <h3 style="margin:4px 0">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}</h3>
+    <div class="muted small">${howLabel(r)}${r.vice ? ` · Vice: ${clink(r.vice, r.season)}` : ''}</div></div>`;
 }
 
 // ---------- Página: Tabelas ----------
@@ -105,7 +110,7 @@ PAGES.tabelas = q => {
     ${comps.map((c, i) => `<div class="card sec"><h2>${esc(c)}</h2><div id="comp${i}"></div></div>`).join('')}`;
   bindFilters('#/tabelas');
   const cols = [
-    { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
+    { k: 'c', h: 'Clube', f: r => clink(r.c, season), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
     { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts, 3 * r.j), sort: false },
   ];
@@ -127,8 +132,8 @@ PAGES.campeoes = () => {
     <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só finais disputadas (2025 em diante no site) e jogadores que entraram em campo pelo campeão no semestre</div><div id="ttit"></div></div>`;
   table([
     { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
-    { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(clink).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ)}`, sort: false },
-    { k: 'vice', h: 'Vice', f: r => r.vice ? clink(r.vice) : '–', sort: false },
+    { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(c => clink(c, r.season)).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}`, sort: false },
+    { k: 'vice', h: 'Vice', f: r => r.vice ? clink(r.vice, r.season) : '–', sort: false },
     { k: 'how', h: 'Como', f: r => `<span class="muted small">${howLabel(r)}</span>`, sort: false, cls: 'wrapcell' },
   ], rows, { rank: false })($('#tch'));
   table([
@@ -140,11 +145,14 @@ PAGES.campeoes = () => {
 // ---------- Página: Clube ----------
 PAGES.clube = (q, parts) => {
   const c = parts[1];
-  const ms = matches.filter(m => m.home === c || m.away === c).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  if (!ms.length) { $('#app').innerHTML = '<div class="empty">Clube não encontrado.</div>'; return; }
+  const todos = matches.filter(m => m.home === c || m.away === c).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  if (!todos.length) { $('#app').innerHTML = '<div class="empty">Clube não encontrado.</div>'; return; }
+  // cada semestre é um campeonato: elenco e números são sempre de um semestre só
+  const seasonsC = [...new Set(todos.map(m => m.season))];
+  const sel = seasonsC.includes(q.get('t')) ? q.get('t') : seasonsC[0];
+  const ms = todos.filter(m => m.season === sel);
   const st = standings(ms).find(x => x.c === c) || {};
-  const seasonsC = [...new Set(ms.map(m => m.season))];
-  const ch = champions.filter(r => r.champ === c || r.vice === c || r.finalists?.includes(c));
+  const ch = champions.filter(r => r.season === sel && (r.champ === c || r.vice === c || r.finalists?.includes(c)));
   const sq = {};
   for (const m of ms.filter(m => m.fin)) {
     const side = m.home === c ? 'h' : 'a';
@@ -152,8 +160,9 @@ PAGES.clube = (q, parts) => {
     for (const [k, s, p] of m.ev) if (s === side && p) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
   }
   const cat = ms[0].cat;
-  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(seasonsC[0])}">Tabelas</a> ›</div>
-    <h1>${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${seasonsC.map(esc).join(', ')}</div></div></div>
+  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(sel)}">Tabelas</a> ›</div>
+    <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(sel)}</div></div>
+    ${seasonsC.length > 1 ? `<div class="filters">${seasonsC.map(t => `<a class="btn ${t === sel ? 'on' : ''}" href="#/clube/${encodeURIComponent(c)}?t=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}</div>
     ${ch.length ? `<div class="grid g3 sec">${ch.map(r => `<div class="card ${officialTitle(r) && r.champ === c ? 'champ gold' : ''}"><div class="muted small">${esc(r.season)}</div><h3 style="margin:4px 0">${r.champ === c ? (officialTitle(r) ? '🏆 Campeão' : '⭐ Melhor campanha') : r.vice === c ? '🥈 Vice' : '🥇 Finalista'}</h3><div class="muted small">${howLabel(r)}</div></div>`).join('')}</div>` : ''}
     <div class="kpis">
       <div class="kpi"><div class="num">${st.j || 0}</div><div class="lbl">Jogos</div></div>
@@ -162,8 +171,8 @@ PAGES.clube = (q, parts) => {
       <div class="kpi"><div class="num">${st.gp || 0}</div><div class="lbl">Gols marcados</div></div>
       <div class="kpi"><div class="num">${st.gc || 0}</div><div class="lbl">Gols sofridos</div></div>
     </div>
-    <div class="grid g2"><div class="card"><h2>Elenco</h2><div id="tsq"></div></div>
-    <div class="card"><h2>Jogos</h2>${ms.map(matchRow).join('')}</div></div>`;
+    <div class="grid g2"><div class="card"><h2>Elenco · ${esc(sel)}</h2><div id="tsq"></div></div>
+    <div class="card"><h2>Jogos · ${esc(sel)}</h2>${ms.map(matchRow).join('')}</div></div>`;
   table([
     { k: 'p', h: 'Jogador', f: r => plink(r.p) + (r.gk ? ' <span class="pill">GOL</span>' : ''), sv: r => pname(r.p) },
     { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
@@ -252,7 +261,7 @@ PAGES.recordes = () => {
       <div class="card"><h2>🔥 Mais vitórias seguidas</h2>${L(S.win, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🛡️ Mais jogos invicto</h2>${L(S.unb, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🎯 Mais jogos seguidos marcando</h2>${L(S.score, r => plink(r.p) + per(r), r => r.n)}</div>
-      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
       <div class="card"><h2>🗓️ Mais temporadas</h2>${L(longevity, s => `${plink(s.p)}<div class="muted small">${s.j} jogos</div>`, s => s.seasons.size)}</div>
     </div>`;
 };
@@ -327,8 +336,8 @@ PAGES.jogo = (q, parts) => {
   origMatch(q, parts);
   const m = B.byId[parts[1]]; if (!m) return;
   const teams = document.querySelectorAll('.score .team');
-  if (teams[0]) teams[0].innerHTML = clink(m.home);
-  if (teams[1]) teams[1].innerHTML = clink(m.away);
+  if (teams[0]) teams[0].innerHTML = B.badge(m.home) + '<br>' + clink(m.home, m.season);
+  if (teams[1]) teams[1].innerHTML = B.badge(m.away) + '<br>' + clink(m.away, m.season);
 };
 const origPlayers = PAGES.jogadores;
 PAGES.jogadores = q => {

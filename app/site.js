@@ -20,6 +20,43 @@ const rodada = (ms, titulo) => {
     ${Object.entries(porCat).map(([c, l]) => `<div class="muted small sub">${esc(c)}</div>${l.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m).replace(`<span class="dt muted small">${fmtDate(m.date)} · ${esc(m.cat)}</span>`, `<span class="dt muted small">${esc(m.time)}</span>`)).join('')}`).join('')}</div>`;
 };
 
+// ---------- Cartões: suspensos e pendurados (Regulamento 2º sem 2026, art. 36) ----------
+// 5 amarelos = suspensão na rodada seguinte; amarelos zeram antes da semifinal; vermelho (direto ou 2º amarelo)
+// = suspensão automática na rodada seguinte, nas duas categorias, e julgamento da Comissão de Disciplina.
+// Controle separado por categoria. Suposição: depois de cumprir a suspensão, a contagem de amarelos recomeça.
+function cartoes(season) {
+  const out = [];
+  for (const cat of [...new Set(matches.filter(m => m.season === season).map(m => m.cat))]) {
+    const ms = matches.filter(m => m.season === season && m.cat === cat && m.fin).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const semi = matches.filter(m => m.season === season && m.cat === cat && /semif/i.test(m.comp)).map(m => m.date).sort()[0];
+    const ultimo = {}; for (const m of ms) { ultimo[m.home] = m; ultimo[m.away] = m; }
+    const prox = matches.filter(m => m.season === season && m.cat === cat && !m.fin && m.date >= hoje).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const zeraNaProxima = prox && /semif/i.test(prox.comp);
+    const am = {}, susp = [], pend = [];
+    let zerou = false;
+    for (const m of ms) {
+      if (semi && m.date >= semi && !zerou) { for (const k in am) am[k] = 0; zerou = true; }
+      for (const side of ['h', 'a']) {
+        const club = side === 'h' ? m.home : m.away;
+        for (const [k, s, p] of m.ev) {
+          if (s !== side || !p) continue;
+          if (k === 'Y') {
+            am[p] = (am[p] || 0) + 1;
+            if (am[p] >= 5) { am[p] -= 5; if (ultimo[club] === m) susp.push({ p, club, motivo: '5º amarelo', m }); }
+          }
+          if ((k === 'R' || k === 'Y2') && ultimo[club] === m) susp.push({ p, club, motivo: k === 'R' ? 'cartão vermelho' : 'expulso (2º amarelo)', m, jul: true });
+        }
+      }
+    }
+    if (!zeraNaProxima) for (const [p, n] of Object.entries(am)) if (n === 4 && !susp.some(x => x.p === p)) pend.push({ p });
+    out.push({ cat, susp, pend, zeraNaProxima, prox });
+  }
+  return out;
+}
+const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(c.cat)}${c.prox ? ' · próximo jogo ' + fmtDate(c.prox.date) : ''}</div>
+  ${c.susp.length ? c.susp.map(x => `<div class="evt"><span class="cardR"></span> ${plink(x.p)} <span class="muted small">${esc(cname(x.club))} · ${x.motivo}${x.jul ? ' · aguarda julgamento, vale nas duas categorias' : ''}</span></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
+  ${c.zeraNaProxima ? '<div class="muted small">Amarelos zerados para a semifinal.</div>' : c.pend.length ? `<div class="muted small" style="margin-top:4px">Pendurados (4 amarelos): ${c.pend.map(x => plink(x.p)).join(', ')}</div>` : ''}`).join('');
+
 // ---------- Início: a semana ----------
 const historico = PAGES.home;
 PAGES.historico = historico;
@@ -32,7 +69,10 @@ PAGES.home = () => {
   const ultData = jogados.reduce((d, m) => m.date > d ? m.date : d, '');
   const ult = jogados.filter(m => m.date === ultData);
   const camp = (B.champions || []).filter(r => r.season === atual && r.st?.length);
-  const art = allPlayers().map(p => aggregate(p, m => m.season === atual)).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 8);
+  const artCat = B.artCat || 'Sênior';
+  const artilharia = cat => allPlayers().map(p => aggregate(p, m => m.season === atual && m.cat === cat)).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
+  const artHTML = cat => `<table>${artilharia(cat).map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table>`;
+  const cats = B.CATS.filter(c => matches.some(m => m.season === atual && m.cat === c));
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
     <div class="hero"><div><h1>${esc(atual.replace('-', ' · '))}</h1><div class="muted">Temporada atual · <a href="#/historico">ver todos os tempos →</a></div></div></div>
@@ -41,9 +81,15 @@ PAGES.home = () => {
       ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
     </div>
     <div class="grid g2 sec">
-      <div class="card"><h2>⚽ Artilharia do semestre</h2><table>${art.map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table></div>
+      <div class="card"><h2>⚽ Artilharia do semestre</h2><div class="seg">${cats.map(c => `<button class="${c === artCat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div><div id="art">${artHTML(artCat)}</div></div>
       <div class="card"><h2>📰 Notícias</h2>${news.map(newsCard).join('') || '<div class="muted small">Sem notícias.</div>'}${SITE.noticias.length > 3 ? '<div style="margin-top:10px"><a class="btn" href="#/noticias">Ver todas</a></div>' : ''}</div>
     </div>`;
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    B.artCat = b.dataset.cat; $('#art').innerHTML = artHTML(b.dataset.cat);
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const susp = cartoes(atual);
+  if (susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .grid').insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
   for (const r of camp) table([
     { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 }, { k: 'sg', h: 'SG', n: 1 },
@@ -77,9 +123,27 @@ PAGES.pagina = (q, parts) => {
     <p class="muted small"><a href="${esc(p.link)}" target="_blank" rel="noopener">Ver no site oficial ↗</a></p></article>`;
 };
 const docIcon = n => /regul/i.test(n) ? '📘' : /disciplin/i.test(n) ? '⚖️' : /julg|puni/i.test(n) ? '🔨' : /estatut/i.test(n) ? '📜' : '📄';
+PAGES.cartoes = () => {
+  $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🟥 Suspensos e pendurados</h1><div class="muted">${esc(seasons[0])} · <a href="#/regras">como é calculado</a></div></div></div>
+    <div class="card sec">${cartoesHTML(cartoes(seasons[0]))}</div>`;
+};
 PAGES.documentos = () => {
   $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>📂 Documentos</h1><div class="muted">Regulamento, disciplina e estatuto (PDFs do site oficial)</div></div></div>
     <div class="menu sec">${SITE.documentos.map(d => `<a class="menu__i" href="${esc(d.url)}" target="_blank" rel="noopener"><i>${docIcon(d.nome)}</i><span>${esc(d.nome)}</span><b>↗</b></a>`).join('') || '<div class="empty">Nenhum documento.</div>'}</div>`;
+};
+
+// ---------- Regras (resumo do regulamento) ----------
+PAGES.regras = () => {
+  const reg = SITE.documentos.find(d => /regul/i.test(d.nome));
+  $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div>
+  <article class="card sec rich"><h1 class="art-t">📘 Regras do campeonato</h1>
+  <p class="muted">Resumo do Regulamento do 2º semestre de 2026, usado pelo app nos cálculos. Em caso de dúvida, vale o documento oficial.</p>
+  <h2>Pontos e classificação</h2><p>Vitória 3, empate 1, derrota 0. No fim do 1º e do 2º turno os pontos zeram e o 1º e o 2º colocados levam 1 ponto de bônus para o turno seguinte (o bônus não conta no desempate). Desempate: vitórias, saldo, gols marcados, confronto direto (pontos e saldo), menos vermelhos, menos amarelos, sorteio.</p>
+  <h2>Formato</h2><p>1º e 2º turnos todos contra todos. No 3º turno, duas chaves de três times. Semifinais: 1º × 4º e 2º × 3º do 3º turno, e <strong>o 1º e o 2º jogam pelo empate</strong>. Final e disputa de 3º lugar sem vantagem: empate vai para os pênaltis.</p>
+  <h2>Cartões</h2><p><strong>5 amarelos</strong> acumulados = suspensão na rodada seguinte. Os amarelos <strong>zeram antes da semifinal</strong> (quem levou o 5º amarelo na última rodada do turno cumpre na semi). <strong>Vermelho</strong> = suspensão automática na rodada seguinte, <strong>nas duas categorias</strong>, mais o que a Comissão de Disciplina decidir. Vermelhos nunca zeram. O controle de cartões é separado por categoria.</p>
+  <h2>W.O.</h2><p>Tolerância de 15 minutos. Quem não comparece perde por 0 × 1 e ainda perde 3 pontos no turno; o gol do 1 × 0 vai para o goleiro do time presente.</p>
+  <h2>Como o app calcula</h2><p>Suspensos e pendurados usam os cartões publicados nas súmulas do site. O app não sabe as penas extras da Comissão de Disciplina e supõe que, depois de cumprir a suspensão, a contagem de amarelos recomeça. A tabela soma os resultados e não inclui o bônus de turno, por isso pode diferir da oficial.</p>
+  ${reg ? `<p><a href="${esc(reg.url)}" target="_blank" rel="noopener">Abrir o regulamento completo (PDF) ↗</a></p>` : ''}</article>`;
 };
 
 // ---------- Mais ----------
@@ -93,7 +157,9 @@ PAGES.mais = () => {
       ${SITE.paginas.filter(p => ['destaques', 'eventos', 'galeria-de-fotos', 'bagaco-tv'].includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo))).join('')}
     </div>
     <h3 class="sec">Campeonato</h3><div class="menu">
-      ${item('#/documentos', '📘', 'Regulamento e disciplina', 'Regulamento, julgamentos, código e estatuto')}
+      ${item('#/regras', '📘', 'Regras do campeonato', 'Resumo: pontos, semifinal, cartões e W.O.')}
+      ${item('#/cartoes', '🟥', 'Suspensos e pendurados')}
+      ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento, julgamentos, código e estatuto')}
       ${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
     <h3 class="sec">Institucional</h3><div class="menu">
@@ -101,4 +167,35 @@ PAGES.mais = () => {
     </div>
     <p class="muted small sec">Conteúdo institucional copiado do site oficial ${SITE.atualizado ? 'em ' + fmtDate(SITE.atualizado) : ''}. Estatísticas calculadas a partir dos jogos publicados.</p>`;
 };
+})();
+
+// ---------- Ficha do jogador: foto, idade, títulos e coordenação ----------
+(() => {
+  const B = window.BG, { $, esc, cname, matches, PAGES } = B;
+  const F = B.D.F || {};
+  const idade = i => {
+    if (!i) return null;
+    if (i.i) return i.i;
+    if (!i.n) return null;
+    const [a, m] = i.n.split('-').map(Number), d = new Date();
+    return d.getFullYear() - a - ((d.getMonth() + 1) < m ? 1 : 0);
+  };
+  const coordDe = p => {
+    const vezes = {};
+    for (const m of matches) if (m.coord) m.coord.forEach((c, i) => { if (c === p) { const club = i ? m.away : m.home; vezes[m.season + '|' + club] = { season: m.season, club, cat: m.cat }; } });
+    return Object.values(vezes).sort((a, b) => b.season.localeCompare(a.season));
+  };
+  const orig = PAGES.jogador;
+  PAGES.jogador = (q, parts) => {
+    orig(q, parts);
+    const p = parts[1]; if (!B.PI[p]) return;
+    const info = F[p] || {}, anos = idade(info), tl = (B.titles || {})[p] || [], co = coordDe(p);
+    const h1 = document.querySelector('.hero h1');
+    if (h1 && info.f) h1.insertAdjacentHTML('beforebegin', `<img class="foto" src="${esc(info.f)}" alt="" onerror="this.remove()">`);
+    const sub = h1?.nextElementSibling;
+    if (sub && anos) sub.insertAdjacentHTML('afterbegin', `${anos} anos · `);
+    const kp = document.querySelector('.kpis');
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">Títulos</div></div><div class="kpi"><div class="num">${co.length}</div><div class="lbl">Vezes coordenador</div></div>`);
+    if (co.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>📋 Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
+  };
 })();

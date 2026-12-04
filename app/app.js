@@ -10,12 +10,30 @@ const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
 const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
 const plink = s => `<a href="#/jogador/${encodeURIComponent(s)}">${esc(pname(s))}</a>`;
 const CATS = ['Sênior', 'Master', 'Super Master'];
+// Distintivo simples (sigla + cor) para cada time — não usa escudos de clubes reais
+const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united': '#da291c', liverpool: '#c8102e', 'man. city': '#6cabdd', 'manchester city': '#6cabdd',
+  arsenal: '#ef0107', tottenham: '#132257', everton: '#003399', 'aston villa': '#670e36', fulham: '#222', newcastle: '#241f20', 'west ham': '#7a263a', burnley: '#6c1d45',
+  wolverhampton: '#fdb913', leicester: '#003090', internacional: '#e5050f', 'atletico mineiro': '#222', bragantino: '#d8d8d8', fluminense: '#7a0f30', goiás: '#00703c',
+  fortaleza: '#11519b', argentina: '#75aadb', brasil: '#f7d117', frança: '#002395', portugal: '#c8102e', alemanha: '#222', juventus: '#222', lazio: '#87d8f7',
+  'parma calcio': '#f9d71c', 'inter de milão': '#0068a8', roma: '#8e1f2f', sampdoria: '#1b5497', napoli: '#12a0d7', palermo: '#e8a1c4', fiorentina: '#592c82',
+  genoa: '#a3142c', atalanta: '#1e71b8', milan: '#d4111e', sassuolo: '#00a752', valladolid: '#5e2a84', valencia: '#ee3524', espanyol: '#1a64b0', mallorca: '#c8102e',
+  sevilla: '#d71a28', leganes: '#0b4ea2', betis: '#00954c', 'rayo vallecano': '#e53027', villarreal: '#ffe667', 'atletico de madrid': '#cb3524', 'real madrid': '#febe10',
+  'celta de vigo': '#8ac3ee', barcelona: '#a50044' };
+const SIGLAS = { 'man. united': 'MUN', 'manchester united': 'MUN', 'man. city': 'MCI', 'manchester city': 'MCI', 'aston villa': 'AVL', 'west ham': 'WHU',
+  'atletico mineiro': 'CAM', 'inter de milão': 'INT', 'parma calcio': 'PAR', 'rayo vallecano': 'RAY', 'atletico de madrid': 'ATM', 'real madrid': 'RMA', 'celta de vigo': 'CEL', wolverhampton: 'WOL' };
+const badge = s => {
+  const n = (D.C[s]?.[0] || s || '').split(/ [-–] /)[0].trim(), k = n.toLowerCase();
+  const cor = CORES[k] || `hsl(${[...k].reduce((h, ch) => h * 31 + ch.charCodeAt(0) >>> 0, 7) % 360} 55% 40%)`;
+  const sig = SIGLAS[k] || n.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+  const claro = /^#(f|e|d)/i.test(cor);
+  return `<span class="badge" style="background:${cor};color:${claro ? '#111' : '#fff'}">${esc(sig)}</span>`;
+};
 
 // ---------- Modelo ----------
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
 const matches = D.M.map(r => ({
   id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
-  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13],
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null,
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 const seasons = [...new Set(matches.map(m => m.season))].filter(Boolean).sort().reverse();
@@ -122,7 +140,7 @@ const bindFilters = (base) => {
 
 const matchRow = m => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
   <span class="dt muted small">${fmtDate(m.date)} · ${esc(m.cat)}</span>
-  <span class="h">${esc(cname(m.home))}</span><span class="sc">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}</span><span>${esc(cname(m.away))}</span></a>`;
+  <span class="h">${esc(cname(m.home))} ${badge(m.home)}</span><span class="sc">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<small>pên. ${m.pen[0]}-${m.pen[1]}</small>` : ''}</span><span>${badge(m.away)} ${esc(cname(m.away))}</span></a>`;
 
 // ---------- Páginas ----------
 function pageHome(q) {
@@ -272,7 +290,7 @@ function pageMatch(id) {
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}</div>
-      <div class="score"><div class="team">${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}</div><div class="team">${esc(cname(m.away))}</div></div>
+      <div class="score"><div class="team">${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${esc(cname(m.away))}</div></div>
       ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
     <div class="grid g2 sec">
       <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
@@ -343,7 +361,7 @@ function route() {
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
   const parts = (path || '/').split('/').filter(Boolean).map(dec);
   const name = parts[0] || 'home';
-  const navOf = { jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home' };
+  const navOf = { jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais' };
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);
@@ -351,7 +369,7 @@ function route() {
 }
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
-window.BG = { D, $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.BG = { badge, D, $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
 window.addEventListener('hashchange', route);
 $('#upd').textContent = fmtDate(D.updated);
 window.addEventListener('DOMContentLoaded', route);
