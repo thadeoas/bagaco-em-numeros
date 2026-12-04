@@ -21,6 +21,9 @@ const POSN = { g: 'Goleiro', d: 'Defesa', m: 'Meio', a: 'Ataque' };
 const POS_SALVAS = window.BAGACO_POS || {};
 // atletas novos (ainda sem jogos no site), cadastrados pela Diretoria
 const NOVOS_SALVOS = window.BAGACO_NOVOS || [];
+// posição detalhada (Lateral, Zagueiro, Volante…) e se participa em 2027 (sim / nao / duvida), vindos da Diretoria
+const POS_DET = window.BAGACO_POSDET || {}, PART = window.BAGACO_PART || {};
+const PARTN = { sim: '✅ Sim', nao: '❌ Não', duvida: '❓ Dúvida' };
 // peso de gols / aproveitamento / participação na nota, conforme a posição principal
 const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
 // foto do atleta (do site oficial) ou as iniciais quando não houver
@@ -134,7 +137,10 @@ PAGES.diretoria = q => {
     const goleiro = a.goleiro;
     // goleiro joga só na categoria em que já é goleiro (Sênior ou Master)
     const fixo = goleiro && a.gkCat;
-    return { ...a, goleiro, fixo, cat: fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade), nota: st.aj[a.p]?.nota || a.notaAuto, fora: !!st.aj[a.p]?.fora };
+    const part = st.aj[a.p]?.part || PART[a.p] || (a.novo ? 'sim' : '');
+    // quem a Diretoria marcou que NÃO participa fica fora do sorteio (dá para mudar na lista)
+    const fora = st.aj[a.p]?.fora ?? (part === 'nao');
+    return { ...a, goleiro, fixo, part, det: POS_DET[a.p] && a.pos1 === (POS_SALVAS[a.p] || [])[0] ? POS_DET[a.p] : '', cat: fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade), nota: st.aj[a.p]?.nota || a.notaAuto, fora };
   });
   const porP = Object.fromEntries(lista.map(a => [a.p, a]));
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
@@ -188,9 +194,11 @@ PAGES.diretoria = q => {
         <div class="filters"><button class="btn on" type="submit">Salvar</button><button class="btn" type="button" id="cnovo">Cancelar</button></div>
         <div class="muted small">Atleta novo entra com nota 3 (sem histórico); ajuste a nota na lista.</div>
       </form>${filtro('')}
-      <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
-      ${lista.filter(a => !fcat || a.cat === fcat).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
-        <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
+      <div class="seg" style="margin-left:6px">${[['', 'Todos'], ['sim', '✅'], ['duvida', '❓'], ['nao', '❌']].map(([k, n]) => `<a class="segl ${(q.get('part') || '') === k ? 'on' : ''}" href="#/diretoria?${fcat ? 'cat=' + encodeURIComponent(fcat) + '&' : ''}part=${k}">${n}</a>`).join('')}</div>
+      <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>2027</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
+      ${lista.filter(a => (!fcat || a.cat === fcat) && (!q.get('part') || a.part === q.get('part'))).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
+        <td><select data-p="${esc(a.p)}" data-k="part"><option value="">—</option>${Object.entries(PARTN).map(([k, n]) => `<option value="${k}" ${k === a.part ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+        <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.det ? ` <span class="muted small">${esc(a.det)}</span>` : a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota">${[1, 2, 3, 4, 5].map(n => `<option ${n === a.nota ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.nota !== a.notaAuto ? ' <span class="muted small">(auto ' + a.notaAuto + ')</span>' : ''}</td>
@@ -209,6 +217,7 @@ PAGES.diretoria = q => {
     $('#app').querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
       const v = el.type === 'checkbox' ? el.checked : el.dataset.k === 'nota' ? +el.value : el.value;
       if (el.dataset.k === 'pos1' || el.dataset.k === 'pos2') { const o = st.aj[el.dataset.p] ||= {}; const a = porP[el.dataset.p]; o.pos1 ||= a.pos1; o.pos2 ??= a.pos2; }
+      if (el.dataset.k === 'part') { const o = st.aj[el.dataset.p] ||= {}; o.fora = v === 'nao'; }
       ajusta(el.dataset.p, el.dataset.k, v); if (el.dataset.k !== 'nota') PAGES.diretoria(q);
     });
     $('#bnovo').onclick = () => { $('#fnovo').hidden = false; $('#fnovo').nome.focus(); };
@@ -244,14 +253,14 @@ PAGES.diretoria = q => {
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
-        ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
-        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.goleiro ? '' : esc(POSN[a.pos1].slice(0, 3).toUpperCase()) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nota}</span></span></span>
+        ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas${t.some(a => a.part === 'duvida') ? ` (${t.filter(a => a.part === 'duvida').length} ❓)` : ''} · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
+        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : a.det ? esc(a.det.slice(0, 3).toUpperCase()) : esc(POSN[a.pos1].slice(0, 3).toUpperCase()) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nota}</span></span></span>
           <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option></select></div>`).join('')}</div>`).join('')}</div>
       ${sobra.length ? `<div class="time sec"><div class="time__h"><b>🧤 Goleiros sem time (${sobra.length})</b></div><div class="muted small">Sobraram depois de um goleiro por time. A Diretoria decide se viram reserva ou mudam de time.</div>
         ${sobra.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>🧤 ${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.nota}</span></span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
-  $('#app').innerHTML = head + `<div class="card sec small">Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
+  $('#app').innerHTML = head + `<div class="card sec small">❓ = participação em dúvida; quem a Diretoria marcou como "Não" fica fora. Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
     ${filtro('times')}${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
   $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {

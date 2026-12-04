@@ -255,3 +255,9 @@ td.quem { white-space: nowrap; }
 .novo label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .novo input, .novo select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .btn.mini { padding: 1px 7px; font-size: 11px; margin-left: 4px; }
+/* foto ampliada ao passar o mouse (ou tocar e segurar no celular) */
+.av { position: relative; transition: transform .15s ease; cursor: zoom-in; }
+img.av:hover, img.av:active { transform: scale(3.2); z-index: 30; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.tl .quem img.av:hover, .tl .quem img.av:active { transform-origin: left center; }
+td.quem img.av:hover, td.quem img.av:active { transform-origin: left center; }
+.tbl-wrap:has(img.av:hover) { overflow: visible; }
