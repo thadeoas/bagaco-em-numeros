@@ -98,28 +98,48 @@ function champCard(r) {
 
 // ---------- Página: Tabelas ----------
 PAGES.tabelas = q => {
-  const season = q.get('t') || seasons[0], cat = q.get('cat') || '';
-  const ms = matches.filter(filterFn(cat, season));
-  const comps = [...new Set(ms.slice().sort((a, b) => a.date.localeCompare(b.date)).map(m => m.comp))];
-  const ch = champions.filter(r => r.season === season && (!cat || r.cat === cat));
-  $('#app').innerHTML = `<div class="hero"><div><h1>Tabelas</h1><div class="muted">${esc(season)} · <a href="#/campeoes">ver todos os campeões →</a></div><div class="filters" style="margin-top:8px"><a class="btn on" href="#/simulador${cat ? '?cat=' + encodeURIComponent(cat) : ''}">🔮 Simulador: e se…?</a></div></div>
-    ${filtersHTML(cat, season).replace('<option value="">Todas as temporadas</option>', '')}</div>
-    <div class="grid g3 sec">${ch.map(champCard).join('')}</div>
-    ${ch.filter(r => r.st.length).map(r => `<div class="card sec"><h2>Campanha no semestre · ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:8px">Soma de todos os turnos/fases (sem mata-mata)</div><div id="camp-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
-    <p class="muted small sec">Pontos calculados pelos resultados (vitória 3, empate 1). A tabela oficial do site pode incluir pontos de bônus do regulamento (por exemplo, para o vencedor de turno anterior), então pode haver pequenas diferenças.</p>
-    ${comps.map((c, i) => `<div class="card sec"><h2>${esc(c)}</h2><div id="comp${i}"></div></div>`).join('')}`;
-  bindFilters('#/tabelas');
+  // uma tabela por vez: temporada, categoria e fase escolhidas nos seletores
+  const season = seasons.includes(q.get('t')) ? q.get('t') : seasons[0];
+  const doSem = matches.filter(m => m.season === season);
+  const catsSem = CATS.filter(c => doSem.some(m => m.cat === c));
+  const cat = catsSem.includes(q.get('cat')) ? q.get('cat') : catsSem[0];
+  const ms = doSem.filter(m => m.cat === cat);
+  const comps = [...new Set(ms.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(m => m.comp))];
+  const curto = c => { const p = c.split(/\s+[–-]\s+/).slice(1).filter(x => !CATS.some(k => k.toLowerCase() === x.toLowerCase()) && !/semestre/i.test(x)); const t = (p.join(' – ') || c).trim(); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/(\d)º/g, '$1º'); };
+  const turnos = comps.filter(c => !isKO(c)), mata = comps.filter(isKO);
+  const fases = [['geral', 'Geral'], ...turnos.map((c, i) => ['t' + i, curto(c)]), ...(mata.length ? [['mm', 'Mata-mata']] : [])];
+  const fase = fases.some(f => f[0] === q.get('fase')) ? q.get('fase') : 'geral';
+  const r = champions.find(x => x.season === season && x.cat === cat);
+  const link = extra => '#/tabelas?' + new URLSearchParams({ t: season, cat, fase, ...extra });
+  const situacao = !r ? '' : r.type === 'andamento' ? `Em andamento. Líder: ${r.leader ? clink(r.leader, season) : '–'}`
+    : r.type === 'finalistas' ? `Finalistas: ${r.finalists.map(c => clink(c, season)).join(' e ')}`
+    : `${officialTitle(r) ? 'Campeão' : 'Melhor campanha'}: ${clink(r.champ, season)}${r.vice ? `. Vice: ${clink(r.vice, season)}` : ''}`;
+  $('#app').innerHTML = `<div class="tab__topo"><h1>Tabelas</h1>
+      <label class="tab__sel">Temporada <select id="tabT">${seasons.map(t => `<option ${t === season ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+    <div class="seg tab__seg" role="tablist" aria-label="Categoria">${catsSem.map(c => `<a class="segl ${c === cat ? 'on' : ''}" href="${link({ cat: c, fase: 'geral' })}">${esc(c)}</a>`).join('')}</div>
+    <div class="tab__fases" role="tablist" aria-label="Fase">${fases.map(([k, n]) => `<a class="tab__f ${k === fase ? 'on' : ''}" href="${link({ fase: k })}">${esc(n)}</a>`).join('')}</div>
+    ${situacao ? `<p class="tab__sit">${situacao}</p>` : ''}
+    <div class="card sec" id="tabC"></div>
+    <p class="tab__links"><a href="#/simulador?cat=${encodeURIComponent(cat)}">Simulador: quem classifica conforme os resultados que faltam</a> · <a href="#/campeoes">Todos os campeões</a></p>`;
+  $('#tabT').onchange = e => { location.hash = '#/tabelas?' + new URLSearchParams({ t: e.target.value, cat }); };
   const cols = [
     { k: 'c', h: 'Clube', f: r => clink(r.c, season), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
     { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts, 3 * r.j), sort: false },
   ];
-  for (const r of ch.filter(r => r.st.length)) table(cols, r.st, { sortKey: null })($(`#camp-${r.cat.replace(/\W/g, '')}`));
-  comps.forEach((c, i) => {
-    const cm = ms.filter(m => m.comp === c);
-    if (isKO(c)) $(`#comp${i}`).innerHTML = cm.map(matchRow).join('');
-    else table(cols, standings(cm), { sortKey: null })($(`#comp${i}`));
-  });
+  const alvo = $('#tabC');
+  if (fase === 'geral') {
+    alvo.insertAdjacentHTML('beforebegin', '');
+    table(cols, campaign(season, cat), { sortKey: null })(alvo);
+    alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.</p>');
+  } else if (fase === 'mm') {
+    alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
+  } else {
+    const c = turnos[+fase.slice(1)];
+    table(cols, standings(ms.filter(m => m.comp === c)), { sortKey: null })(alvo);
+    const jogos = ms.filter(m => m.comp === c).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    alvo.insertAdjacentHTML('beforeend', `<details class="tab__jogos"><summary>Jogos do ${esc(curto(c).toLowerCase())} (${jogos.length})</summary>${jogos.map(matchRow).join('')}</details>`);
+  }
 };
 
 // ---------- Página: Campeões ----------

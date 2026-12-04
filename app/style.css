@@ -765,3 +765,20 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 @media (max-width: 759px) { .pf { margin: 0 -16px; border-radius: 0; } .pf__kpis { margin: 0 -16px 4px; border-radius: 0 0 18px 18px; } .pf h1 { font-size: 26px; } }
 .apito { width: 1.3em; height: 1.3em; vertical-align: -.2em; color: #efbf39; }
 h1 .apito { color: var(--brand); }
+
+/* Tabelas: seletores no topo, uma tabela por vez */
+.tab__topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.tab__topo h1 { color: var(--brand); }
+.tab__sel { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.tab__sel select { font: 600 14px Roboto, sans-serif; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.tab__seg { margin: 0 0 10px; }
+.tab__fases { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.tab__fases::-webkit-scrollbar { display: none; }
+.tab__f { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-size: 14px; white-space: nowrap; }
+.tab__f.on { background: #efbf39; border-color: #efbf39; color: #0f254c; font-weight: 700; }
+.tab__sit { margin: 12px 0 0; font-size: 14.5px; }
+.tab__sit a { font-weight: 600; }
+.tab__h3 { font-size: 16px; margin: 14px 0 4px; } .tab__h3:first-child { margin-top: 0; }
+.tab__jogos { margin-top: 12px; } .tab__jogos summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; padding: 4px 0; }
+.tab__links { font-size: 14px; margin-top: 12px; } .tab__links a { color: var(--brand); font-weight: 600; }
+@media (max-width: 480px) { .tab__f { padding: 6px 10px; font-size: 13px; } .tab__fases { gap: 5px; } }

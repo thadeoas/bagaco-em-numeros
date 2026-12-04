@@ -94,7 +94,6 @@ PAGES.home = () => {
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
     ${placar(prox.length ? prox : ult, !!prox.length)}
-    <div class="filters" style="margin-top:8px"><a class="btn" href="#/resumo">📤 Resumo da última rodada para o WhatsApp</a></div>
     <div class="hero sec"><div><h1>${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}</h1><div class="muted">Temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
     ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">

@@ -91,6 +91,10 @@ Em ordem de impacto:
 
 Coordenadores 2026-2º sem como avaliadores: `COORD_2026` em `app/diretoria.js`, preenchido a partir das súmulas (campo coordenador de cada jogo); nota para o próprio time com peso ½, inclusive para diretores que coordenaram (Zé Rodrigo, Boca, Lino). Notas de 1 a 5 com meio ponto; cartas mostram 40–99.
 
+## Tabelas com seletores (04/12/2026)
+
+A página Tabelas mostra uma tabela por vez: temporada (seletor), categoria (Sênior/Master) e fase (Geral = campanha somada, cada turno, Mata-mata). Embaixo de cada turno, os jogos ficam recolhidos. O botão do resumo para WhatsApp saiu do Início (continua em Mais → Resumo da rodada). Árbitros aparecem com um ícone de apito (`B.apito` em site.js) no lugar do cartão amarelo.
+
 ## Redesenho (04/12/2026)
 
 Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi rejeitado e desfeito** (não gostou; o placar novo tinha tirado os escudos dos times e no computador ficava um vazio entre os nomes). O Início voltou ao anterior, só com a correção da faixa da festa (o "ver detalhes" flutuava e espremia o placar). O perfil do jogador novo (rosto + faixa de números no azul noite, sem emojis) continua no ar, aguardando opinião. Tentativa descartada: número da camisa gigante vazado atrás do nome (parecia defeito). Lição: não tirar escudos; testar também no computador e no modo escuro antes de publicar.
