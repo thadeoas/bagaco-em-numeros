@@ -52,10 +52,10 @@ function atletas(posAjuste = {}, opts = {}) {
   for (const m of matches) {
     if (!m.fin || !ult.includes(m.season)) continue;
     for (const [side, club] of [['h', m.home], ['a', m.away]]) (timeJogos[club + '|' + m.season] ||= []).push({ m, side });
-    for (const [side, list] of [['h', m.hl], ['a', m.al]]) for (const [p, , pos] of list) {
+    for (const [side, list] of [['h', m.hl], ['a', m.al]]) for (const [p, , pos, , gsx] of list) {
       const o = st[p] ||= { p, j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, sems: new Set(), gkCat: {}, pc: {}, jogos: [] };
       o.jogos.push({ m, side, club: side === 'h' ? m.home : m.away });
-      if (pos === 'g') { o.gkj++; o.gs += side === 'h' ? m.as : m.hs; }
+      if (pos === 'g') { o.gkj++; o.gs += gsx != null ? gsx : side === 'h' ? m.as : m.hs; }
       o.j++; o.sems.add(m.season); if (pos) o.pc[pos] = (o.pc[pos] || 0) + 1; if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
       const r = B.resultFor(m, side); o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0;
       // participantes: quem jogou no semestre atual (2026-2º sem) + quem a Diretoria reincluiu

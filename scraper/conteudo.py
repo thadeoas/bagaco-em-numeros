@@ -131,17 +131,21 @@ def baixar_logo(logos):
     from PIL import Image
     pasta = APP / "img"
     pasta.mkdir(exist_ok=True)
-    principal = next((u for u in logos if "normal" in u), logos[0] if logos else None)
-    if not principal:
-        print("AVISO: logo não encontrado", file=sys.stderr)
-        return
-    im = Image.open(io.BytesIO(get(principal).content)).convert("RGBA")
+    fonte = pasta / "logo-fonte.png"   # logo enviado pela Diretoria (maior que o do site): tem prioridade
+    if fonte.exists():
+        im = Image.open(fonte).convert("RGBA")
+    else:
+        principal = next((u for u in logos if "normal" in u), logos[0] if logos else None)
+        if not principal:
+            print("AVISO: logo não encontrado", file=sys.stderr)
+            return
+        im = Image.open(io.BytesIO(get(principal).content)).convert("RGBA")
     im.thumbnail((400, 400))
     im.save(pasta / "logo.png", optimize=True)
     for tam, nome in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
         fundo = Image.new("RGBA", (tam, tam), (23, 60, 128, 255))
-        lg = im.copy()
-        lg.thumbnail((int(tam * 0.78), int(tam * 0.78)))
+        lado = int(tam * 0.84)
+        lg = im.resize((lado, round(lado * im.height / im.width)), Image.LANCZOS)
         fundo.alpha_composite(lg, ((tam - lg.width) // 2, (tam - lg.height) // 2))
         fundo.convert("RGB").save(APP / nome, optimize=True)
 

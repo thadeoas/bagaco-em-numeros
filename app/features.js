@@ -187,13 +187,15 @@ function keeperStats(f) {
     if (!f(m)) continue;
     for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
       const gks = list.filter(x => x[2] === 'g');
-      if (gks.length !== 1) continue; // ambíguo: 0 ou 2+ goleiros listados
-      const p = gks[0][0];
-      const conc = side === 'h' ? m.as : m.hs;
+      // gols sofridos informados na correção manual (súmula) valem; senão, só jogos com um único goleiro
+      const expl = gks.filter(x => x[4] != null);
+      const conta = expl.length ? expl.map(x => [x[0], x[4]]) : gks.length === 1 ? [[gks[0][0], side === 'h' ? m.as : m.hs]] : [];
       const res = resultFor(m, side);
-      const o = t[p] ||= { p, j: 0, gs: 0, cs: 0, v: 0, e: 0, d: 0 };
-      o.j++; o.gs += conc; if (!conc) o.cs++;
-      o[res === 'V' ? 'v' : res === 'E' ? 'e' : 'd']++;
+      for (const [p, conc] of conta) {
+        const o = t[p] ||= { p, j: 0, gs: 0, cs: 0, v: 0, e: 0, d: 0 };
+        o.j++; o.gs += conc; if (!conc) o.cs++;
+        o[res === 'V' ? 'v' : res === 'E' ? 'e' : 'd']++;
+      }
     }
   }
   return Object.values(t).map(o => ({ ...o, media: o.gs / o.j, ap: (3 * o.v + o.e) / (3 * o.j) }));
