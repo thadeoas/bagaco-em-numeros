@@ -71,7 +71,7 @@ PAGES.home = (...args) => {
   const h = hoje(), lim = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
   const ev = AVISOS.filter(a => a.tipo === 'Evento' && a.data >= h && a.data <= lim).sort((a, b) => a.data.localeCompare(b.data))[0];
   const alvo = document.querySelector('#app .placar');
-  if (ev && alvo) alvo.insertAdjacentHTML('beforebegin', `<a class="aviso-faixa" href="#/avisos?a=${ev.id}">${ev.ic} <b>${esc(ev.titulo)}</b> · ${ev.data === h ? 'hoje' : fmtDate(ev.data)} <span>ver detalhes ›</span></a>`);
+  if (ev && alvo) alvo.insertAdjacentHTML('beforebegin', `<a class="aviso-faixa" href="#/avisos?a=${ev.id}"><b>${esc(ev.titulo)}</b> <span>${ev.data === h ? 'é hoje' : fmtDate(ev.data)}</span></a>`);
 };
 B.AVISOS = AVISOS;
 })();
