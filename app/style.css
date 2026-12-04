@@ -725,50 +725,8 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .nota-bts .nota-b--meio:nth-of-type(6){grid-column:2/span 2}.nota-bts .nota-b--meio:nth-of-type(7){grid-column:4/span 2}
 .nota-bts .nota-b--meio:nth-of-type(8){grid-column:6/span 2}.nota-bts .nota-b--meio:nth-of-type(9){grid-column:8/span 2}
 
-/* ===== Redesenho (dez/2026): menos cara de modelo pronto =====
-   Títulos sem caixa-alta, seções sem moldura, um destaque por tela. */
-h2, h3 { text-transform: none; letter-spacing: -.01em; }
-.aviso-faixa { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-radius: 0; margin: -8px -16px 0; padding: 10px 16px; font-size: 15px; }
-.aviso-faixa span { float: none; font-weight: 600; white-space: nowrap; }
-.aviso-faixa + .placar { border-radius: 0; }
-
-/* Placar da rodada: o destaque do Início, com placas de número como as do placar do campo */
-.placar { border-radius: 0 0 18px 18px; padding: 20px 18px 14px; }
-.placar::after { display: none; }
-.placar__data { font: 800 clamp(26px, 7vw, 40px)/1.05 Montserrat, sans-serif; color: #fff; margin: 0 0 14px; letter-spacing: -.02em; }
-.placar__cat { font: 700 13px Montserrat, sans-serif; color: #efbf39; padding: 12px 0 4px; border-top: 2px solid rgba(239,191,57,.35); margin: 0; }
-.placar__cat:first-of-type { border-top: 0; padding-top: 0; }
-.placar__jogo { grid-template-columns: 44px minmax(0,1fr) 68px minmax(0,1fr); gap: 8px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.08); }
-.placar__cat + .placar__jogo { border-top: 0; }
-.placar__hora { font: 700 14px Montserrat, sans-serif; color: rgba(255,255,255,.75); }
-.placar__t { font: 600 15px Roboto, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.placar__t--h { text-align: right; }
-.placar__x { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: none; padding: 0; }
-.placar__x b { position: relative; display: grid; place-items: center; height: 34px; border-radius: 4px; background: #060f22; color: #fff; font: 800 22px Montserrat, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-.placar__x b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(0,0,0,.55); }
-.placar__arb { grid-column: 2 / -1; text-align: left; font-size: 12px; color: rgba(255,255,255,.6); margin: 0; opacity: 1; }
-@media (max-width: 700px) {
-  .placar { margin: -8px -16px 0; }
-  .placar__jogo { grid-template-columns: 40px minmax(0,1fr) 60px minmax(0,1fr); gap: 6px; }
-  .placar__t { font-size: 14px; }
-  .placar__x b { height: 30px; font-size: 19px; }
-}
-.placar__jogo:hover .placar__x b { background: #0b1a38; }
-
-/* Início: seções direto na página */
-.ini__acoes { margin: 12px 0 0; font-size: 14px; }
-.ini__acoes a, .ini__mais a { color: var(--brand); font-weight: 600; text-underline-offset: 3px; }
-.ini__sec { margin-top: 32px; }
-.ini__h { font: 800 21px/1.2 Montserrat, sans-serif; color: var(--ink); margin: 0 0 10px; }
-.ini__h3 { font: 700 15px Montserrat, sans-serif; color: var(--brand); margin: 0 0 4px; }
-.ini__tabs { gap: 24px; }
-.ini__mais { margin: 10px 0 0; font-size: 14px; }
-.ini__duas { display: grid; grid-template-columns: 1fr; gap: 32px; }
-@media (min-width: 860px) { .ini__duas { grid-template-columns: 1fr 1fr; gap: 40px; } }
-.ini__sec .sub { margin-top: 10px; font-weight: 600; color: var(--brand); }
-.ini__sec table { background: none; }
-.ini__sec .seg { margin-bottom: 6px; }
-.news__ph { background: linear-gradient(135deg, #173c80, #0f254c); }
+/* faixa do aviso no Início: sem float, que espremia o placar e sobrepunha os nomes */
+.aviso-faixa span { float: none; margin-left: 8px; }
 
 /* Perfil do jogador: cabeçalho como as costas da camisa + faixa de placar com os números */
 .migalha { font-size: 13px; margin: 4px 0 8px; } .migalha a { color: var(--muted); }

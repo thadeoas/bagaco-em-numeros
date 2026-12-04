@@ -9,14 +9,14 @@ const ehHomenagem = n => /homenage/i.test(n.titulo + ' ' + (n.cats || []).join('
 
 // ---------- Componentes ----------
 const newsCard = n => `<a class="news" href="#/noticia/${encodeURIComponent(n.id)}">
-  ${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy">` : '<div class="news__ph"></div>'}
+  ${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy">` : '<div class="news__ph">📰</div>'}
   <div><div class="muted small">${fmtDate(n.data)}</div><div class="news__t">${esc(n.titulo)}</div></div></a>`;
 
 const rodada = (ms, titulo) => {
   if (!ms.length) return '';
   const porCat = {};
   for (const m of ms) (porCat[m.cat] ||= []).push(m);
-  return `<div><h2 class="ini__h">${titulo}, ${fmtDate(ms[0].date)}</h2>
+  return `<div class="card"><h2>${titulo} <span class="muted small" style="text-transform:none;letter-spacing:0">· ${fmtDate(ms[0].date)}</span></h2>
     ${Object.entries(porCat).map(([c, l]) => `<div class="muted small sub">${esc(c)}</div>${l.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}`).join('')}</div>`;
 };
 
@@ -63,13 +63,13 @@ const placar = (ms, futuro) => {
   if (!ms.length) return '';
   const porCat = {}; for (const m of ms) (porCat[m.cat] ||= []).push(m);
   return `<section class="placar" aria-label="${futuro ? 'Próxima rodada' : 'Última rodada'}">
-    <h1 class="placar__data">${esc(dataExtenso(ms[0].date))}</h1>
+    <div class="placar__topo"><span>${futuro ? 'Próxima rodada' : 'Última rodada'}</span><b>${esc(dataExtenso(ms[0].date))}</b></div>
     ${B.CATS.filter(c => porCat[c]).map(c => `<div class="placar__cat">${esc(c)}</div>${porCat[c].sort((a, b) => a.time.localeCompare(b.time)).map(m => `
       <a class="placar__jogo" href="#/jogo/${encodeURIComponent(m.id)}">
-        <span class="placar__hora">${m.fin ? 'fim' : esc(m.time.replace(':', 'h'))}</span>
-        <span class="placar__t placar__t--h">${esc(cname(m.home))}</span>
-        <span class="placar__x">${m.fin ? `<b>${m.hs}</b><b>${m.as}</b>` : '<b></b><b></b>'}</span>
-        <span class="placar__t">${esc(cname(m.away))}</span>${!m.fin && (B.D.ESC || {})[m.id] ? `<span class="placar__arb">Árbitro ${esc(B.D.ESC[m.id][0])}, assistentes ${esc(B.D.ESC[m.id].slice(1).join(' e '))}</span>` : ''}</a>`).join('')}`).join('')}
+        <span class="placar__hora">${m.fin ? 'FIM' : esc(m.time)}</span>
+        <span class="placar__t placar__t--h">${esc(cname(m.home))} ${B.badge(m.home)}</span>
+        <span class="placar__x">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '<i>×</i>'}</span>
+        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span>${!m.fin && (B.D.ESC || {})[m.id] ? `<span class="placar__arb">🟨 ${esc(B.D.ESC[m.id][0])} · ${esc(B.D.ESC[m.id].slice(1).join(', '))}</span>` : ''}</a>`).join('')}`).join('')}
   </section>`;
 };
 
@@ -90,24 +90,24 @@ PAGES.home = () => {
   const artHTML = cat => `<table>${artilharia(cat).map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table>`;
   const cats = B.CATS.filter(c => matches.some(m => m.season === atual && m.cat === c));
   const news = SITE.noticias.slice(0, 3);
-  const semestre = atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1');
   $('#app').innerHTML = `
     ${placar(prox.length ? prox : ult, !!prox.length)}
-    <p class="ini__acoes"><a href="#/resumo">Mandar o resumo da última rodada no WhatsApp</a></p>
-    ${prox.length ? `<section class="ini__sec">${rodada(ult, 'Última rodada')}</section>` : ''}
-    <section class="ini__sec"><h2 class="ini__h">Classificação</h2>
-      <div class="grid g2 ini__tabs">${camp.map(r => `<div><h3 class="ini__h3">${esc(r.cat)}</h3><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}</div>
-      <p class="ini__mais"><a href="#/historico">Números de todos os tempos</a></p></section>
-    <section class="ini__sec ini__duas">
-      <div><h2 class="ini__h">Artilharia</h2><div class="seg">${cats.map(c => `<button class="${c === artCat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div><div id="art">${artHTML(artCat)}</div></div>
-      <div><h2 class="ini__h">Notícias da liga</h2>${news.map(newsCard).join('') || '<p class="muted small">Nenhuma notícia publicada.</p>'}${SITE.noticias.length > 3 ? '<p class="ini__mais"><a href="#/noticias">Todas as notícias</a></p>' : ''}</div>
-    </section>`;
+    <div class="filters" style="margin-top:8px"><a class="btn" href="#/resumo">📤 Resumo da última rodada para o WhatsApp</a></div>
+    <div class="hero sec"><div><h1>${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}</h1><div class="muted">Temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
+    ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
+    <div class="grid g2 sec">
+      ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>⚽ Artilharia do semestre</h2><div class="seg">${cats.map(c => `<button class="${c === artCat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div><div id="art">${artHTML(artCat)}</div></div>
+      <div class="card"><h2>📰 Notícias</h2>${news.map(newsCard).join('') || '<div class="muted small">Sem notícias.</div>'}${SITE.noticias.length > 3 ? '<div style="margin-top:10px"><a class="btn" href="#/noticias">Ver todas</a></div>' : ''}</div>
+    </div>`;
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
     B.artCat = b.dataset.cat; $('#art').innerHTML = artHTML(b.dataset.cat);
     document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   });
   const susp = cartoes(atual);
-  if (susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .ini__duas').insertAdjacentHTML('beforebegin', `<section class="ini__sec"><h2 class="ini__h">Suspensos e pendurados</h2>${cartoesHTML(susp)}<p class="ini__mais"><a href="#/regras">Como é calculado</a></p></section>`);
+  if (susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .grid').insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
   for (const r of camp) table([
     { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 }, { k: 'sg', h: 'SG', n: 1 },
