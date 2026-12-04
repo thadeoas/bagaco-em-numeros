@@ -18,9 +18,15 @@ const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united
   'parma calcio': '#f9d71c', 'inter de milão': '#0068a8', roma: '#8e1f2f', sampdoria: '#1b5497', napoli: '#12a0d7', palermo: '#e8a1c4', fiorentina: '#592c82',
   genoa: '#a3142c', atalanta: '#1e71b8', milan: '#d4111e', sassuolo: '#00a752', valladolid: '#5e2a84', valencia: '#ee3524', espanyol: '#1a64b0', mallorca: '#c8102e',
   sevilla: '#d71a28', leganes: '#0b4ea2', betis: '#00954c', 'rayo vallecano': '#e53027', villarreal: '#ffe667', 'atletico de madrid': '#cb3524', 'real madrid': '#febe10',
-  'celta de vigo': '#8ac3ee', barcelona: '#a50044' };
+  'celta de vigo': '#8ac3ee', barcelona: '#a50044',
+  // 2027 – Gigantes da América
+  'boca juniors': '#103f79', 'river plate': '#e30613', racing: '#6cace4', independiente: '#e2001a', 'rosário central': '#0a3a8c', 'rosario central': '#0a3a8c',
+  'atlético nacional': '#00843d', 'atletico nacional': '#00843d', millonarios: '#0033a0', 'américa de cali': '#d50032', 'america de cali': '#d50032', 'santa fe': '#c8102e', 'once caldas': '#eee',
+  olimpia: '#222', 'cerro porteño': '#c8102e', 'cerro porteno': '#c8102e', libertad: '#333', guaraní: '#f2c500', guarani: '#f2c500', nacional: '#0d47a1' };
 const SIGLAS = { 'man. united': 'MUN', 'manchester united': 'MUN', 'man. city': 'MCI', 'manchester city': 'MCI', 'aston villa': 'AVL', 'west ham': 'WHU',
-  'atletico mineiro': 'CAM', 'inter de milão': 'INT', 'parma calcio': 'PAR', 'rayo vallecano': 'RAY', 'atletico de madrid': 'ATM', 'real madrid': 'RMA', 'celta de vigo': 'CEL', wolverhampton: 'WOL' };
+  'atletico mineiro': 'CAM', 'inter de milão': 'INT', 'parma calcio': 'PAR', 'rayo vallecano': 'RAY', 'atletico de madrid': 'ATM', 'real madrid': 'RMA', 'celta de vigo': 'CEL', wolverhampton: 'WOL',
+  'boca juniors': 'BOC', 'river plate': 'RIV', independiente: 'IND', 'rosário central': 'ROS', 'rosario central': 'ROS', 'atlético nacional': 'ATN', 'atletico nacional': 'ATN',
+  millonarios: 'MIL', 'américa de cali': 'AME', 'america de cali': 'AME', 'santa fe': 'SFE', 'once caldas': 'ONC', 'cerro porteño': 'CER', 'cerro porteno': 'CER', guaraní: 'GUA', guarani: 'GUA' };
 const badge = s => {
   const n = (D.C[s]?.[0] || s || '').split(/ [-–] /)[0].trim(), k = n.toLowerCase();
   const cor = CORES[k] || `hsl(${[...k].reduce((h, ch) => h * 31 + ch.charCodeAt(0) >>> 0, 7) % 360} 55% 40%)`;
