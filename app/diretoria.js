@@ -191,7 +191,7 @@ PAGES.diretoria = q => {
   }
 
   // ---------- Painel de números ----------
-  const tam = c => +(st.cfg[c] || 16);
+  const tam = c => +(st.cfg[c] || 14);
   const resumo = () => LIGAS.map(L => {
     const g = lista.filter(a => !a.fora && a.cat === L.cat), gk = g.filter(a => a.goleiro).length, alvo = L.times.length * tam(L.cat);
     return { L, n: g.length, gk, duv: g.filter(a => a.part === 'duvida').length, alvo, dif: g.length - alvo, gkDif: gk - L.times.length };
@@ -240,7 +240,7 @@ PAGES.diretoria = q => {
       </div>
       ${gkFalta.length ? `<div class="card sec"><h2>🧤 Goleiros</h2>${gkFalta.map(x => `<div class="evt">⚠️ <b>${esc(x.L.cat)}</b>: ${x.gk} goleiro(s) para ${x.L.times.length} times. Faltam ${-x.gkDif}.</div>`).join('')}
         <div class="muted small">Opções: marcar como goleiro alguém da categoria (aba Atletas, Posição = Goleiro) ou cadastrar um atleta novo como goleiro.</div></div>` : ''}`;
-    $('#app').querySelectorAll('[data-tam]').forEach(i => i.onchange = () => { st.cfg[i.dataset.tam] = Math.max(8, Math.min(30, +i.value || 16)); salvar(st); PAGES.diretoria(q); });
+    $('#app').querySelectorAll('[data-tam]').forEach(i => i.onchange = () => { st.cfg[i.dataset.tam] = Math.max(8, Math.min(30, +i.value || 14)); salvar(st); PAGES.diretoria(q); });
     const aplicar = (p, para) => { (st.aj[p] ||= {}).cat = para; };
     $('#app').querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { aplicar(b.dataset.mv, b.dataset.para); salvar(st); PAGES.diretoria(q); });
     $('#mvall') && ($('#mvall').onclick = () => { lst.forEach(m => aplicar(m.p, m.para)); salvar(st); PAGES.diretoria(q); });
