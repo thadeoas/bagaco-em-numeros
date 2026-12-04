@@ -452,8 +452,11 @@ function route() {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);
-  window.scrollTo(0, 0);
+  // só volta ao topo quando muda de página; trocar aba, filtro ou time na mesma página mantém a posição
+  if (path !== ultimaRota) window.scrollTo(0, 0);
+  ultimaRota = path;
 }
+let ultimaRota = null;
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
 window.BG = { badge, D, $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
