@@ -11,6 +11,16 @@ const LIGAS = [
 const CHAVE = 'bagaco-diretoria-2027-v2';
 // Diretoria de Esportes do triênio 2027–2029 (comunicado oficial da liga), por categoria
 const DIR_ESP = { 'Sênior': ['Preto', 'Felipe Ótica', 'Zé Rodrigo'], 'Master': ['Boca', 'Lino', 'Januário'], 'Super Master': ['Martoni', 'Abdalla', 'Rivetti'] };
+// Coordenadores dos times do 2º semestre de 2026: também avaliam. Preencher o nome de cada um (vazio = não aparece).
+const COORD_2026 = {
+  'aston-villa-senior': '', 'everton-senior': '', 'fulham-senior': '', 'liverpool-senior-2': '', 'manchester-city-senior': '', 'manchester-united-senior': '',
+  'arsenal-master': '', 'burnley-master': '', 'chelsea-master-2': '', 'newcastle-master': '', 'tottenham-master': '', 'west-ham-master': '',
+};
+// A nota do coordenador para atleta do próprio time (3+ jogos por ele no semestre) vale metade, para não puxar a favor dos seus
+const PESO_PROPRIO = 0.5;
+const COORD_DE = Object.fromEntries(Object.entries(COORD_2026).filter(([, n]) => n).map(([c, n]) => [n.toLowerCase(), c]));
+const ELENCO_ATUAL = (() => { const o = {}; for (const m of matches) if (m.fin && m.season === B.seasons[0]) for (const [c, list] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of list) o[p + '|' + c] = (o[p + '|' + c] || 0) + 1; return o; })();
+const pesoAval = (quem, p) => { const c = COORD_DE[String(quem).toLowerCase()]; return c && (ELENCO_ATUAL[p + '|' + c] || 0) >= 3 ? PESO_PROPRIO : 1; };
 const carregar = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } };
 // ---------- Diretoria compartilhada: cada ajuste vira uma "chave" guardada numa planilha Google (Apps Script) ----------
 // Vale a última alteração de cada chave (atleta, avaliador, categoria...), então duas pessoas mexendo em coisas diferentes não se atropelam.
@@ -268,7 +278,7 @@ PAGES.diretoria = q => {
     return { ok, stats, mu, sd, ativo: ok && st.cfg.normaliza !== false };
   })();
   const ajNota = (k, v) => { const e = escala.stats[k]; return escala.ativo && e ? Math.max(1, Math.min(5, escala.mu + (v - e.mu) / e.sd * escala.sd)) : v; };
-  const avaliacoes = p => Object.entries(st.notas).map(([quem, n]) => [quem, n[p]]).filter(([, v]) => v).map(([k, v]) => [k, ajNota(k, v)]);
+  const avaliacoes = p => Object.entries(st.notas).map(([quem, n]) => [quem, n[p]]).filter(([, v]) => v).map(([k, v]) => [k, ajNota(k, v), pesoAval(k, p)]);
   const posAj = Object.fromEntries(Object.entries(st.aj).filter(([, v]) => v.pos1 || v.pos2).map(([p, v]) => [p, [v.pos1, v.pos2]]));
   st.novos ||= [];
   const novos = [...NOVOS_SALVOS.filter(n => !st.novos.some(x => x.id === n.id) && !(st.removidos || []).includes(n.id)), ...st.novos].map(n => ({
@@ -284,7 +294,7 @@ PAGES.diretoria = q => {
     const part = st.aj[a.p]?.part || PART[a.p] || (a.novo ? 'sim' : '');
     // quem a Diretoria marcou que NÃO participa fica fora do sorteio (dá para mudar na lista)
     const fora = st.aj[a.p]?.fora ?? (part === 'nao' || FORA_SALVOS.has(a.p));
-    return { ...a, goleiro, fixo, part, det: st.aj[a.p]?.det1 || a.det1 || (POS_DET[a.p] && a.pos1 === (POS_SALVAS[a.p] || [])[0] ? POS_DET[a.p] : (a.pos1 === 'g' ? 'Goleiro' : a.pos1 === 'a' ? 'Atacante' : '')), det2: st.aj[a.p]?.det2 ?? a.det2 ?? (POS_DET2[a.p] && DET2POS[POS_DET2[a.p]] === a.pos2 ? POS_DET2[a.p] : (a.pos2 === 'a' ? 'Atacante' : a.pos2 === 'g' ? 'Goleiro' : '')), cat: st.aj[a.p]?.catGk || (fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade)), ...(() => { const av = avaliacoes(a.p); return { nAval: av.length, nota: av.length ? av.reduce((s, [, v]) => s + v, 0) / av.length : a.notaAuto }; })(), fora };
+    return { ...a, goleiro, fixo, part, det: st.aj[a.p]?.det1 || a.det1 || (POS_DET[a.p] && a.pos1 === (POS_SALVAS[a.p] || [])[0] ? POS_DET[a.p] : (a.pos1 === 'g' ? 'Goleiro' : a.pos1 === 'a' ? 'Atacante' : '')), det2: st.aj[a.p]?.det2 ?? a.det2 ?? (POS_DET2[a.p] && DET2POS[POS_DET2[a.p]] === a.pos2 ? POS_DET2[a.p] : (a.pos2 === 'a' ? 'Atacante' : a.pos2 === 'g' ? 'Goleiro' : '')), cat: st.aj[a.p]?.catGk || (fixo ? a.gkCat : st.aj[a.p]?.cat || a.catInicial || catPorIdade(a.idade)), ...(() => { const av = avaliacoes(a.p); return { nAval: av.length, nota: av.length ? av.reduce((s, [, v, w]) => s + v * w, 0) / av.reduce((s, [, , w]) => s + w, 0) : a.notaAuto }; })(), fora };
   });
   // espinha (jogador-chave): vale quando pelo menos metade dos diretores que avaliaram o atleta marcou
   st.esp ||= {};
@@ -368,7 +378,7 @@ PAGES.diretoria = q => {
     let corpo;
     if (!eu) {
       corpo = `<form class="card sec nota-q" id="fEu"><h2>Quem está avaliando?</h2><p class="muted small">Cada diretor dá a própria nota; o app faz a média de todos. Seu nome fica só para separar as avaliações.</p>
-        <p class="small"><b>Diretoria de Esportes 2027–2029:</b> toque no seu nome e já cai na sua categoria.</p>${LIGAS.map(L => `<div class="small muted" style="margin-top:6px">${esc(L.cat)}</div><div class="filters">${DIR_ESP[L.cat].map(n => `<button type="button" class="btn" data-dir="${esc(n)}|${esc(L.cat)}">${esc(n)}${quemJa.find(x => x[0] === n) ? ` <span class="muted small">${quemJa.find(x => x[0] === n)[1]}</span>` : ''}</button>`).join('')}</div>`).join('')}<p class="small" style="margin-top:10px">Outra pessoa:</p>
+        <p class="small"><b>Diretoria de Esportes 2027–2029:</b> toque no seu nome e já cai na sua categoria.</p>${LIGAS.map(L => `<div class="small muted" style="margin-top:6px">${esc(L.cat)}</div><div class="filters">${DIR_ESP[L.cat].map(n => `<button type="button" class="btn" data-dir="${esc(n)}|${esc(L.cat)}">${esc(n)}${quemJa.find(x => x[0] === n) ? ` <span class="muted small">${quemJa.find(x => x[0] === n)[1]}</span>` : ''}</button>`).join('')}</div>`).join('')}${Object.values(COORD_2026).some(Boolean) ? `<p class="small" style="margin-top:12px"><b>Coordenadores do 2º semestre de 2026:</b> toque no seu nome. Sua nota para os atletas do seu próprio time vale metade.</p>${LIGAS.filter(L => Object.entries(COORD_2026).some(([c, n]) => n && B.D.C[c]?.[1] === L.cat)).map(L => `<div class="small muted" style="margin-top:6px">${esc(L.cat)}</div><div class="filters">${Object.entries(COORD_2026).filter(([c, n]) => n && B.D.C[c]?.[1] === L.cat).map(([c, n]) => `<button type="button" class="btn" data-dir="${esc(n)}|${esc(L.cat)}">${esc(n)} <span class="muted small">${esc(B.cname(c))}${quemJa.find(x => x[0] === n) ? ' · ' + quemJa.find(x => x[0] === n)[1] : ''}</span></button>`).join('')}</div>`).join('')}` : ''}<p class="small" style="margin-top:10px">Outra pessoa:</p>
         ${quemJa.length ? `<p class="small"><b>Já avaliou antes?</b> Toque no seu nome para continuar de onde parou:</p><div class="filters">${quemJa.map(([k, n]) => `<button type="button" class="btn" data-sou="${esc(k)}">${esc(k)} <span class="muted small">${n}</span></button>`).join('')}</div><p class="small">Primeira vez:</p>` : ''}
         <input name="nome" placeholder="Seu nome" required autocomplete="name"> <button class="btn on">Começar</button></form>`;
     } else if (!a) {
@@ -661,7 +671,7 @@ PAGES.diretoria = q => {
         <td>${selDet(a.p, 'det2', a.det2, a.pos2, a.pos2 ? POSN[a.pos2] + ' – qual?' : '—')}</td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota" ${eu ? '' : 'disabled title="Informe seu nome acima"'}><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option ${n === st.notas[eu]?.[a.p] ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-        <td class="n">${a.nAval ? `<b>${dec1(a.nota)}</b> <span class="muted small" title="${esc(avaliacoes(a.p).map(([k, v]) => k + ': ' + v).join(', '))}">(${a.nAval})</span>` : `<span class="muted small" title="sugestão pelos números de jogo">sug. ${a.notaAuto}</span>`}</td></tr>`).join('')}
+        <td class="n">${a.nAval ? `<b>${dec1(a.nota)}</b> <span class="muted small" title="${esc(avaliacoes(a.p).map(([k, v, w]) => k + ': ' + dec1(v) + (w < 1 ? ' (peso ½, próprio time)' : '')).join(', '))}">(${a.nAval})</span>` : `<span class="muted small" title="sugestão pelos números de jogo">sug. ${a.notaAuto}</span>`}</td></tr>`).join('')}
       </tbody></table></div>
       ${(() => { const f = lista.filter(a => a.fora && (!fcat || a.cat === fcat)); return f.length ? `<details class="sec forabox"><summary><b>❌ Fora de 2027 (${f.length})</b> <span class="muted small">quem não vai jogar não entra na montagem</span></summary>${f.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${esc(a.nome)}<br><span class="muted small">${a.goleiro ? 'Goleiro' : POSN[a.pos1]} · ${esc(a.cat)}${FORA_SALVOS.has(a.p) && st.aj[a.p]?.fora === undefined ? ' · confirmado pela Diretoria' : ''}</span></span></span><button class="btn mini" data-volta="${esc(a.p)}">↩ Trazer de volta</button></div>`).join('')}</details>` : ''; })()}
       <div class="filters sec"><button class="btn on" id="exportar">💾 Salvar ajustes para todos</button><button class="btn" id="zerar">Desfazer meus ajustes</button></div>
