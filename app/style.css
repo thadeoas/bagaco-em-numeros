@@ -782,3 +782,7 @@ h1 .apito { color: var(--brand); }
 .tab__jogos { margin-top: 12px; } .tab__jogos summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; padding: 4px 0; }
 .tab__links { font-size: 14px; margin-top: 12px; } .tab__links a { color: var(--brand); font-weight: 600; }
 @media (max-width: 480px) { .tab__f { padding: 6px 10px; font-size: 13px; } .tab__fases { gap: 5px; } }
+
+/* Modo escuro: escudos escuros (Tottenham, Newcastle…) somem no fundo azul; círculo claro atrás de todos */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; } }
+:root[data-theme="dark"] .club-crest img { background: rgba(255,255,255,.92); border-radius: 50%; padding: 2px; box-sizing: content-box; }
