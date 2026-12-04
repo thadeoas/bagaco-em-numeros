@@ -882,3 +882,6 @@ h1 .apito { color: var(--brand); }
 .mesa__j { grid-template-columns: 34px 1fr auto auto; }
 .mesa__trocar { border: 1px solid #efbf39; background: rgba(239,191,57,.15); color: var(--ink); border-radius: 7px; padding: 1px 7px; font: 700 14px Roboto, sans-serif; cursor: pointer; }
 .mesa__lista { padding-bottom: 28px; }
+.draft__vez { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0f254c; color: #fff; font-size: 15px; }
+.draft__vez b { color: #efbf39; } .draft__vez .muted { color: rgba(255,255,255,.7); font-size: 13px; } .draft__vez .lnk { color: #efbf39; }
+span.tab__f { cursor: default; }
