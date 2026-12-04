@@ -409,3 +409,8 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 
 .sumula summary { cursor: pointer; padding: 2px 0; }
 .sumula img { width: 100%; max-width: 720px; display: block; margin: 10px auto 6px; border-radius: 10px; }
+.ano__h { margin-bottom: 6px; }
+.ano__h .club-crest img, .ano__h .badge { transform: scale(1.4); margin-right: 6px; }
+.ano__at { padding: 3px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.ano__rod { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.ano__jogo { border-bottom: 0; padding: 6px 0; }

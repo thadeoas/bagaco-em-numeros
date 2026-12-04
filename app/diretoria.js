@@ -177,7 +177,7 @@ PAGES.diretoria = q => {
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
   const head = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
-    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
+    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
 
   if (aba === 'teste') {
     // aplica a nota nos times reais da Sênior do semestre atual, usando só os semestres ANTERIORES
@@ -227,6 +227,45 @@ PAGES.diretoria = q => {
       <div class="small muted">${nAv} avaliador(es) · ${semAval} sem nota</div></div></div>`;
   };
 
+  if (aba === 'ano') {
+    // estrutura da Copa Bagaço 2027: ligas, times, elencos montados, coordenador, tabela zerada e 1º turno
+    st.coord ||= {};
+    const rodadas = n => {                      // todos contra todos (método do círculo); com nº ímpar, um time folga por rodada
+      const t = [...Array(n).keys()]; if (n % 2) t.push(-1);
+      const r = [];
+      for (let k = 0; k < t.length - 1; k++) {
+        const jogos = [];
+        for (let i = 0; i < t.length / 2; i++) { const a = t[i], b = t[t.length - 1 - i]; if (a >= 0 && b >= 0) jogos.push(k % 2 ? [b, a] : [a, b]); }
+        r.push({ jogos, folga: t.includes(-1) ? t[t.length - 1 - t.indexOf(-1)] : null });
+        t.splice(1, 0, t.pop());
+      }
+      return r;
+    };
+    const bloco = L => {
+      const ids = st.times[L.cat], montado = ids && Array.isArray(ids.t);
+      const elenco = i => montado ? (ids.t[i] || []).map(p => porP[p]).filter(Boolean).sort(porPosicao) : [];
+      const chave = n => L.cat + '|' + n;
+      const rr = rodadas(L.times.length);
+      return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${esc(L.faixa)} · ${L.times.length} times${montado ? '' : ' · elencos ainda não montados (aba 3. Times)'}</div>
+        <div class="grid g3 sec">${L.times.map((n, i) => { const el = elenco(i), co = st.coord[chave(n)] || '';
+          return `<div class="time"><div class="time__h ano__h">${B.badge(n)}<b>${esc(n)}</b></div>
+            <label class="muted small">Coordenador <select data-coord="${esc(chave(n))}"><option value="">a definir</option>${el.map(a => `<option value="${esc(a.p)}" ${a.p === co ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select></label>
+            <div class="muted small" style="margin:6px 0">${el.length ? `${el.length} atletas · idade média ${dec1(el.reduce((s, a) => s + (a.idade || 0), 0) / el.length)} · nota ${dec1(el.reduce((s, a) => s + a.nota, 0) / el.length)}` : 'Elenco a definir'}</div>
+            ${el.map(a => `<div class="ano__at">${a.goleiro ? '🧤 ' : ''}${esc(a.nome)} <span class="muted small">${a.goleiro ? 'Goleiro' : esc(posTxt(a))}${a.p === co ? ' · coordenador' : ''}</span></div>`).join('')}</div>`; }).join('')}</div>
+        <h3 class="sec">Classificação</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Time</th><th class="n">Pts</th><th class="n">J</th><th class="n">V</th><th class="n">E</th><th class="n">D</th><th class="n">GP</th><th class="n">GC</th><th class="n">SG</th></tr></thead><tbody>
+        ${L.times.map((n, i) => `<tr><td class="rk">${i + 1}</td><td>${B.badge(n)} ${esc(n)}</td>${'<td class="n">0</td>'.repeat(8)}</tr>`).join('')}</tbody></table></div>
+        <h3 class="sec">1º turno: todos contra todos</h3>
+        <div class="grid g2">${rr.map((r, k) => `<div class="ano__rod"><b>${k + 1}ª rodada</b> <span class="muted small">data a definir</span>
+          ${r.jogos.map(([a, b]) => `<div class="match-row ano__jogo"><span class="dt"><b>--:--</b></span><span class="h"><span class="nm">${esc(L.times[a])}</span>${B.badge(L.times[a])}</span><span class="sc sc--vs">×</span><span class="a">${B.badge(L.times[b])}<span class="nm">${esc(L.times[b])}</span></span></div>`).join('')}
+          ${r.folga != null ? `<div class="muted small">Folga: ${esc(L.times[r.folga])}</div>` : ''}</div>`).join('')}</div>
+        <p class="muted small">Modelo provisório: um turno com ${rr.length} rodadas de ${rr[0].jogos.length} jogos e um time de folga em cada. O número de turnos, a fase final, as datas e os horários entram quando o regulamento de 2027 sair.</p></div>`;
+    };
+    const total = LIGAS.reduce((s, L) => s + L.times.length, 0);
+    $('#app').innerHTML = head + `<div class="card sec small">Estrutura da <b>Copa Bagaço – Gigantes da América 2027</b>: ${LIGAS.length} ligas e ${total} times. Os elencos vêm da montagem da aba <b>3. Times</b> e mudam junto com ela. O coordenador de cada time é escolhido aqui, entre os atletas do elenco, e fica salvo neste aparelho como o resto da Diretoria.</div>
+      ${filtro('ano')}${LIGAS.filter(L => !fcat || L.cat === fcat).map(bloco).join('')}`;
+    $('#app').querySelectorAll('[data-coord]').forEach(el => el.onchange = () => { if (el.value) st.coord[el.dataset.coord] = el.value; else delete st.coord[el.dataset.coord]; salvar(st); PAGES.diretoria(q); });
+    return;
+  }
   if (aba === 'volta') {
     // quem já jogou e não está no semestre atual, agrupado pelo último ano em que jogou
     const atual = B.seasons[0], ult = {};
