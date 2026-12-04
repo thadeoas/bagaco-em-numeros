@@ -245,3 +245,7 @@ h1 .badge { vertical-align: 6px; }
 .tl:last-child { border-bottom: 0; }
 .tl select { font-size: 12px; padding: 3px 4px; max-width: 120px; }
 .busca2 { width: 100%; font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-bottom: 8px; }
+.quem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--line); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
+.av--i { display: inline-grid; place-items: center; font: 700 12px Montserrat, sans-serif; color: var(--brand); background: rgba(23,60,128,.1); }
+td.quem { white-space: nowrap; }

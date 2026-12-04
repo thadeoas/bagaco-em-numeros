@@ -21,6 +21,11 @@ const POSN = { g: 'Goleiro', d: 'Defesa', m: 'Meio', a: 'Ataque' };
 const POS_SALVAS = window.BAGACO_POS || {};
 // peso de gols / aproveitamento / participação na nota, conforme a posição principal
 const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
+// foto do atleta (do site oficial) ou as iniciais quando não houver
+const foto = p => {
+  const f = F[p]?.f, ini = pname(p).split(/\s+[-–]\s+|\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  return f ? `<img class="av" src="${esc(f)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'av av--i\\'>${esc(ini)}</span>'">` : `<span class="av av--i">${esc(ini)}</span>`;
+};
 const dec1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
 // ---------- Atletas: quem jogou em 2026, com números dos últimos 4 semestres ----------
@@ -156,7 +161,7 @@ PAGES.diretoria = q => {
       </tbody></table></div>
       <p class="muted small" style="margin-top:8px">${acertos} de ${linhas.length} times ficaram na mesma posição ou a uma posição de distância do que a nota previa. A campanha soma os 3 turnos, sem bônus. Conta como elenco quem jogou pelo menos 3 jogos pelo time.</p></div>
       ${linhas.map(l => `<div class="card sec"><h3>${B.badge(l.c)} ${esc(B.cname(l.c))} <span class="muted small" style="text-transform:none">· ${l.pos}º · nota média ${dec1(l.media)}</span></h3>
-        ${l.el.sort((a, b) => (notas[b.p]?.score || 0) - (notas[a.p]?.score || 0)).map(e => { const a = notas[e.p]; return `<div class="tl"><span>${a?.goleiro ? '🧤 ' : ''}<a href="#/jogador/${encodeURIComponent(e.p)}">${esc(pname(e.p))}</a> <span class="muted small">${e.j} jogos · ${a?.j ? POSN[a.pos1] : 'sem histórico'}</span></span><b>${a?.j ? dec1(a.score) : '–'}</b></div>`; }).join('')}</div>`).join('')}`;
+        ${l.el.sort((a, b) => (notas[b.p]?.score || 0) - (notas[a.p]?.score || 0)).map(e => { const a = notas[e.p]; return `<div class="tl"><span class="quem">${foto(e.p)}<span>${a?.goleiro ? '🧤 ' : ''}<a href="#/jogador/${encodeURIComponent(e.p)}">${esc(pname(e.p))}</a> <span class="muted small">${e.j} jogos · ${a?.j ? POSN[a.pos1] : 'sem histórico'}</span></span></span><b>${a?.j ? dec1(a.score) : '–'}</b></div>`; }).join('')}</div>`).join('')}`;
     return;
   }
 
@@ -165,7 +170,7 @@ PAGES.diretoria = q => {
     $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). Condição física e nível técnico o app não mede: ajuste a nota e a categoria de cada um. Os ajustes ficam salvos só neste aparelho.</div>
       <div class="kpis">${cont}</div>
       <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
-      ${lista.map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td><a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
+      ${lista.map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
@@ -205,10 +210,10 @@ PAGES.diretoria = q => {
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
         ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
-        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)} <span class="muted small">${a.idade ?? ''}a · ${a.goleiro ? '' : esc(POSN[a.pos1].slice(0, 3).toUpperCase()) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nota}</span></span>
+        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.goleiro ? '' : esc(POSN[a.pos1].slice(0, 3).toUpperCase()) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nota}</span></span></span>
           <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option></select></div>`).join('')}</div>`).join('')}</div>
       ${sobra.length ? `<div class="time sec"><div class="time__h"><b>🧤 Goleiros sem time (${sobra.length})</b></div><div class="muted small">Sobraram depois de um goleiro por time. A Diretoria decide se viram reserva ou mudam de time.</div>
-        ${sobra.map(a => `<div class="tl"><span>🧤 ${esc(a.nome)} <span class="muted small">${a.idade ?? ''}a · ${a.nota}</span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+        ${sobra.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>🧤 ${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.nota}</span></span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
   $('#app').innerHTML = head + `<div class="card sec small">Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
