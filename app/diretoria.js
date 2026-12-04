@@ -203,6 +203,26 @@ function atletas(posAjuste = {}, opts = {}) {
 }
 const catPorIdade = i => LIGAS.find(L => (i ?? 50) <= L.ate).cat;
 
+// ---------- Saldo ajustado (plus-minus ajustado): valor de cada atleta em gols de saldo por jogo ----------
+// Para cada jogo: saldo = (média dos valores do mandante − média do visitante) × 11. Acha os valores que melhor explicam
+// todos os jogos, puxando para zero quem jogou pouco (λ). Considera adversários e companheiros ao mesmo tempo.
+const SALDO_CACHE = {};
+function saldoAjustado(sems, lam = 20) {
+  const ck = sems.join('|') + '|' + lam; if (SALDO_CACHE[ck]) return SALDO_CACHE[ck];
+  const ms = matches.filter(m => m.fin && sems.includes(m.season) && m.hl.length >= 7 && m.al.length >= 7);
+  const ids = [...new Set(ms.flatMap(m => [...m.hl, ...m.al].map(x => x[0])).filter(Boolean))], ix = Object.fromEntries(ids.map((p, i) => [p, i]));
+  const J = ms.map(m => [m.hl.map(x => ix[x[0]]).filter(x => x != null), m.al.map(x => ix[x[0]]).filter(x => x != null), m.hs - m.as]);
+  const w = new Float64Array(ids.length), g = new Float64Array(ids.length);
+  for (let it = 0; it < 300; it++) {
+    g.fill(0);
+    for (const [h, a, d] of J) { let sh = 0, sa = 0; for (const i of h) sh += w[i]; for (const i of a) sa += w[i];
+      const e = (sh / h.length - sa / a.length) * 11 - d, kh = e * 11 / h.length, ka = e * 11 / a.length;
+      for (const i of h) g[i] += kh; for (const i of a) g[i] -= ka; }
+    for (let i = 0; i < w.length; i++) w[i] -= 0.002 * (g[i] + lam * w[i]);
+  }
+  return SALDO_CACHE[ck] = { w: Object.fromEntries(ids.map((p, i) => [p, w[i]])), n: ms.length };
+}
+
 // ---------- Sorteio equilibrado ----------
 // posição usada no equilíbrio: a específica quando existe (Zagueiro, Lateral, Volante, Meia, Atacante); senão o grupo
 const chavePos = (det, pos) => det && det !== 'Goleiro' ? det : ({ d: 'Defesa', m: 'Meio', a: 'Ataque' })[pos] || '';
@@ -325,33 +345,69 @@ PAGES.diretoria = q => {
   const head = head0 + nuvemCard;
 
   if (aba === 'teste') {
-    // aplica a nota nos times reais da Sênior do semestre atual, usando só os semestres ANTERIORES
-    // (assim a nota não "sabe" o resultado deste semestre) e compara com a campanha de verdade
+    // Testa candidatos de nota nos jogos e times REAIS do semestre atual, usando só os 4 semestres ANTERIORES
+    // (assim nenhum candidato "sabe" o resultado deste semestre)
     const atual = B.seasons[0];
-    const ms = matches.filter(m => m.season === atual && m.cat === 'Sênior' && m.fin);
-    const elenco = {};
-    for (const m of ms) for (const [side, list] of [['h', m.hl], ['a', m.al]]) { const c = side === 'h' ? m.home : m.away; for (const [pid] of list) { const e = (elenco[c] ||= {})[pid] ||= { p: pid, j: 0 }; e.j++; } }
-    const ids = new Set(Object.values(elenco).flatMap(e => Object.keys(e)));
-    const ant = B.seasons.slice(1, 5);
-    const notas = Object.fromEntries(atletas(posAj, { semestres: ant, ativos: ids, grupoUnico: true }).map(a => [a.p, a]));
-    const camp = B.standings(ms);
-    const linhas = camp.map((c, pos) => {
-      const el = Object.values(elenco[c.c] || {}).filter(e => e.j >= 3);   // quem jogou pelo menos 3 jogos pelo time
-      const comNota = el.filter(e => notas[e.p]?.j);
-      // média ponderada pelos jogos: quem jogou mais pesa mais no time
-      const media = comNota.reduce((s, e) => s + notas[e.p].score * e.j, 0) / (comNota.reduce((s, e) => s + e.j, 0) || 1);
-      const idade = el.reduce((s, e) => s + (idadeEm(e.p, atual.slice(0, 4) + '-08') || 0), 0) / (el.length || 1);
-      return { c: c.c, pos: pos + 1, pts: c.pts, j: c.j, sg: c.sg, media, idade, n: el.length, novos: el.length - comNota.length, el, comNota };
-    });
-    const ordemNota = [...linhas].sort((a, b) => b.media - a.media).map(x => x.c);
-    const acertos = linhas.filter(l => Math.abs(ordemNota.indexOf(l.c) + 1 - l.pos) <= 1).length;
-    $('#app').innerHTML = head + `<div class="card sec small">Teste da nota nos times de verdade da <b>Sênior ${esc(atual)}</b>. A nota de cada atleta foi calculada só com os 4 semestres <b>anteriores</b> (${ant.map(esc).join(', ')}), sem saber nada deste semestre. Depois, comparamos a nota média de cada elenco (ponderada pelos jogos de cada um) com a campanha real. Se a nota for boa, quem tinha elenco mais forte deveria estar mais em cima.</div>
-      <div class="card sec"><h2>Nota do elenco × campanha real</h2><div class="tbl-wrap"><table><thead><tr><th>Pos.</th><th>Time</th><th class="n">Pts</th><th class="n">SG</th><th class="n">Nota média</th><th class="n">Ordem pela nota</th><th class="n">Idade</th><th class="n">Atletas</th></tr></thead><tbody>
-      ${linhas.map(l => `<tr><td class="rk">${l.pos}º</td><td>${B.badge(l.c)} <a href="#/clube/${encodeURIComponent(l.c)}?t=${encodeURIComponent(atual)}">${esc(B.cname(l.c))}</a></td><td class="n">${l.pts}</td><td class="n">${l.sg}</td><td class="n"><b>${dec1(l.media)}</b></td><td class="n">${ordemNota.indexOf(l.c) + 1}º</td><td class="n">${dec1(l.idade)}</td><td class="n">${l.n}${l.novos ? ` <span class="muted small">(${l.novos} sem histórico)</span>` : ''}</td></tr>`).join('')}
+    const tcat = q.get('tcat') || 'Sênior';
+    const avaliar = (atual, tcat) => {
+      const ant = B.seasons.slice(B.seasons.indexOf(atual) + 1, B.seasons.indexOf(atual) + 5);
+      const ms = matches.filter(m => m.season === atual && m.cat === tcat && m.fin);
+      const elenco = {};
+      for (const m of ms) for (const [side, list] of [['h', m.hl], ['a', m.al]]) { const c = side === 'h' ? m.home : m.away; for (const [pid] of list) { const e = (elenco[c] ||= {})[pid] ||= { p: pid, j: 0 }; e.j++; } }
+      const ids = new Set(Object.values(elenco).flatMap(e => Object.keys(e)));
+      const notas = Object.fromEntries(atletas(posAj, { semestres: ant, ativos: ids, grupoUnico: true }).map(a => [a.p, a]));
+      const saldo = saldoAjustado(ant);
+      // mistura: média das duas notas na mesma escala (desvios da média)
+      const zs = (vals) => { const v = Object.values(vals), mu = v.reduce((a, b) => a + b, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / (v.length || 1)) || 1; return Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, (x - mu) / sd])); };
+      const vNota = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].score]));
+      const vSaldo = Object.fromEntries([...ids].filter(p => saldo.w[p] != null).map(p => [p, saldo.w[p]]));
+      const zN = zs(vNota), zS = zs(vSaldo);
+      const vMix = Object.fromEntries([...ids].filter(p => zN[p] != null || zS[p] != null).map(p => [p, zN[p] != null && zS[p] != null ? (zN[p] + zS[p]) / 2 : zN[p] ?? zS[p]]));
+      const CAND = [['nota', '⭐ Nota atual', vNota, 'gols por jogo, aproveitamento com e sem o atleta, participação'], ['saldo', '⚖️ Saldo ajustado', vSaldo, 'saldo de gols do time com o atleta em campo, corrigido pela força dos adversários e dos companheiros'], ['mix', '🔀 Mistura', vMix, 'metade nota atual, metade saldo ajustado']];
+      const medLista = (l, v) => { const k = l.filter(x => v[x[0]] != null); return k.length >= 5 ? k.reduce((s, x) => s + v[x[0]], 0) / k.length : null; };
+      const corr = (xs, ys) => { const n = xs.length; if (n < 3) return 0; const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let a = 0, b = 0, c = 0; for (let k = 0; k < n; k++) { a += (xs[k] - mx) * (ys[k] - my); b += (xs[k] - mx) ** 2; c += (ys[k] - my) ** 2; } return a / Math.sqrt(b * c || 1); };
+      const camp = B.standings(ms);
+      const res = CAND.map(([k, nome, v, desc]) => {
+        // jogo a jogo: o time com a escalação mais forte (por esse candidato) ganhou?
+        let ok = 0, dec = 0; const P = [], R = [];
+        for (const m of ms) { const h = medLista(m.hl, v), a = medLista(m.al, v); if (h == null || a == null) continue; P.push(h - a); R.push(m.hs - m.as); if (m.hs !== m.as) { dec++; if (Math.sign(h - a) === Math.sign(m.hs - m.as)) ok++; } }
+        // campanha: força do elenco (ponderada pelos jogos) × posição final
+        const forca = camp.map(c => { const el = Object.values(elenco[c.c] || {}).filter(e => e.j >= 3 && v[e.p] != null); return el.reduce((s, e) => s + v[e.p] * e.j, 0) / (el.reduce((s, e) => s + e.j, 0) || 1); });
+        const ordem = forca.map((x, i2) => [x, i2]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+        const perto = camp.filter((c, i2) => Math.abs(ordem.indexOf(i2) - i2) <= 1).length;
+        return { k, nome, desc, v, ok, dec, pct: dec ? ok / dec : 0, r: corr(P, R), forca, ordem, perto, nJogos: P.length, camp: camp.length };
+      });
+      return { ant, ms, elenco, notas, saldo, vMix, CAND, camp, res };
+    };
+    // placar somado: 3 últimos semestres × Sênior e Master (mais jogos = conclusão mais segura)
+    const tot = {};
+    for (const sem of B.seasons.slice(0, 3)) for (const c of ['Sênior', 'Master']) { if (!matches.some(m => m.season === sem && m.cat === c && m.fin)) continue;
+      for (const r of avaliar(sem, c).res) { const o = tot[r.k] ||= { nome: r.nome, ok: 0, dec: 0, rs: [], perto: 0, nt: 0, sem: [] }; o.ok += r.ok; o.dec += r.dec; o.rs.push(r.r); o.perto += r.perto; o.nt += r.camp; o.sem.push(`${c} ${sem}: ${Math.round(100 * r.pct)}%`); } }
+    const totL = Object.entries(tot).map(([k, o]) => ({ k, ...o, pct: o.ok / (o.dec || 1), r: o.rs.reduce((x, y) => x + y, 0) / (o.rs.length || 1) }));
+    const melhorTot = [...totL].sort((x, y) => (y.pct + y.r / 2) - (x.pct + x.r / 2))[0];
+    const { ant, ms, elenco, notas, saldo, vMix, CAND, camp, res } = avaliar(atual, tcat);
+    const melhor = [...res].sort((x, y) => (y.pct + y.r / 2) - (x.pct + x.r / 2))[0];
+    const pctTxt = x => Math.round(100 * x) + '%';
+    const linhas = camp.map((c, pos) => ({ c: c.c, pos: pos + 1, pts: c.pts, sg: c.sg, el: Object.values(elenco[c.c] || {}).filter(e => e.j >= 3) }));
+    const fmtS = x => x == null ? '–' : (x >= 0 ? '+' : '') + x.toFixed(2).replace('.', ',');
+    $('#app').innerHTML = head + `<div class="card sec small">Qual jeito de dar nota acerta mais? Cada candidato foi calculado só com os 4 semestres <b>anteriores</b> (${ant.map(esc).join(', ')}) e testado nos jogos de verdade da <b>${esc(tcat)} ${esc(atual)}</b>, que nenhum deles conhecia.
+      <div class="seg" style="margin-top:8px">${['Sênior', 'Master'].map(c => `<a class="segl ${c === tcat ? 'on' : ''}" href="#/diretoria?aba=teste&tcat=${encodeURIComponent(c)}">${c}</a>`).join('')}</div></div>
+      <div class="card sec"><h2>Resultado geral: 3 últimos semestres, Sênior e Master</h2><div class="tbl-wrap"><table><thead><tr><th>Candidato</th><th class="n">Acerta o vencedor</th><th class="n">Correlação média</th><th class="n">Times no lugar certo (±1)</th></tr></thead><tbody>
+        ${totL.map(r => `<tr${r === melhorTot ? ' style="background:rgba(239,191,57,.15)"' : ''}><td><b>${r.nome}</b>${r === melhorTot ? ' 🏆' : ''}<div class="muted small">${r.sem.join(' · ')}</div></td><td class="n"><b>${pctTxt(r.pct)}</b> <span class="muted small">${r.ok}/${r.dec}</span></td><td class="n">${r.r.toFixed(2).replace('.', ',')}</td><td class="n">${r.perto} de ${r.nt}</td></tr>`).join('')}
+      </tbody></table></div><p class="muted small" style="margin-top:8px">Cada semestre testado com os 4 semestres anteriores a ele. Chutar acerta 50% dos vencedores.</p></div>
+      <div class="card sec"><h2>Placar dos candidatos: ${esc(tcat)} ${esc(atual)}</h2><div class="tbl-wrap"><table><thead><tr><th>Candidato</th><th class="n">Acerta o vencedor</th><th class="n">Correlação com o saldo do jogo</th><th class="n">Times no lugar certo (±1)</th></tr></thead><tbody>
+        ${res.map(r => `<tr${r === melhor ? ' style="background:rgba(239,191,57,.15)"' : ''}><td><b>${r.nome}</b>${r === melhor ? ' 🏆' : ''}<div class="muted small">${r.desc}</div></td><td class="n"><b>${pctTxt(r.pct)}</b> <span class="muted small">${r.ok}/${r.dec}</span></td><td class="n">${r.r.toFixed(2).replace('.', ',')}</td><td class="n">${r.perto} de ${camp.length}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="muted small" style="margin-top:8px">${acertos} de ${linhas.length} times ficaram na mesma posição ou a uma posição de distância do que a nota previa. A campanha soma os 3 turnos, sem bônus. Conta como elenco quem jogou pelo menos 3 jogos pelo time.</p></div>
-      ${linhas.map(l => `<div class="card sec"><h3>${B.badge(l.c)} ${esc(B.cname(l.c))} <span class="muted small" style="text-transform:none">· ${l.pos}º · nota média ${dec1(l.media)}</span></h3>
-        ${l.el.sort((a, b) => (notas[b.p]?.score || 0) - (notas[a.p]?.score || 0)).map(e => { const a = notas[e.p]; return `<div class="tl"><span class="quem">${foto(e.p)}<span>${a?.goleiro ? '🧤 ' : ''}<a href="#/jogador/${encodeURIComponent(e.p)}">${esc(pname(e.p))}</a> <span class="muted small">${e.j} jogos · ${a?.j ? POSN[a.pos1] : 'sem histórico'}</span></span></span><b>${a?.j ? dec1(a.score) : '–'}</b></div>`; }).join('')}</div>`).join('')}`;
+      <p class="muted small" style="margin-top:8px"><b>Acerta o vencedor:</b> em cada jogo com vencedor (${res[0].dec}), o candidato olha a escalação real dos dois lados e aposta no time com a média mais alta. Chutar dá 50%. <b>Correlação:</b> de -1 a 1; quanto mais perto de 1, mais a diferença de força acompanha o saldo de gols do jogo. Jogos com menos de 5 atletas com histórico de um lado ficam fora.</p>
+      <p class="small"><b>Leitura:</b> ${melhor.k === 'nota' ? 'a nota atual continua sendo a que mais acerta; o saldo ajustado não melhorou.' : melhor.k === 'saldo' ? 'o saldo ajustado acertou mais que a nota atual neste semestre.' : 'juntar as duas notas acertou mais que cada uma sozinha.'} São poucos jogos por semestre (${res[0].nJogos}), então diferenças de 2 ou 3 pontos percentuais podem ser sorte. Vale olhar a Master também.</p></div>
+      <div class="card sec"><h2>Força do elenco × campanha real</h2><div class="tbl-wrap"><table><thead><tr><th>Pos.</th><th>Time</th><th class="n">Pts</th><th class="n">SG</th>${res.map(r => `<th class="n">${r.nome.split(' ').slice(1).join(' ')}<br><span class="muted small">ordem</span></th>`).join('')}</tr></thead><tbody>
+        ${linhas.map((l, i2) => `<tr><td class="rk">${l.pos}º</td><td>${B.badge(l.c)} <a href="#/clube/${encodeURIComponent(l.c)}?t=${encodeURIComponent(atual)}">${esc(B.cname(l.c))}</a></td><td class="n">${l.pts}</td><td class="n">${l.sg}</td>${res.map(r => { const o = r.ordem.indexOf(i2) + 1; return `<td class="n"${Math.abs(o - l.pos) <= 1 ? ' style="color:#1e8e4e;font-weight:700"' : ''}>${o}º</td>`; }).join('')}</tr>`).join('')}
+      </tbody></table></div><p class="muted small" style="margin-top:8px">Em verde: o candidato pôs o time na posição real ou a uma de distância. Elenco = quem jogou 3+ jogos pelo time, com peso pelos jogos.</p></div>
+      <div class="card sec"><h2>⚖️ Saldo ajustado: como funciona</h2><p class="small">Para cada jogo dos 4 semestres anteriores (${saldo.n} jogos, todas as categorias), o app procura o "valor" de cada atleta que melhor explica o saldo de gols, sabendo quem estava dos dois lados. Assim, golear o lanterna vale menos que golear o líder, e quem só ganha porque caiu num time forte não leva o mérito sozinho. O número é em <b>gols por jogo</b>: +0,30 = com ele no lugar de um atleta médio, o time faz uns 0,3 gol a mais de saldo por jogo. Quem jogou pouco fica perto de zero de propósito (falta prova).</p>
+        <p class="muted small">Limite dos dados: a súmula diz quem jogou, não quantos minutos. Quem entrou no fim leva o placar inteiro.</p></div>
+      ${linhas.map(l => `<div class="card sec"><h3>${B.badge(l.c)} ${esc(B.cname(l.c))} <span class="muted small" style="text-transform:none">· ${l.pos}º</span></h3>
+        <div class="tl muted small"><span>Atleta</span><span>nota · saldo aj.</span></div>
+        ${l.el.sort((a, b) => (vMix[b.p] ?? -9) - (vMix[a.p] ?? -9)).map(e => { const a = notas[e.p]; return `<div class="tl"><span class="quem">${foto(e.p)}<span>${a?.goleiro ? '🧤 ' : ''}<a href="#/jogador/${encodeURIComponent(e.p)}">${esc(pname(e.p))}</a> <span class="muted small">${e.j} jogos${a?.j ? '' : ' · sem histórico'}</span></span></span><span><b>${a?.j ? dec1(a.score) : '–'}</b> · <b style="color:${(saldo.w[e.p] ?? 0) >= 0 ? '#1e8e4e' : '#c0392b'}">${fmtS(saldo.w[e.p])}</b></span></div>`; }).join('')}</div>`).join('')}`;
     return;
   }
 

@@ -72,6 +72,10 @@ Campo com formação (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 4-5-1), 11 titulares como ca
 
 Visual de videogame (classes `f27__*` e `c27*` no style.css): campo escuro em perspectiva, cartas em escudo por nível (bronze < 2,4 ≤ prata < 3,2 ≤ ouro < 4 ≤ especial azul), espinha com brilho. **Entrosamento** = jogos que cada dupla de posições vizinhas jogou junta nos últimos 4 semestres (8+ = verde). **Atributos 1–99** na carta aberta = percentil do atleta na categoria (ATQ gols/jogo, APR aproveitamento, IMP impacto, PRE presença, EXP jogos, NOT nota; goleiro tem DEF = gols sofridos). Tocar em outro jogador só abre a carta dele; trocar de lugar é pelo botão 🔄 (evita troca sem querer, como o Deba no gol).
 
+## Aba Testes: qual nota acerta mais (04/12/2026)
+
+Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. A nota do montador ainda **não** usa o saldo ajustado (decisão pendente).
+
 ## Ideias guardadas para depois (04/12/2026)
 
 Em ordem de impacto:
