@@ -11,7 +11,7 @@ Projeto de estatísticas não oficiais da Turma do Bagaço, montadas a partir do
 - Azul principal `#173c80`, azul escuro `#0f254c`, dourado de destaque `#efbf39`, texto `#3d3d3d`
 - Fontes: Montserrat (títulos) e Roboto (texto)
 - Tema WordPress do site: The7, com plugin "Football Leagues by AnWPPro"
-- O logo oficial (mascote) não foi usado no app; o ícone é um "B" próprio. Só trocar se a organização autorizar.
+- A Presidência liberou o uso do logo oficial (mascote) no app.
 
 ## O que tem nos dados
 
@@ -49,12 +49,11 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 
 ## Plano
 
-1. **Fase 1 (em andamento):** app de visualização. Falta: recuperar o scraper e automatizar a atualização; entender 2023-2º sem.
+1. **Fase 1 (no ar):** app de visualização com atualização automática (scraper em `scraper/`, GitHub Actions). Falta entender 2023-2º sem.
 2. **Fase 2 (futuro):** área do coordenador de cada time. Confirmação de presença hoje é pelo WhatsApp, cada coordenador do seu jeito. Ideia: link da partida mandado no grupo, jogador toca no nome pra confirmar (sem login), coordenador vê quem confirmou e quem está suspenso. Testar com um time antes de expandir.
 
 ## Pendências
 
-- O código do scraper não está aqui: ficou na outra conversa. Mova aquela conversa para este projeto ou cole o script aqui.
 - Falar com a organização da liga antes de divulgar o app.
 
 ## Estado em 04/12/2026 (para quem abrir uma sessão nova)
