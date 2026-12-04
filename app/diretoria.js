@@ -103,26 +103,40 @@ function atletas(posAjuste = {}, opts = {}) {
 const catPorIdade = i => LIGAS.find(L => (i ?? 50) <= L.ate).cat;
 
 // ---------- Sorteio equilibrado ----------
-function montar(grupo, nTimes) {
+// posição usada no equilíbrio: a específica quando existe (Zagueiro, Lateral, Volante, Meia, Atacante); senão o grupo
+const chavePos = (det, pos) => det && det !== 'Goleiro' ? det : ({ d: 'Defesa', m: 'Meio', a: 'Ataque' })[pos] || '';
+const PESOS_EQ = { nota: { n: 10, p: 1 }, ambos: { n: 10, p: 6 }, posicao: { n: 4, p: 15 } };
+function montar(grupo, nTimes, modo = 'ambos') {
+  const W = PESOS_EQ[modo] || PESOS_EQ.ambos;
   const times = Array.from({ length: nTimes }, () => []);
   // um goleiro por time (os melhores pela nota); os que sobrarem ficam para a Diretoria decidir
   const gks = grupo.filter(a => a.goleiro).sort((a, b) => b.nota - a.nota);
   gks.slice(0, nTimes).forEach((a, i) => times[i].push(a));
   const sobra = gks.slice(nTimes);
-  // linha: o time com goleiro mais fraco escolhe primeiro, depois "cobrinha"
-  const linha = grupo.filter(a => !a.goleiro).sort((a, b) => b.nota - a.nota || a.idade - b.idade);
-  const ordemGk = times.map((t, i) => i).sort((x, y) => (times[x][0]?.nota || 0) - (times[y][0]?.nota || 0));
-  linha.forEach((a, i) => { const r = Math.floor(i / nTimes), k = i % nTimes; times[ordemGk[r % 2 ? nTimes - 1 - k : k]].push(a); });
-  // troca jogadores de linha entre times enquanto melhora o equilíbrio (nota, idade, participação)
+  // linha: distribui POSIÇÃO POR POSIÇÃO (todos os zagueiros, depois os laterais...), cada atleta indo
+  // para o time que tem menos gente daquela posição e, no empate, a menor soma de notas
+  const linha = grupo.filter(a => !a.goleiro);
+  const porChave = {}; for (const a of linha) (porChave[chavePos(a.det, a.pos1)] ||= []).push(a);
+  const soma = t => t.reduce((s, a) => s + a.nota, 0);
+  for (const k of Object.keys(porChave).sort((x, y) => porChave[y].length - porChave[x].length))
+    for (const a of porChave[k].sort((x, y) => y.nota - x.nota)) {
+      const alvo = [...times].sort((x, y) => x.filter(b => chavePos(b.det, b.pos1) === k).length - y.filter(b => chavePos(b.det, b.pos1) === k).length || x.length - y.length || soma(x) - soma(y))[0];
+      alvo.push(a);
+    }
+  // troca jogadores de linha entre times enquanto melhora o equilíbrio
+  const chaves = [...new Set(linha.map(a => chavePos(a.det, a.pos1)))];
   const media = (t, k) => t.reduce((s, a) => s + a[k], 0) / (t.length || 1);
+  const variancia = ns => { const mu = ns.reduce((x, y) => x + y, 0) / ns.length; return ns.reduce((x, n) => x + (n - mu) ** 2, 0); };
   const custo = () => {
-    const v = k => { const ms = times.map(t => media(t, k)), mu = ms.reduce((s, x) => s + x, 0) / ms.length; return ms.reduce((s, x) => s + (x - mu) ** 2, 0); };
-    // posições equilibradas: cada time com quantidade parecida de defensores, meias e atacantes
-    const vp = ['d', 'm', 'a'].reduce((s, k) => { const ns = times.map(t => t.filter(a => a.pos1 === k).length), mu = ns.reduce((x, y) => x + y, 0) / ns.length; return s + ns.reduce((x, n) => x + (n - mu) ** 2, 0); }, 0);
-    return v('nota') * 10 + v('idade') / 4 + v('porSem') / 2 + vp * 2;
+    const v = k => variancia(times.map(t => media(t, k)));
+    // posições: titular conta 1, 2ª posição conta meio (quem joga em duas cobre as duas)
+    const cobre = (t, k) => t.reduce((s, a) => s + (chavePos(a.det, a.pos1) === k ? 1 : chavePos(a.det2, a.pos2) === k ? .5 : 0), 0);
+    const vp = chaves.reduce((s, k) => s + variancia(times.map(t => cobre(t, k))), 0);
+    const vg = ['d', 'm', 'a'].reduce((s, k) => s + variancia(times.map(t => t.filter(a => a.pos1 === k).length)), 0);
+    return v('nota') * W.n + (vp + vg) * W.p + v('idade') / 4 + v('porSem') / 2 + variancia(times.map(t => t.length)) * 20;
   };
   let melhor = custo();
-  for (let it = 0; it < 4000; it++) {
+  for (let it = 0; it < 6000; it++) {
     const i = Math.floor(Math.random() * nTimes), j = Math.floor(Math.random() * nTimes); if (i === j) continue;
     const ti = times[i].filter(a => !a.goleiro), tj = times[j].filter(a => !a.goleiro); if (!ti.length || !tj.length) continue;
     const a = ti[Math.floor(Math.random() * ti.length)], b = tj[Math.floor(Math.random() * tj.length)];
@@ -434,6 +448,8 @@ PAGES.diretoria = q => {
 
   // aba Times
   const modo = q.get('modo') || 'lista';
+  const resumoPos = t => { const c = {}; for (const a of t) { const k = a.goleiro ? 'GOL' : (a.det || POSN[a.pos1]).slice(0, 3).toUpperCase(); c[k] = (c[k] || 0) + 1; } return ['GOL', 'ZAG', 'LAT', 'DEF', 'VOL', 'MEI', 'ATA'].filter(k => c[k]).map(k => c[k] + ' ' + k).join(', '); };
+  const eq = st.cfg.equilibrio || 'ambos';
   const blocos = LIGAS.map(L => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
     let ids = st.times[L.cat];
@@ -448,7 +464,7 @@ PAGES.diretoria = q => {
       if (JSON.stringify(ids) !== antes) salvar(st);
     }
     const valido = ids && Array.isArray(ids.t) && ids.t.length === L.times.length;
-    if (!valido) { const r = montar(grupo, L.times.length); ids = { t: r.times.map(t => t.map(a => a.p)), s: r.sobra.map(a => a.p) }; st.times[L.cat] = ids; salvar(st); }
+    if (!valido) { const r = montar(grupo, L.times.length, st.cfg.equilibrio); ids = { t: r.times.map(t => t.map(a => a.p)), s: r.sobra.map(a => a.p) }; st.times[L.cat] = ids; salvar(st); }
     const times = ids.t.map(t => t.map(p => porP[p]));
     const sobra = ids.s.map(p => porP[p]);
     const med = (t, k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
@@ -467,6 +483,7 @@ PAGES.diretoria = q => {
     }
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
+      <div class="muted small">Resumo por posição: ${times.map((t, i) => `<b>${esc(L.times[i])}</b> ${resumoPos(t)}`).join(' · ')}</div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
         ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas${t.some(a => a.part === 'duvida') ? ` (${t.filter(a => a.part === 'duvida').length} ❓)` : ''} · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
         ${t.sort(porPosicao).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : esc(posTxt(a, 1)) + ' · '}${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span>
@@ -476,7 +493,8 @@ PAGES.diretoria = q => {
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
   $('#app').innerHTML = head + painel() + `<div class="card sec small">❓ = participação em dúvida; quem a Diretoria marcou como "Não" fica fora. Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
-    ${filtro('times')}<div class="seg" style="margin:10px 0 0 6px">${[['lista', '☰ Lista'], ['campo', '⚽ Campo']].map(([k, n]) => `<a class="segl ${modo === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', modo: k })}">${n}</a>`).join('')}</div>${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
+    ${filtro('times')}<div class="card sec small"><b>Ao sortear, equilibrar por:</b> <div class="seg" style="margin:6px 0 4px">${[['nota', 'Só nota'], ['ambos', 'Nota e posição'], ['posicao', 'Posição primeiro']].map(([k, n]) => `<a class="segl ${eq === k ? 'on' : ''}" href="#" data-eq="${k}">${n}</a>`).join('')}</div><div class="muted">Os atletas são distribuídos posição por posição (zagueiros, laterais, volantes, meias, atacantes), para cada time ter um elenco completo, e depois o app troca jogadores entre times até as notas ficarem parecidas. Quem tem 2ª posição conta meio ponto nela. Trocar a opção sorteia de novo.</div></div><div class="seg" style="margin:10px 0 0 6px">${[['lista', '☰ Lista'], ['campo', '⚽ Campo']].map(([k, n]) => `<a class="segl ${modo === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', modo: k })}">${n}</a>`).join('')}</div>${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
+  $('#app').querySelectorAll('[data-eq]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (!confirm('Sortear todos os times de novo com esse equilíbrio? As trocas manuais serão perdidas.')) return; st.cfg.equilibrio = b.dataset.eq; st.times = {}; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {
     const ids = st.times[sel.dataset.cat], p = sel.dataset.mover;
