@@ -162,6 +162,9 @@ PAGES.mais = () => {
       ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento, julgamentos, código e estatuto')}
       ${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
+    <h3 class="sec">Diretoria</h3><div class="menu">
+      ${item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América')}
+    </div>
     <h3 class="sec">Institucional</h3><div class="menu">
       ${SITE.paginas.filter(p => ['quem-faz-parte', 'nossa-historia', 'fundacao', 'comissao-de-disciplina', 'ouvidoria'].includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo), p.id === 'quem-faz-parte' ? 'Presidência, diretoria e conselhos' : '')).join('')}
     </div>

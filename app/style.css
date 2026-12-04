@@ -239,3 +239,9 @@ h1 .badge { vertical-align: 6px; }
 .coment:last-child { border-bottom: 0; }
 .coment p { margin: 2px 0 0; white-space: pre-line; }
 .coment a { color: var(--brand); font-weight: 600; }
+.time { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--bg); }
+.time__h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-family: Montserrat, sans-serif; }
+.tl { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.tl:last-child { border-bottom: 0; }
+.tl select { font-size: 12px; padding: 3px 4px; max-width: 120px; }
+.busca2 { width: 100%; font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-bottom: 8px; }
