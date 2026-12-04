@@ -33,8 +33,12 @@ PAGES.sumulas = q => {
     for (const m of lidos) { const s = SU[m.id]; if (s[3]) um(s[3], 'arb', m); for (const a of s[4] || []) um(a, 'asst', m); }
     const rows = Object.values(t).map(o => ({ ...o, nome: Object.entries(o.nomes).sort((a, b) => b[1] - a[1])[0][0], tot: o.arb + o.asst, gpj: o.arb ? o.g / o.arb : 0, ypj: o.arb ? o.y / o.arb : 0 }));
     const tot = rows.reduce((a, r) => (a.j += r.arb, a.y += r.y, a.g += r.g, a), { j: 0, y: 0, g: 0 });
-    const mY = tot.y / (tot.j || 1);
-    for (const r of rows) r.rigor = r.arb >= 5 ? r.ypj / mY : null;
+    // rigor: pontos de cartão (amarelo 1, vermelho 2) comparados com o esperado nas categorias que ele apitou
+    const pc = m => m.ev.reduce((s2, [x]) => s2 + (x === 'Y' ? 1 : x === 'R' ? 2 : x === 'Y2' ? 3 : 0), 0);
+    const catM = {}; for (const m of lidos) { const o = catM[m.cat] ||= { j: 0, p: 0 }; o.j++; o.p += pc(m); }
+    const esp = {}, real = {};
+    for (const m of lidos) { const k2 = norm(SU[m.id][3]); if (!k2) continue; esp[k2] = (esp[k2] || 0) + catM[m.cat].p / catM[m.cat].j; real[k2] = (real[k2] || 0) + pc(m); }
+    for (const r of rows) r.rigor = r.arb >= 5 && esp[r.k] ? real[r.k] / esp[r.k] : null;
     table([
       { k: 'nome', h: 'Árbitro', f: r => `<a href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'arb', a: r.k })}"><b>${esc(r.nome)}</b></a>` },
       { k: 'arb', h: 'Apitou', n: 1 }, { k: 'asst', h: 'Assistente', n: 1 },
@@ -42,10 +46,10 @@ PAGES.sumulas = q => {
       { k: 'y', h: 'Amarelos', n: 1 },
       { k: 'ypj', h: 'Amarelos/jogo', n: 1, f: r => r.arb ? dec(r.y, r.arb) : '–' },
       { k: 'r', h: 'Vermelhos', n: 1 },
-      { k: 'rigor', h: 'Rigor', t: 'Rigor (cartões x média)', n: 1, f: r => r.rigor == null ? '<span class="muted">–</span>' : `<span class="${r.rigor > 1.15 ? 'neg' : r.rigor < .85 ? 'pos' : ''}">${r.rigor > 1.15 ? 'rigoroso' : r.rigor < .85 ? 'deixa jogar' : 'na média'}</span>`, sv: r => r.rigor ?? -1 },
+      { k: 'rigor', h: 'Rigor', t: 'Rigor (cartões x esperado)', n: 1, f: r => r.rigor == null ? '<span class="muted">–</span>' : `<span class="${r.rigor > 1.15 ? 'neg' : r.rigor < .85 ? 'pos' : ''}" title="${Math.round(100 * r.rigor)}% do esperado">${r.rigor > 1.15 ? 'rigoroso' : r.rigor < .85 ? 'deixa jogar' : 'na média'} <span class="muted small">${r.rigor >= 1 ? '+' : ''}${Math.round(100 * (r.rigor - 1))}%</span></span>`, sv: r => r.rigor ?? -1 },
       { k: 'ult', h: 'Última vez', f: r => r.ult ? fmtDate(r.ult) : '–' },
     ], rows, { sortKey: 'arb' })($('#tsu'));
-    $('#extra').innerHTML = `<p class="muted small sec">Toque no nome para ver tudo do árbitro. Média geral: ${dec(tot.y, tot.j)} amarelos e ${dec(tot.g, tot.j)} gols por jogo. "Rigor" compara os amarelos por jogo dele com essa média (só com 5+ jogos). Nomes escritos de jeitos diferentes (com ou sem acento) foram juntados.</p>`;
+    $('#extra').innerHTML = `<p class="muted small sec">Toque no nome para ver tudo do árbitro. Média geral: ${dec(tot.y, tot.j)} amarelos e ${dec(tot.g, tot.j)} gols por jogo. "Rigor" soma os cartões que ele deu (amarelo vale 1, vermelho 2) e compara com o que se esperaria nas categorias que ele apitou, porque a Sênior tem mais cartões que a Master. Acima de +15% é rigoroso; abaixo de −15%, deixa jogar. Só com 5+ jogos. Nomes escritos de jeitos diferentes (com ou sem acento) foram juntados.</p>`;
     return;
   }
   const t = {}; let semId = 0;
