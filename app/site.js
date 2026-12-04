@@ -17,7 +17,7 @@ const rodada = (ms, titulo) => {
   const porCat = {};
   for (const m of ms) (porCat[m.cat] ||= []).push(m);
   return `<div class="card"><h2>${titulo} <span class="muted small" style="text-transform:none;letter-spacing:0">· ${fmtDate(ms[0].date)}</span></h2>
-    ${Object.entries(porCat).map(([c, l]) => `<div class="muted small sub">${esc(c)}</div>${l.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m).replace(`<span class="dt muted small">${fmtDate(m.date)} · ${esc(m.cat)}</span>`, `<span class="dt muted small">${esc(m.time)}</span>`)).join('')}`).join('')}</div>`;
+    ${Object.entries(porCat).map(([c, l]) => `<div class="muted small sub">${esc(c)}</div>${l.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}`).join('')}</div>`;
 };
 
 // ---------- Cartões: suspensos e pendurados (Regulamento 2º sem 2026, art. 36) ----------

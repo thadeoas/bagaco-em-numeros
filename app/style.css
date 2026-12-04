@@ -406,3 +406,6 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .camp__n { color: var(--muted); font-size: 13px; margin: 4px 0 6px; }
 .score .team .badge { margin-bottom: 6px; }
 @media (max-width: 760px) { .match-row .dt { grid-column: auto; font-size: inherit; } }
+
+.sumula summary { cursor: pointer; padding: 2px 0; }
+.sumula img { width: 100%; max-width: 720px; display: block; margin: 10px auto 6px; border-radius: 10px; }

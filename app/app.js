@@ -60,7 +60,7 @@ document.addEventListener('error', event => {
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
 const matches = D.M.map(r => ({
   id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
-  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [],
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [], sumula: r[17] || null, local: r[18] || null,
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 // gols de jogadores de bolsa, lidos dos comentários dos jogos (scraper/bolsa.py)
@@ -326,7 +326,7 @@ function pageMatch(id) {
   const lineup = l => l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
-    <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}</div>
+    <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}${m.local ? ' · ' + esc(m.local) : ''}</div>
       <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
       ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
     ${m.fin ? '' : (() => {
@@ -339,6 +339,7 @@ function pageMatch(id) {
         <div class="card sec"><h2>Confronto direto</h2>${h2h.length ? `<div class="muted small">Jogos entre ${esc(nh)} e ${esc(na)} na ${esc(m.cat)}, em todas as temporadas</div>${h2h.slice(0, 8).map(x => matchRow(x)).join('')}` : `<div class="muted">Primeiro encontro entre ${esc(nh)} e ${esc(na)} na ${esc(m.cat)}.</div>`}</div>
         <div class="muted small sec">Escalação, gols e cartões aparecem aqui depois que o resultado for lançado no site oficial.</div>`;
     })()}
+    ${m.sumula ? `<details class="card sec sumula"><summary><b>Súmula do jogo</b> <span class="muted small">foto do site oficial: bolsa, presenças, árbitro e destaque do jogo</span></summary><a href="${esc(m.sumula)}" target="_blank" rel="noopener"><img src="${esc(m.sumula)}" alt="Súmula de ${esc(cname(m.home))} × ${esc(cname(m.away))}" loading="lazy"></a><div class="muted small">Toque na imagem para abrir em tamanho real.</div></details>` : ''}
     ${m.fin ? `<div class="grid g2 sec">
       <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
       <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}</div>

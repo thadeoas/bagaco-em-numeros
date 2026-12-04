@@ -167,8 +167,17 @@ def ler_jogo(url, D):
     mp = re.search(r"P[êe]naltis\s*:?\s*(\d+)\s*[-x×]\s*(\d+)", w.get_text(" ", strip=True), re.I)
     if mp:
         pen = [int(mp.group(1)), int(mp.group(2))]
+    # súmula (foto do "Resumo do Jogo") e local do jogo
+    sumula = None
+    for im in soup.select(".match-summary img, .anwp-b-wrap img, .entry-content img"):
+        src = im.get("data-src") or im.get("src") or ""
+        if re.search(r"/uploads/\d{4}/\d{2}/.+\.(jpe?g|png|webp)", src, re.I) and not re.search(r"logo|time_|escudo", src, re.I):
+            sumula = re.sub(r"-\d+x\d+(\.\w+)$", r"\1", src.split("?")[0])
+            break
+    loc = w.select_one(".match__stadium-title")
+    local = loc.get_text(" ", strip=True) if loc else None
     return [jid, data, hora, temporada(data), categoria(comp + " " + D["C"][clubes[0]][0]), comp,
-            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos, pen, coord, coments]
+            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos, pen, coord, coments, sumula, local]
 
 
 def fotos(D):
@@ -252,7 +261,9 @@ def main():
         if REQS["n"] >= MAX_REQ:
             print("Limite de acessos desta execução atingido; continua na próxima.")
             break
-        if len(m) < 17 and m[10]:
+        # relê jogos antigos sem os campos novos e os das últimas 6 semanas (comentários de bolsa chegam depois)
+        recente = m[1] >= (datetime.date.today() - datetime.timedelta(days=42)).isoformat()
+        if m[10] and (len(m) < 19 or recente):
             try:
                 D["M"][i] = ler_jogo(f"{BASE}/jogo/{m[0]}/", D)
                 time.sleep(0.4)
