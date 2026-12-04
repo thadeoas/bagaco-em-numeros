@@ -1,6 +1,6 @@
 # Fotos para conferir
 
-Rosto não encontrado automaticamente; o recorte usou a parte de cima da foto.
+Rosto não encontrado automaticamente; o app mostra a foto original desses atletas.
 
 - Andre Oliveira (`andre-oliveira`)
 - Cacu - Goleiro (`cacu-goleiro`)
