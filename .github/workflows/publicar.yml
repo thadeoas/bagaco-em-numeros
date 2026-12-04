@@ -6,7 +6,7 @@ on:
     paths: ["app/**"]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Atualizar dados"]
+    workflows: ["Atualizar dados", "Recortar rostos"]
     types: [completed]
 
 permissions:

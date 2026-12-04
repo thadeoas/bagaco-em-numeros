@@ -106,9 +106,11 @@ for arq in PASTA.glob("r*.jpg"):
     if arq.name not in set(saida.values()):
         arq.unlink()
 
-SAIDA.write_text("window.BAGACO_ROSTO=" + json.dumps(saida, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + ";\n", encoding="utf8")
+# só entra no app quem teve o rosto encontrado; os outros continuam com a foto original
+usar = {p: n for p, n in saida.items() if p not in set(sem_rosto)}
+SAIDA.write_text("window.BAGACO_ROSTO=" + json.dumps(usar, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + ";\n", encoding="utf8")
 CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf8")
-linhas = ["# Fotos para conferir", "", "Rosto não encontrado automaticamente; o recorte usou a parte de cima da foto.", ""]
+linhas = ["# Fotos para conferir", "", "Rosto não encontrado automaticamente; o app mostra a foto original desses atletas.", ""]
 linhas += [f"- {P.get(p, p)} (`{p}`)" for p in sorted(sem_rosto)]
 if erros:
     linhas += ["", "## Não deu para baixar", ""] + [f"- {e}" for e in erros]

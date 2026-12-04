@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: rostos
@@ -39,9 +38,3 @@ jobs:
           git pull --rebase origin main
           git push
           echo "mudou=1" >> "$GITHUB_OUTPUT"
-      # push feito pelo robô não dispara outro workflow: chama a publicação do app
-      - name: Publicar o app
-        if: steps.salvar.outputs.mudou == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publicar.yml --ref main
