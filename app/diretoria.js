@@ -368,10 +368,9 @@ PAGES.diretoria = q => {
         <div class="nota-prog"><i style="width:${pct}%"></i></div>
         <div class="muted small">${feitos} de ${total} avaliados${fcat ? ' na ' + esc(fcat) : ''} · faltam ${faltam.length}</div>
         <div class="nota-at">${foto(a.p)}<div><h2>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}</h2><div class="muted">${esc(a.cat)} · ${a.idade ?? '?'} anos · ${esc(a.goleiro ? 'Goleiro' : posTxt(a))}${a.part === 'duvida' ? ' · ❓ participação em dúvida' : ''}</div>
-          ${a.novo ? '' : `<a class="small" href="#/jogador/${encodeURIComponent(a.p)}">ver ficha completa</a>`}</div></div>
+          <div class="nota-lk">${a.novo ? '' : `<a class="small" href="#/jogador/${encodeURIComponent(a.p)}">ver ficha</a>`}<button class="nota-esp ${(st.esp[eu] || {})[a.p] ? 'on' : ''}" id="notaEsp" aria-pressed="${!!(st.esp[eu] || {})[a.p]}" title="Espinha: jogador-chave (poucos por liga)">🦴 espinha</button></div></div></div>
         <div class="nota-nums">${nums}</div>
         <div class="muted small">Números dos últimos 4 semestres. Compare com os atletas da <b>${esc(a.cat)}</b>: 3 é um jogador na média da categoria. ${outros ? `${outros} diretor(es) já avaliaram.` : ''}</div>
-        <button class="nota-esp ${(st.esp[eu] || {})[a.p] ? 'on' : ''}" id="notaEsp" aria-pressed="${!!(st.esp[eu] || {})[a.p]}">🦴 ${(st.esp[eu] || {})[a.p] ? 'Marcado como espinha' : 'É espinha? (jogador-chave)'}</button>
         <div class="nota-bts">${[[1, 'fraco'], [2, 'abaixo'], [3, 'na média'], [4, 'bom'], [5, 'destaque']].map(([n, r]) => `<button class="nota-b" data-nota="${n}"><b>${n}</b><span>${r}</span></button>`).join('')}</div>
         <div class="filters" style="justify-content:space-between"><button class="btn" id="notaVolta" ${NOTA_HIST.length ? '' : 'disabled'}>↩️ Voltar</button><button class="btn" data-nota="0" title="Não entra na média deste atleta">Não conheço</button><button class="btn" id="notaPula">Pular ›</button></div>
         <div class="small nota-salvo" id="notaSalvo" role="status"></div><div class="muted small" style="text-align:center">No computador dá para usar as teclas 1 a 5 e E para espinha.${quemJa.length > 1 || (quemJa[0] && quemJa[0][0] !== eu) ? '<br>Andamento: ' + quemJa.map(([k, n]) => `${esc(k)} ${n}`).join(' · ') : ''}<br><a href="#" id="trocaEu">Não é ${esc(eu)}? Trocar</a></div></div>`;
@@ -389,7 +388,7 @@ PAGES.diretoria = q => {
       const dar = n => { const m = st.notas[eu] ||= {}; NOTA_HIST.push([a.p, m[a.p]]); m[a.p] = n; salvar(st); PAGES.diretoria(q); };
       $('#app').querySelectorAll('[data-nota]').forEach(b => b.onclick = () => dar(+b.dataset.nota));
       $('#notaPula').onclick = () => { NOTA_PULADOS.add(a.p); NOTA_HIST.push([a.p, 'pulou']); PAGES.diretoria(q); };
-      const espT = () => { const m = st.esp[eu] ||= {}; if (m[a.p]) delete m[a.p]; else m[a.p] = 1; salvar(st); const on = !!m[a.p], b = $('#notaEsp'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = '🦴 ' + (on ? 'Marcado como espinha' : 'É espinha? (jogador-chave)'); };
+      const espT = () => { const m = st.esp[eu] ||= {}; if (m[a.p]) delete m[a.p]; else m[a.p] = 1; salvar(st); const on = !!m[a.p], b = $('#notaEsp'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
       $('#notaEsp').onclick = espT;
       NOTA_TECLA = n => n === 'e' ? espT() : dar(n);
     } else NOTA_TECLA = null;
