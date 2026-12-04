@@ -265,8 +265,77 @@ PAGES.recordes = () => {
       <div class="card"><h2>🎯 Mais jogos seguidos marcando</h2>${L(S.score, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
       <div class="card"><h2>🗓️ Mais temporadas</h2>${L(longevity, s => `${plink(s.p)}<div class="muted small">${s.j} jogos</div>`, s => s.seasons.size)}</div>
-    </div>`;
+    </div>
+    ${curiosidades(L, mlink, per)}`;
 };
+
+// ---------- Curiosidades cruzando os dados: goleiros, idades, duplas, coordenadores, destaques ----------
+function curiosidades(L, mlink, per) {
+  const F = B.D.F || {}, SU = B.D.SU || {};
+  const ord = fin.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  // goleiros: mesmo critério da página de goleiros (um goleiro na escalação, ou gols atribuídos pela súmula)
+  const gkJ = {};
+  for (const m of ord) for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
+    const gks = list.filter(x => x[2] === 'g'), expl = gks.filter(x => x[4] != null);
+    const conta = expl.length ? expl.map(x => [x[0], x[4]]) : gks.length === 1 ? [[gks[0][0], side === 'h' ? m.as : m.hs]] : [];
+    for (const [p, c] of conta) (gkJ[p] ||= []).push({ m, c, r: resultFor(m, side) });
+  }
+  const gk = Object.entries(gkJ).map(([p, l]) => {
+    let seq = 0, best = { n: 0 }, ini = null;
+    for (const x of l) { if (!x.c) { if (!seq) ini = x.m.date; seq++; if (seq > best.n) best = { n: seq, from: ini, to: x.m.date }; } else seq = 0; }
+    const gs = l.reduce((t, x) => t + x.c, 0);
+    return { p, j: l.length, cs: l.filter(x => !x.c).length, gs, media: gs / l.length, seq: best, v: l.filter(x => x.r === 'V').length };
+  });
+  const top = (arr, f, n = 8) => arr.slice().sort(f).slice(0, n);
+  const gkCs = top(gk, (a, b) => b.cs - a.cs || b.j - a.j);
+  const gkMedia = top(gk.filter(x => x.j >= 15), (a, b) => a.media - b.media);
+  const gkSeq = top(gk.filter(x => x.seq.n >= 2), (a, b) => b.seq.n - a.seq.n);
+  const gkJogos = top(gk, (a, b) => b.j - a.j);
+  // idade de quem marcou (mês/ano de nascimento do site)
+  const idade = (p, d) => { const n = F[p]?.n; if (!n) return null; const [a, mm] = n.split('-').map(Number), [y, m] = d.split('-').map(Number); return y - a - (m < mm ? 1 : 0); };
+  const golsIdade = [];
+  for (const m of ord) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) { const i = idade(p, m.date); if (i != null && i > 15 && i < 95) golsIdade.push({ p, m, i }); }
+  const unico = arr => { const vist = new Set(); return arr.filter(x => !vist.has(x.p) && vist.add(x.p)); };
+  const velhos = unico(golsIdade.slice().sort((a, b) => b.i - a.i || b.m.date.localeCompare(a.m.date))).slice(0, 8);
+  const novos = unico(golsIdade.slice().sort((a, b) => a.i - b.i || a.m.date.localeCompare(b.m.date))).slice(0, 8);
+  // duplas: mais jogos juntos no mesmo time e melhor aproveitamento (mínimo 25 jogos)
+  const du = {};
+  for (const m of ord) for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
+    const r = resultFor(m, side), ids = list.map(x => x[0]).sort();
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const o = du[ids[i] + '|' + ids[j]] ||= { a: ids[i], b: ids[j], j: 0, pts: 0 }; o.j++; o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0; }
+  }
+  const duplas = Object.values(du), duJ = top(duplas, (a, b) => b.j - a.j), duAp = top(duplas.filter(x => x.j >= 25), (a, b) => b.pts / b.j - a.pts / a.j || b.j - a.j);
+  // quem defendeu mais clubes diferentes (pelo nome do clube)
+  const clubes = allPlayers().map(p => ({ p, n: new Set(PI[p].apps.map(a => cname(a.side === 'h' ? a.m.home : a.m.away))).size, j: PI[p].apps.length }));
+  const rodados = top(clubes, (a, b) => b.n - a.n || b.j - a.j);
+  // cartões
+  const cart = allPlayers().map(p => aggregate(p)).map(s => ({ p: s.p, c: s.y + 2 * s.r, y: s.y, r: s.r, j: s.j }));
+  const brabos = top(cart.filter(x => x.c), (a, b) => b.c - a.c || a.j - b.j);
+  // coordenadores: aproveitamento dos times que coordenaram (mínimo 2 semestres)
+  const co = {};
+  for (const m of ord) if (m.coord) m.coord.forEach((p, i) => { if (!p || String(p).startsWith('nome:')) return; const side = i ? 'a' : 'h', r = resultFor(m, side), o = co[p] ||= { p, j: 0, pts: 0, sem: new Set() }; o.j++; o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0; o.sem.add(m.season); });
+  const coords = top(Object.values(co).filter(x => x.sem.size >= 2), (a, b) => b.pts / b.j - a.pts / a.j);
+  // destaques do jogo (súmulas)
+  const de = {}; for (const [, x] of Object.entries(SU)) if (x[2]) de[x[2]] = (de[x[2]] || 0) + 1;
+  const destaques = top(Object.entries(de).map(([p, n]) => ({ p, n })), (a, b) => b.n - a.n);
+  const gkl = r => `${plink(r.p)}<div class="muted small">${r.j} jogos · ${dec(r.gs, r.j)} gol sofrido por jogo</div>`;
+  return `<h2 class="sec">🧤 Goleiros</h2><div class="grid g3">
+      <div class="card"><h2>Mais jogos sem sofrer gol</h2>${L(gkCs, gkl, r => r.cs)}</div>
+      <div class="card"><h2>Menos gols sofridos por jogo</h2><div class="muted small">mínimo de 15 jogos</div>${L(gkMedia, r => `${plink(r.p)}<div class="muted small">${r.gs} gols em ${r.j} jogos</div>`, r => dec(r.gs, r.j))}</div>
+      <div class="card"><h2>Mais jogos seguidos sem sofrer gol</h2>${L(gkSeq, r => plink(r.p) + per(r.seq), r => r.seq.n)}</div>
+      <div class="card"><h2>Goleiros com mais jogos</h2>${L(gkJogos, r => `${plink(r.p)}<div class="muted small">${r.v} vitórias</div>`, r => r.j)}</div>
+    </div>
+    <h2 class="sec">🔎 Cruzando os dados</h2><div class="grid g3">
+      <div class="card"><h2>👴 Gol mais veterano</h2>${L(velhos, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
+      <div class="card"><h2>🧒 Gol mais jovem</h2>${L(novos, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
+      <div class="card"><h2>🤝 Duplas que mais jogaram juntas</h2>${L(duJ, r => `${plink(r.a)} e ${plink(r.b)}<div class="muted small">aproveitamento ${pct(r.pts, 3 * r.j)}</div>`, r => r.j)}</div>
+      <div class="card"><h2>🏆 Duplas que mais ganham</h2><div class="muted small">mínimo de 25 jogos juntos</div>${L(duAp, r => `${plink(r.a)} e ${plink(r.b)}<div class="muted small">${r.j} jogos juntos</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      <div class="card"><h2>🔁 Mais clubes defendidos</h2>${L(rodados, r => `${plink(r.p)}<div class="muted small">${r.j} jogos</div>`, r => r.n)}</div>
+      <div class="card"><h2>🟨 Mais cartões</h2><div class="muted small">vermelho conta 2</div>${L(brabos, r => `${plink(r.p)}<div class="muted small">${r.y} amarelos · ${r.r} vermelhos em ${r.j} jogos</div>`, r => r.c)}</div>
+      <div class="card"><h2>📋 Coordenadores que mais ganham</h2><div class="muted small">mínimo de 2 semestres coordenando</div>${L(coords, r => `${plink(r.p)}<div class="muted small">${r.sem.size} semestres · ${r.j} jogos</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      ${destaques.length ? `<div class="card"><h2>⭐ Mais vezes destaque do jogo</h2><div class="muted small">súmulas lidas até agora</div>${L(destaques, r => plink(r.p), r => r.n)}</div>` : ''}
+    </div>`;
+}
 
 // ---------- Cartão do jogador (imagem para compartilhar) ----------
 function drawCard(p) {
