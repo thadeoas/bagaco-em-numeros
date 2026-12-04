@@ -31,6 +31,11 @@ const foto = p => {
   const f = F[p]?.f, ini = pname(p).split(/\s+[-–]\s+|\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   return f ? `<img class="av" src="${esc(f)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'av av--i\\'>${esc(ini)}</span>'">` : `<span class="av av--i">${esc(ini)}</span>`;
 };
+// ordem de exibição do time: goleiro, defesa, meio, ataque
+const ORDEM_DET = { Goleiro: 0, Zagueiro: 1, Lateral: 2, Volante: 3, Meia: 4, Atacante: 5 };
+const ORDEM_POS = { g: 0, d: 1.5, m: 3.5, a: 5 };
+const ordemPos = a => a.goleiro ? 0 : (a.det in ORDEM_DET ? ORDEM_DET[a.det] : ORDEM_POS[a.pos1] ?? 4);
+const porPosicao = (x, y) => ordemPos(x) - ordemPos(y) || y.nota - x.nota || x.nome.localeCompare(y.nome);
 const dec1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
 // ---------- Atletas: quem jogou em 2026, com números dos últimos 4 semestres ----------
@@ -334,7 +339,7 @@ PAGES.diretoria = q => {
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
         ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas${t.some(a => a.part === 'duvida') ? ` (${t.filter(a => a.part === 'duvida').length} ❓)` : ''} · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
-        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : (a.det ? esc(a.det.slice(0, 3).toUpperCase()) : esc(POSN[a.pos1].slice(0, 3).toUpperCase())) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span>
+        ${t.sort(porPosicao).map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}<br><span class="muted small">${a.part === 'duvida' ? '❓ ' : ''}${a.idade ?? ''}a · ${a.goleiro ? '' : (a.det ? esc(a.det.slice(0, 3).toUpperCase()) : esc(POSN[a.pos1].slice(0, 3).toUpperCase())) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span>
           <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option></select></div>`).join('')}</div>`).join('')}</div>
       ${sobra.length ? `<div class="time sec"><div class="time__h"><b>🧤 Goleiros sem time (${sobra.length})</b></div><div class="muted small">Sobraram depois de um goleiro por time. A Diretoria decide se viram reserva ou mudam de time.</div>
         ${sobra.map(a => `<div class="tl"><span class="quem">${foto(a.p)}<span>🧤 ${esc(a.nome)}<br><span class="muted small">${a.idade ?? ''}a · ${a.nAval ? '★ ' + dec1(a.nota) : 'sug. ' + a.notaAuto}</span></span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
@@ -349,7 +354,7 @@ PAGES.diretoria = q => {
     (sel.value === 's' ? ids.s : ids.t[+sel.value]).push(p); salvar(st); PAGES.diretoria(q);
   });
   $('#copiar').onclick = async () => {
-    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => `• ${porP[p].nome}${porP[p].goleiro ? ' (goleiro)' : ''}${porP[p].novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
+    const txt = LIGAS.map(L => `*${L.liga} – ${L.cat}*\n` + st.times[L.cat].t.map((t, i) => `\n*${L.times[i]}*\n` + t.map(p => porP[p]).sort(porPosicao).map(a => `• ${a.nome} – ${a.goleiro ? 'Goleiro' : a.det || POSN[a.pos1]}${a.novo ? ' (novo)' : ''}`).join('\n')).join('\n')).join('\n\n');
     try { await navigator.clipboard.writeText(txt); $('#copiar').textContent = '✅ Copiado'; } catch { prompt('Copie o texto:', txt); }
   };
 };
