@@ -80,6 +80,14 @@ Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anter
 
 `scraper/rostos.py` (robô "Recortar rostos" no GitHub Actions, roda depois de cada atualização de dados) baixa as fotos do site, acha o rosto com o OpenCV e salva `app/rostos/r<hash>.jpg` (160×160, rosto sempre do mesmo tamanho). `app/rostos.js` liga atleta → arquivo. Fotos em que o rosto não foi achado ficam listadas em `scraper/rostos_revisar.md`.
 
+## Mesa de montagem (Diretoria, 04/12/2026)
+
+Contexto (Thadeo): hoje a Diretoria monta uma prévia dos times numa planilha Excel (mover jogador = copiar e colar célula), depois reúne os coordenadores para concordar. A reclamação é falta de equilíbrio na Sênior: alguns diretores montam time mais forte. A Diretoria usa no PC e na TV (reunião); os atletas, no celular. **Sem atrito**: o app não aponta o "time do diretor"; mostra equilíbrio de forma neutra e guarda o histórico.
+
+Aba `mesa` (agora a primeira e padrão da Diretoria): os times da liga lado a lado + "Sem time"; arrastar no PC, tocar no jogador e "Mover para cá" no celular; quem é movido fica fixado (📌). Força de cada time (40–99) = média das notas dos avaliadores ou sugestão pelos números; régua com o ponto acima/abaixo da média da liga (faixa verde ±0,12 na escala 1–5). Faixa de estado: Equilibrado / Quase lá / Desequilibrado pela diferença entre o mais forte e o mais fraco. "Trocas que equilibram": até 3 trocas de mesma função, sem mexer em fixados, que mais aproximam os times da média. Histórico neutro de alterações (`st.hist`, sincroniza pela planilha). Modo reunião: tela cheia com letra grande. `garantirTimes(L)` é usado pela Mesa e pela aba Times.
+
+Falta (combinado): página "Times 2027" só de consulta para os atletas, depois de aprovado.
+
 ## Ideias guardadas para depois (04/12/2026)
 
 Em ordem de impacto:

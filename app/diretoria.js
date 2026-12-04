@@ -28,7 +28,7 @@ const FORM = {
   '3-5-2': [FS('GOL', 50, 93), FS('ZAG', 24, 70), FS('ZAG', 50, 72), FS('ZAG', 76, 70), FS('LAT', 12, 46), FS('VOL', 35, 52), FS('VOL', 65, 52), FS('LAT', 88, 46), FS('MEI', 50, 33), FS('ATA', 35, 17), FS('ATA', 65, 17)],
   '4-5-1': [FS('GOL', 50, 93), ...DEF4, FS('MEI', 13, 38), FS('VOL', 33, 49), FS('MEI', 50, 35), FS('VOL', 67, 49), FS('MEI', 87, 38), FS('ATA', 50, 15)],
 };
-let CAMPO_SEL = null, CAMPO_JUNTOS = null;   // jogador tocado no modo FIFA e jogos juntos de cada dupla (só na memória)
+let CAMPO_SEL = null, CAMPO_JUNTOS = null, MESA_SEL = null, MESA_TV = false; const MESA_REF = {};   // jogador tocado no modo FIFA e jogos juntos de cada dupla (só na memória)
 const COORD_DE = Object.fromEntries(Object.entries(COORD_2026).filter(([, n]) => n).map(([c, n]) => [n.toLowerCase(), c]));
 const ELENCO_ATUAL = (() => { const o = {}; for (const m of matches) if (m.fin && m.season === B.seasons[0]) for (const [c, list] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of list) o[p + '|' + c] = (o[p + '|' + c] || 0) + 1; return o; })();
 const pesoAval = (quem, p) => { const c = COORD_DE[String(quem).toLowerCase()]; return c && (ELENCO_ATUAL[p + '|' + c] || 0) >= 3 ? PESO_PROPRIO : 1; };
@@ -40,7 +40,7 @@ const nuvem = (() => { try { return JSON.parse(localStorage.getItem(NUVEM_K)) ||
 nuvem.ts ||= {}; nuvem.base ||= {};
 let ultimoPuxar = 0;   // só na memória: ao abrir o app de novo, sempre busca a planilha
 const salvarNuvemCfg = () => { try { localStorage.setItem(NUVEM_K, JSON.stringify(nuvem)); } catch {} };
-const GERAIS = ['campo', 'coord', 'cfg', 'incluir', 'novos', 'removidos', 'fix', 'regras', 'final'];
+const GERAIS = ['hist', 'campo', 'coord', 'cfg', 'incluir', 'novos', 'removidos', 'fix', 'regras', 'final'];
 const chaves = st => {
   const o = {};
   for (const grupo of ['aj', 'times', 'versoes']) for (const [k, v] of Object.entries(st[grupo] || {})) o[grupo + '|' + k] = JSON.stringify(v);
@@ -305,7 +305,7 @@ const desfGuardar = (st, rotulo) => { const h = desfLer(); h.push({ rotulo, quan
 
 // ---------- Página ----------
 PAGES.diretoria = q => {
-  const aba = q.get('aba') || 'atletas', fcat = q.get('cat') || '';
+  const aba = q.get('aba') || 'mesa', fcat = q.get('cat') || '';
   const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
   if (nuvem.url && Date.now() - ultimoPuxar > 15000) puxar(() => { if (location.hash.startsWith('#/diretoria')) PAGES.diretoria(q); });
   const st = carregar(); st.aj ||= {}; st.times ||= {}; st.notas ||= {}; st.cfg ||= {};
@@ -350,11 +350,121 @@ PAGES.diretoria = q => {
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
   const head0 = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
-    <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'nota' ? 'on' : ''}" href="#/diretoria?aba=nota">⭐ Dar notas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'apres' ? 'on' : ''}" href="#/diretoria?aba=apres">📊 Apresentação</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
+    <div class="filters"><a class="btn ${aba === 'mesa' ? 'on' : ''}" href="#/diretoria?aba=mesa${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">Mesa de montagem</a><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria?aba=atletas${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'nota' ? 'on' : ''}" href="#/diretoria?aba=nota">⭐ Dar notas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'apres' ? 'on' : ''}" href="#/diretoria?aba=apres">📊 Apresentação</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
   const nuvemCard = `<details class="card sec nuvem" ${nuvem.url || aba === 'nota' ? '' : 'open'}><summary><b>${nuvem.url ? '☁️ Compartilhado com a Diretoria' : '☁️ Compartilhar com a Diretoria'}</b> <span class="muted small" id="nuvemStatus">${esc(nuvem.url ? nuvem.msg || 'conectado' : 'hoje os ajustes ficam só neste aparelho')}</span></summary>
     <p class="small">Com a planilha da Diretoria ligada, posições, notas de cada avaliador, quem está fora, categorias, times e coordenadores ficam iguais em todos os aparelhos. Cada um continua dando a própria nota; o app faz a média.</p>
     <form id="fnuvem" class="filters"><input name="url" placeholder="Endereço da planilha (termina em /exec)" value="${esc(nuvem.url || '')}" style="flex:1;min-width:220px"><input name="pin" placeholder="Código da Diretoria" value="${esc(nuvem.pin || '')}" style="width:160px"><button class="btn on">${nuvem.url ? 'Salvar' : 'Ligar'}</button>${nuvem.url ? '<button class="btn" type="button" id="nuvemSync">Atualizar agora</button><button class="btn" type="button" id="nuvemOff">Desligar neste aparelho</button>' : ''}</form></details>`;
   const head = head0 + nuvemCard;
+
+  // elencos de uma liga: mantém a montagem salva (tira quem saiu, põe quem chegou no time com menos gente) ou sorteia a primeira
+  const garantirTimes = L => {
+    const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
+    let ids = st.times[L.cat];
+    const noGrupo = new Set(grupo.map(a => a.p));
+    if (ids && Array.isArray(ids.t) && ids.t.length === L.times.length) {
+      const antes = JSON.stringify(ids);
+      ids.t = ids.t.map(t => t.filter(p => noGrupo.has(p))); ids.s = (ids.s || []).filter(p => noGrupo.has(p));
+      const tem = new Set([...ids.t.flat(), ...ids.s]);
+      for (const a of grupo) if (!tem.has(a.p)) { if (a.goleiro && ids.t.every(t => t.some(p => porP[p].goleiro))) ids.s.push(a.p); else (a.goleiro ? ids.t.filter(t => !t.some(p => porP[p].goleiro)) : ids.t).reduce((m, t) => t.length < m.length ? t : m).push(a.p); }
+      if (JSON.stringify(ids) !== antes) salvar(st);
+    }
+    if (!(ids && Array.isArray(ids.t) && ids.t.length === L.times.length)) { const r = montar(grupo, L.times.length, st.cfg.equilibrio, st.fix || {}, st.regras || []); ids = { t: r.times.map(t => t.map(a => a.p)), s: r.sobra.map(a => a.p) }; st.times[L.cat] = ids; salvar(st); }
+    return ids;
+  };
+
+  // ---------- Mesa de montagem: os times lado a lado, mover arrastando ou tocando, equilíbrio sempre à vista ----------
+  if (aba === 'mesa') {
+    const L = LIGAS.find(x => x.cat === fcat) || LIGAS[0];
+    const ids = garantirTimes(L);
+    const forca = a => a.nAval ? a.nota : (a.score ?? a.notaAuto);
+    const o99 = v => Math.round(40 + (v - 1) * 14.75);
+    const medF = l => l.length ? l.reduce((x, a) => x + forca(a), 0) / l.length : 0;
+    const times = ids.t.map(t => t.map(p => porP[p]).filter(Boolean)), sobra = ids.s.map(p => porP[p]).filter(Boolean);
+    const medias = times.map(medF), mLiga = medias.reduce((x, y) => x + y, 0) / medias.length;
+    const dif = Math.max(...medias) - Math.min(...medias);
+    const FAIXA = 0.12;   // até 0,12 de diferença da média da liga (≈2 pontos na escala 40–99) = equilibrado
+    // referência neutra: o sorteio do app sem nada fixado
+    const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
+    const ref = MESA_REF[L.cat + grupo.length] ||= (() => { const r = montar(grupo, L.times.length, st.cfg.equilibrio, {}, st.regras || []); const m = r.times.map(medF); return Math.max(...m) - Math.min(...m); })();
+    const estado = dif <= 2 * FAIXA ? ['ok', 'Equilibrado'] : dif <= 4 * FAIXA ? ['meio', 'Quase lá'] : ['ruim', 'Desequilibrado'];
+    // sugestões de troca: mesma função em campo, sem mexer em quem está fixado, que mais aproximam os times da média
+    const varM = ms => ms.reduce((x, m) => x + (m - mLiga) ** 2, 0);
+    const funcao = a => a.goleiro ? 'g' : a.pos1;
+    const fix = st.fix || {}, sugest = [];
+    for (let x = 0; x < times.length; x++) for (let y = x + 1; y < times.length; y++) for (const a of times[x]) for (const b of times[y]) {
+      if (funcao(a) !== funcao(b) || fix[a.p] != null || fix[b.p] != null) continue;
+      const d = forca(b) - forca(a); if (Math.abs(d) < 0.05) continue;
+      const nm = medias.slice(); nm[x] += d / times[x].length; nm[y] -= d / times[y].length;
+      const ganho = varM(medias) - varM(nm); if (ganho > 0.0005) sugest.push({ a, b, x, y, ganho, nm });
+    }
+    sugest.sort((u, v) => v.ganho - u.ganho);
+    const usados = new Set(), top = sugest.filter(s2 => { if (usados.has(s2.a.p) || usados.has(s2.b.p)) return false; usados.add(s2.a.p); usados.add(s2.b.p); return true; }).slice(0, 3);
+    const contaPos = t => { const c = {}; for (const a of t) { const k = a.goleiro ? 'GOL' : ({ Zagueiro: 'ZAG', Lateral: 'LAT', Volante: 'VOL', Meia: 'MEI', Atacante: 'ATA' })[a.det] || POSN[a.pos1].slice(0, 3).toUpperCase(); c[k] = (c[k] || 0) + 1; } return c; };
+    const sel = MESA_SEL && porP[MESA_SEL] ? MESA_SEL : null;
+    const linha = (a, ti) => `<div class="mesa__j ${sel === a.p ? 'on' : ''} ${fix[a.p] === ti ? 'fixo' : ''}" draggable="true" data-mp="${esc(a.p)}" tabindex="0" role="button" aria-label="${esc(a.nome)}, ${o99(forca(a))}">
+        <span class="mesa__pos">${a.goleiro ? 'GOL' : esc(posTxt(a, 1).split('/')[0])}</span><span class="mesa__nm">${esc(a.nome.split(/\s+[-–]\s+/)[0])}${a.espinha ? ' <span title="espinha">🦴</span>' : ''}${a.part === 'duvida' ? ' <span title="participação em dúvida">❓</span>' : ''}${fix[a.p] === ti ? ' <span title="fixado neste time">📌</span>' : ''}</span><b class="mesa__ov">${o99(forca(a))}</b></div>`;
+    const col = (t, i) => { const m = medias[i], dv = m - mLiga, c = contaPos(t), cls = Math.abs(dv) <= FAIXA ? 'ok' : Math.abs(dv) <= 2 * FAIXA ? 'meio' : 'ruim';
+      const pct = Math.max(-1, Math.min(1, dv / (4 * FAIXA)));
+      return `<section class="mesa__col" data-mdrop="${i}" aria-label="${esc(L.times[i])}">
+        <header class="mesa__ch">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b><span class="mesa__f mesa__f--${cls}">${o99(m)}</span></header>
+        <div class="mesa__regua" title="Força comparada à média da liga"><i class="mesa__meio"></i><i class="mesa__ponto mesa__ponto--${cls}" style="left:${50 + pct * 46}%"></i></div>
+        <div class="mesa__meta">${t.length} atletas · ${dec1(med(t.filter(a => a.idade), 'idade'))} anos${t.some(a => a.goleiro) ? '' : ' · <b class="neg">sem goleiro</b>'}${t.some(a => a.espinha) ? ` · ${t.filter(a => a.espinha).length} 🦴` : ''}</div>
+        <div class="mesa__pc">${['GOL', 'ZAG', 'LAT', 'VOL', 'MEI', 'ATA'].map(k => `<span class="${c[k] ? '' : 'zero'}">${k} ${c[k] || 0}</span>`).join('')}</div>
+        <div class="mesa__lista">${t.sort(porPosicao).map(a => linha(a, i)).join('')}</div>
+        ${sel && !t.some(a => a.p === sel) ? `<button class="mesa__aqui" data-mpara="${i}">Mover ${esc(porP[sel].nome.split(/\s+[-–]\s+/)[0])} para cá</button>` : ''}</section>`; };
+    const med = (t, k) => t.reduce((x, a) => x + (a[k] || 0), 0) / (t.length || 1);
+    const hist = (st.hist || []).filter(h => h.c === L.cat).slice(-12).reverse();
+    const ult = desfLer().slice(-1)[0];
+    $('#app').innerHTML = head0 + `<div class="mesa ${MESA_TV ? 'mesa--tv' : ''}">
+      <div class="mesa__topo"><div class="seg">${LIGAS.map(x => `<a class="segl ${x === L ? 'on' : ''}" href="#/diretoria?aba=mesa&cat=${encodeURIComponent(x.cat)}">${esc(x.cat)}</a>`).join('')}</div>
+        <div class="mesa__bts">${ult ? `<button class="btn" id="mDesf">↩️ Desfazer</button>` : ''}<button class="btn" id="mTv">${MESA_TV ? 'Sair do modo reunião' : '📺 Modo reunião'}</button></div></div>
+      <div class="mesa__eq mesa__eq--${estado[0]}"><div><b>${estado[1]}</b><span>Diferença entre o time mais forte e o mais fraco: <b>${o99(1 + dif) - 40}</b> ${o99(1 + dif) - 40 === 1 ? 'ponto' : 'pontos'}. ${o99(1 + ref) - 40 < o99(1 + dif) - 40 ? `Dá para chegar a ${o99(1 + ref) - 40}: veja as trocas sugeridas abaixo.` : ''}</span></div>
+        <div class="mesa__leg">Força média de cada time (40 a 99) a partir das notas dos avaliadores; quem ainda não tem nota usa a sugestão pelos números. O ponto na régua mostra o time acima ou abaixo da média da liga.</div></div>
+      ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}). Toque em "Mover para cá" no time de destino${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador para outro time. No celular, toque no jogador e depois em "Mover para cá".</div>'}
+      <div class="mesa__grade">${times.map(col).join('')}
+        <section class="mesa__col mesa__col--sobra" data-mdrop="s"><header class="mesa__ch"><b>Sem time</b><span class="mesa__f">${sobra.length}</span></header>
+          <div class="mesa__lista">${sobra.sort(porPosicao).map(a => linha(a, -1)).join('') || '<div class="mesa__vazio">Todos os atletas da liga estão em algum time.</div>'}</div>
+          ${sel && !ids.s.includes(sel) ? `<button class="mesa__aqui" data-mpara="s">Tirar do time</button>` : ''}</section></div>
+      ${top.length ? `<section class="mesa__sug"><h2>Trocas que equilibram</h2>${top.map((u, k) => `<div class="mesa__sl"><span><b>${esc(u.a.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.x])}, ${o99(forca(u.a))}) ⇄ <b>${esc(u.b.nome.split(/\s+[-–]\s+/)[0])}</b> (${esc(L.times[u.y])}, ${o99(forca(u.b))})<br><span class="muted small">${esc(L.times[u.x])} ${o99(medias[u.x])} → ${o99(u.nm[u.x])} · ${esc(L.times[u.y])} ${o99(medias[u.y])} → ${o99(u.nm[u.y])}</span></span><button class="btn" data-mtroca="${k}">Fazer troca</button></div>`).join('')}</section>` : ''}
+      <details class="mesa__hist"><summary>Alterações nesta liga (${(st.hist || []).filter(h => h.c === L.cat).length})</summary>${hist.map(h => `<div class="small"><span class="muted">${new Date(h.q).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> ${esc(h.t)}${h.a ? ` <span class="muted">(${esc(h.a)})</span>` : ''}</div>`).join('') || '<div class="muted small">Nenhuma alteração ainda.</div>'}</details>
+      </div>`;
+    // mover um atleta (para um time ou para "sem time"); quem a Diretoria muda de time fica fixado
+    const registra = t => { (st.hist ||= []).push({ q: Date.now(), a: eu || '', c: L.cat, t }); st.hist = st.hist.slice(-80); };
+    const onde = p => ids.t.findIndex(t => t.includes(p));
+    const nomeT = i => i < 0 ? 'sem time' : L.times[i];
+    const mover = (p, dest) => {
+      const de = onde(p), para = dest === 's' ? -1 : +dest; if (de === para) return;
+      desfGuardar(st, 'mover ' + porP[p].nome);
+      for (const t of [...ids.t, ids.s]) { const k = t.indexOf(p); if (k >= 0) t.splice(k, 1); }
+      (para < 0 ? ids.s : ids.t[para]).push(p);
+      st.fix ||= {}; if (para >= 0) st.fix[p] = para; else delete st.fix[p];
+      registra(`${porP[p].nome.split(/\s+[-–]\s+/)[0]}: ${nomeT(de)} → ${nomeT(para)}`);
+      MESA_SEL = null; salvar(st); PAGES.diretoria(q);
+    };
+    const app = $('#app');
+    app.querySelectorAll('[data-mp]').forEach(el => {
+      el.onclick = () => { MESA_SEL = MESA_SEL === el.dataset.mp ? null : el.dataset.mp; PAGES.diretoria(q); };
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.onclick(); } };
+      el.ondragstart = e => { e.dataTransfer.setData('text/plain', el.dataset.mp); e.dataTransfer.effectAllowed = 'move'; el.classList.add('arrastando'); };
+      el.ondragend = () => el.classList.remove('arrastando');
+    });
+    app.querySelectorAll('[data-mdrop]').forEach(c => {
+      c.ondragover = e => { e.preventDefault(); c.classList.add('alvo'); };
+      c.ondragleave = () => c.classList.remove('alvo');
+      c.ondrop = e => { e.preventDefault(); c.classList.remove('alvo'); const p = e.dataTransfer.getData('text/plain'); if (porP[p]) mover(p, c.dataset.mdrop); };
+    });
+    app.querySelectorAll('[data-mpara]').forEach(b => b.onclick = e => { e.stopPropagation(); if (MESA_SEL) mover(MESA_SEL, b.dataset.mpara); });
+    app.querySelectorAll('[data-mtroca]').forEach(b => b.onclick = () => {
+      const u = top[+b.dataset.mtroca]; desfGuardar(st, 'troca ' + u.a.nome + ' e ' + u.b.nome);
+      ids.t[u.x].splice(ids.t[u.x].indexOf(u.a.p), 1, u.b.p); ids.t[u.y].splice(ids.t[u.y].indexOf(u.b.p), 1, u.a.p);
+      registra(`Troca: ${u.a.nome.split(/\s+[-–]\s+/)[0]} (${L.times[u.x]} → ${L.times[u.y]}) e ${u.b.nome.split(/\s+[-–]\s+/)[0]} (${L.times[u.y]} → ${L.times[u.x]})`);
+      salvar(st); PAGES.diretoria(q);
+    });
+    if ($('#mSolta')) $('#mSolta').onclick = () => { MESA_SEL = null; PAGES.diretoria(q); };
+    $('#mTv').onclick = () => { MESA_TV = !MESA_TV; try { if (MESA_TV) document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) document.exitFullscreen(); } catch {} PAGES.diretoria(q); };
+    if ($('#mDesf')) $('#mDesf').onclick = () => { const h = desfLer(), x = h.pop(); if (!x) return; st.times = x.times; st.fix = x.fix; st.aj = x.aj; if (x.regras) st.regras = x.regras; registra('Desfeito: ' + x.rotulo); try { localStorage.setItem(DESF_K, JSON.stringify(h)); } catch {} salvar(st); PAGES.diretoria(q); };
+    return;
+  }
 
   if (aba === 'teste') {
     // Testa candidatos de nota nos jogos e times REAIS do semestre atual, usando só os 4 semestres ANTERIORES
@@ -1010,19 +1120,7 @@ PAGES.diretoria = q => {
   };
   const blocos = LIGAS.map(L => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
-    let ids = st.times[L.cat];
-    const todos = ids && Array.isArray(ids.t) ? [...ids.t.flat(), ...ids.s] : [];
-    const noGrupo = new Set(grupo.map(a => a.p));
-    if (ids && Array.isArray(ids.t) && ids.t.length === L.times.length) {
-      // mantém a montagem: tira quem saiu (fora ou mudou de categoria) e põe quem chegou no time com menos gente
-      const antes = JSON.stringify(ids);
-      ids.t = ids.t.map(t => t.filter(p => noGrupo.has(p))); ids.s = (ids.s || []).filter(p => noGrupo.has(p));
-      const tem = new Set([...ids.t.flat(), ...ids.s]);
-      for (const a of grupo) if (!tem.has(a.p)) { if (a.goleiro && ids.t.every(t => t.some(p => porP[p].goleiro))) ids.s.push(a.p); else (a.goleiro ? ids.t.filter(t => !t.some(p => porP[p].goleiro)) : ids.t).reduce((m, t) => t.length < m.length ? t : m).push(a.p); }
-      if (JSON.stringify(ids) !== antes) salvar(st);
-    }
-    const valido = ids && Array.isArray(ids.t) && ids.t.length === L.times.length;
-    if (!valido) { const r = montar(grupo, L.times.length, st.cfg.equilibrio, st.fix || {}, st.regras || []); ids = { t: r.times.map(t => t.map(a => a.p)), s: r.sobra.map(a => a.p) }; st.times[L.cat] = ids; salvar(st); }
+    const ids = garantirTimes(L);
     const times = ids.t.map(t => t.map(p => porP[p]));
     const sobra = ids.s.map(p => porP[p]);
     const med = (t, k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);

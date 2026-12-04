@@ -800,3 +800,56 @@ h1 .apito { color: var(--brand); }
 :root[data-theme="dark"] :is(.vdiff,.gkc){background:rgba(239,191,57,.12)}:root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}
 :root[data-theme="dark"] .pill--alerta{background:rgba(229,83,75,.18);border-color:rgba(229,83,75,.5);color:#ffb4ab}
 .tema-op { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ===== Mesa de montagem (Diretoria) ===== */
+.mesa__topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+.mesa__bts { display: flex; gap: 6px; }
+.mesa__eq { display: grid; gap: 4px; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--line); background: var(--card); }
+.mesa__eq > div:first-child { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mesa__eq > div:first-child > b { font: 800 17px Montserrat, sans-serif; }
+.mesa__eq--ok > div:first-child > b { color: var(--win); } .mesa__eq--meio > div:first-child > b { color: #b98500; } .mesa__eq--ruim > div:first-child > b { color: var(--loss); }
+.mesa__eq--ok { border-left: 5px solid var(--win); } .mesa__eq--meio { border-left: 5px solid #e9b100; } .mesa__eq--ruim { border-left: 5px solid var(--loss); }
+.mesa__leg { font-size: 12px; color: var(--muted); }
+.mesa__dica, .mesa__selbar { font-size: 13.5px; margin-bottom: 10px; color: var(--muted); }
+.mesa__selbar { position: sticky; top: 64px; z-index: 5; background: #0f254c; color: #fff; border-radius: 10px; padding: 9px 12px; }
+.mesa__selbar a, .mesa__selbar .lnk { color: #efbf39; }
+.mesa__grade { display: grid; grid-template-columns: repeat(6, minmax(190px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.mesa__col { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start; transition: box-shadow .12s, border-color .12s; }
+.mesa__col.alvo { border-color: #efbf39; box-shadow: 0 0 0 3px rgba(239,191,57,.45); }
+.mesa__col--sobra { background: transparent; border-style: dashed; }
+.mesa__ch { display: flex; align-items: center; gap: 6px; font: 700 14px Montserrat, sans-serif; }
+.mesa__ch b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mesa__f { font: 800 18px Montserrat, sans-serif; padding: 1px 7px; border-radius: 7px; background: var(--bg); }
+.mesa__f--ok { color: var(--win); } .mesa__f--meio { color: #b98500; } .mesa__f--ruim { color: var(--loss); }
+.mesa__regua { position: relative; height: 8px; margin: 8px 2px 6px; border-radius: 4px; background: linear-gradient(90deg, rgba(196,64,47,.25), rgba(233,177,0,.25) 30%, rgba(31,138,76,.3) 42% 58%, rgba(233,177,0,.25) 70%, rgba(196,64,47,.25)); }
+.mesa__meio { position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 2px solid var(--muted); opacity: .5; }
+.mesa__ponto { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.mesa__ponto--ok { background: var(--win); } .mesa__ponto--meio { background: #e9b100; } .mesa__ponto--ruim { background: var(--loss); }
+.mesa__meta { font-size: 12px; color: var(--muted); }
+.mesa__pc { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
+.mesa__pc span { font: 600 10.5px Montserrat, sans-serif; padding: 1px 5px; border-radius: 5px; background: var(--bg); color: var(--ink); }
+.mesa__pc span.zero { color: var(--loss); }
+.mesa__lista { display: grid; gap: 2px; }
+.mesa__j { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 8px; cursor: grab; user-select: none; font-size: 13.5px; }
+.mesa__j:hover { background: var(--bg); }
+.mesa__j.on { background: #efbf39; color: #0f254c; }
+.mesa__j.fixo { box-shadow: inset 3px 0 0 #efbf39; }
+.mesa__j.arrastando { opacity: .4; }
+.mesa__j:focus-visible { outline: 2px solid #173c80; }
+.mesa__pos { font: 700 10px Montserrat, sans-serif; color: var(--muted); }
+.mesa__j.on .mesa__pos { color: #0f254c; }
+.mesa__nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mesa__ov { font: 800 14px Montserrat, sans-serif; }
+.mesa__aqui { margin-top: 8px; border: 2px dashed #efbf39; background: rgba(239,191,57,.12); color: var(--ink); border-radius: 10px; padding: 9px 6px; font: 700 13px Roboto, sans-serif; cursor: pointer; }
+.mesa__vazio { font-size: 12.5px; color: var(--muted); padding: 6px; }
+.mesa__sug { margin-top: 18px; } .mesa__sug h2 { font-size: 18px; margin-bottom: 6px; }
+.mesa__sl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mesa__hist { margin-top: 14px; font-size: 14px; } .mesa__hist summary { cursor: pointer; font-weight: 600; color: var(--brand); padding: 4px 0; }
+@media (max-width: 760px) { .mesa__grade { grid-template-columns: repeat(6, 78vw); } .mesa__selbar { top: 56px; } }
+/* Modo reunião: TV / projetor, letra grande, sem o resto da página */
+.mesa--tv { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow: auto; padding: 18px 22px; }
+.mesa--tv .mesa__grade { grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+.mesa--tv .mesa__j { font-size: 16px; padding: 6px 8px; } .mesa--tv .mesa__ov { font-size: 17px; }
+.mesa--tv .mesa__ch { font-size: 17px; } .mesa--tv .mesa__f { font-size: 22px; }
+.mesa--tv .mesa__eq > div:first-child > b { font-size: 22px; } .mesa--tv .mesa__eq span { font-size: 16px; }
+.mesa--tv .mesa__selbar { top: 0; }
