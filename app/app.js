@@ -37,6 +37,10 @@ const ESCUDOS = new Set([
   'palermo', 'parma-calcio', 'portugal', 'rayo-vallecano', 'real-madrid', 'roma',
   'sampdoria', 'sassuolo', 'sevilla', 'tottenham', 'valencia', 'valladolid',
   'villarreal', 'west-ham', 'wolverhampton',
+  // 2027 – Gigantes da América
+  'boca-juniors', 'river-plate', 'racing', 'independiente', 'rosario-central',
+  'atletico-nacional', 'millonarios', 'america-de-cali', 'santa-fe', 'once-caldas',
+  'olimpia', 'cerro-porteno', 'libertad', 'guarani', 'nacional',
 ]);
 const ESCUDO_ALIASES = { 'man-united': 'manchester-united', 'man-city': 'manchester-city' };
 const badge = s => {
