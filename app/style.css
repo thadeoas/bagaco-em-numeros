@@ -508,3 +508,7 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .vchip{display:inline-flex;gap:6px;align-items:center;border:1px solid #cdd5e4;border-radius:999px;padding:3px 10px;background:#fff;font-size:.85rem}
 .vchip a,.lnk{color:#173c80;font-size:.8rem;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
 .vdiff{background:#fff8e1;border:1px solid #efbf39;border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.nota-esp{display:block;width:100%;margin:12px 0 0;padding:10px;border:2px dashed #c9a227;background:#fffbea;color:#0f254c;border-radius:12px;font:600 .95rem Montserrat,sans-serif;cursor:pointer}
+.nota-esp.on{border-style:solid;background:#efbf39}
+.nota-salvo{text-align:center;color:#2e7d32;min-height:1.2em;margin-bottom:4px}
+.esp{font-size:.9em}
