@@ -14,7 +14,7 @@ PAGES.sumulas = q => {
   const lidos = ms.filter(m => SU[m.id]);
   const datas = lidos.map(m => m.date).sort();
   const cobertura = `<div class="muted small">Súmulas lidas: <b>${lidos.length}</b> de ${ms.length} jogos${datas.length ? ` (de ${fmtDate(datas[0])} a ${fmtDate(datas[datas.length - 1])})` : ''}. Destaque e árbitros vêm das fotos das súmulas, escritas à mão: pode haver erro de leitura.</div>`;
-  const abas = `<div class="seg" style="margin:8px 0">${[['dest', '⭐ Destaques'], ['arb', '🟨 Árbitros']].map(([k, n]) => `<a class="segl ${aba === k ? 'on' : ''}" href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: k })}">${n}</a>`).join('')}</div>`;
+  const abas = `<div class="seg" style="margin:8px 0">${[['dest', '⭐ Destaques'], ['arb', B.apito + ' Árbitros']].map(([k, n]) => `<a class="segl ${aba === k ? 'on' : ''}" href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: k })}">${n}</a>`).join('')}</div>`;
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/mais">Mais</a> ›</div><h1>📋 Súmulas</h1>${cobertura}</div>${filtersHTML(cat, season)}</div>${abas}<div class="card sec" id="tsu"></div><div id="extra"></div>`;
   bindFilters('#/sumulas');
   if (aba === 'arb' && q.get('a')) return arbitro(q, lidos, q.get('a'));
@@ -97,7 +97,7 @@ function arbitro(q, lidos, k) {
   const quemLevou = {}; for (const m of ap) for (const e of m.ev) if (isY(e[0]) && e[2]) quemLevou[e[2]] = (quemLevou[e[2]] || 0) + 1;
   const freg = Object.entries(quemLevou).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const datas = [...ap, ...as].map(m => m.date).sort();
-  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="${back}">Árbitros</a> ›</div><h1>🟨 ${esc(nome)}</h1><div class="muted">${datas.length ? `Nas súmulas lidas, de ${fmtDate(datas[0])} a ${fmtDate(datas[datas.length - 1])}` : ''}</div></div></div>
+  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="${back}">Árbitros</a> ›</div><h1>${B.apito} ${esc(nome)}</h1><div class="muted">${datas.length ? `Nas súmulas lidas, de ${fmtDate(datas[0])} a ${fmtDate(datas[datas.length - 1])}` : ''}</div></div></div>
     <div class="kpis sec"><div class="kpi"><div class="num">${ap.length}</div><div class="lbl">Jogos apitados</div></div><div class="kpi"><div class="num">${as.length}</div><div class="lbl">Como assistente</div></div>
       <div class="kpi"><div class="num">${conta(ap, isY)}</div><div class="lbl">Amarelos</div></div><div class="kpi"><div class="num">${dec(conta(ap, isY), ap.length || 1)}</div><div class="lbl">Amarelos/jogo (média ${dec(conta(lidos, isY), lidos.length || 1)})</div></div>
       <div class="kpi"><div class="num">${conta(ap, isR)}</div><div class="lbl">Vermelhos</div></div>      <div class="kpi"><div class="num">${pct(ap.filter(m => m.hs === m.as).length, ap.length || 1)}</div><div class="lbl">Empates</div></div></div>

@@ -59,6 +59,8 @@ const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(
 
 // ---------- Placar de sábado: a rodada no estilo do placar de estádio ----------
 const dataExtenso = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+// ícone de apito (não existe emoji de apito)
+B.apito = '<svg class="apito" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 7.2a5.9 5.9 0 1 0 5.2 8.7l6.4-2.2a1 1 0 0 0 .7-.9V9.2a1 1 0 0 0-1-1h-7.4A5.9 5.9 0 0 0 9 7.2Zm0 3.1a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><rect x="6.4" y="3.2" width="2.6" height="4.6" rx="1.1" fill="currentColor"/></svg>';
 const placar = (ms, futuro) => {
   if (!ms.length) return '';
   const porCat = {}; for (const m of ms) (porCat[m.cat] ||= []).push(m);
@@ -69,7 +71,7 @@ const placar = (ms, futuro) => {
         <span class="placar__hora">${m.fin ? 'FIM' : esc(m.time)}</span>
         <span class="placar__t placar__t--h">${esc(cname(m.home))} ${B.badge(m.home)}</span>
         <span class="placar__x">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '<i>×</i>'}</span>
-        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span>${!m.fin && (B.D.ESC || {})[m.id] ? `<span class="placar__arb">🟨 ${esc(B.D.ESC[m.id][0])} · ${esc(B.D.ESC[m.id].slice(1).join(', '))}</span>` : ''}</a>`).join('')}`).join('')}
+        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span>${!m.fin && (B.D.ESC || {})[m.id] ? `<span class="placar__arb">${B.apito} ${esc(B.D.ESC[m.id][0])} · ${esc(B.D.ESC[m.id].slice(1).join(', '))}</span>` : ''}</a>`).join('')}`).join('')}
   </section>`;
 };
 

@@ -763,3 +763,5 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 @media (min-width: 760px) { .pf__camisa { font-size: 190px; bottom: -40px; right: 8px; } .pf__forma { position: relative; z-index: 1; } }
 .pf__camisa { display: none; }
 @media (max-width: 759px) { .pf { margin: 0 -16px; border-radius: 0; } .pf__kpis { margin: 0 -16px 4px; border-radius: 0 0 18px 18px; } .pf h1 { font-size: 26px; } }
+.apito { width: 1.3em; height: 1.3em; vertical-align: -.2em; color: #efbf39; }
+h1 .apito { color: var(--brand); }
