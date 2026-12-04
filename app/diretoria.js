@@ -16,17 +16,26 @@ const idadeEm = (p, ref = '2027-02') => {
   if (i.n) { const [a, m] = i.n.split('-').map(Number), [ra, rm] = ref.split('-').map(Number); return ra - a - (rm < m ? 1 : 0); }
   return i.i || null;
 };
+const POSN = { g: 'Goleiro', d: 'Defesa', m: 'Meio', a: 'Ataque' };
+// posições salvas para todos (app/posicoes.js, montado a partir do arquivo que a Diretoria exporta)
+const POS_SALVAS = window.BAGACO_POS || {};
+// peso de gols / aproveitamento / participação na nota, conforme a posição principal
+const PESOS = { d: [0.1, 0.55, 0.35], m: [0.3, 0.4, 0.3], a: [0.45, 0.3, 0.25] };
 const dec1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
 // ---------- Atletas: quem jogou em 2026, com números dos últimos 4 semestres ----------
-function atletas() {
+function atletas(posAjuste = {}) {
   const ult = B.seasons.slice(0, 4), ativos = new Set();
-  const st = {};
+  const st = {}, timeJogos = {};
+  const pontos = (m, side) => { const r = B.resultFor(m, side); return r === 'V' ? 3 : r === 'E' ? 1 : 0; };
   for (const m of matches) {
     if (!m.fin || !ult.includes(m.season)) continue;
+    for (const [side, club] of [['h', m.home], ['a', m.away]]) (timeJogos[club + '|' + m.season] ||= []).push({ m, side });
     for (const [side, list] of [['h', m.hl], ['a', m.al]]) for (const [p, , pos] of list) {
-      const o = st[p] ||= { p, j: 0, pts: 0, g: 0, gk: 0, sems: new Set(), gkCat: {} };
-      o.j++; o.sems.add(m.season); if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
+      const o = st[p] ||= { p, j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, sems: new Set(), gkCat: {}, pc: {}, jogos: [] };
+      o.jogos.push({ m, side, club: side === 'h' ? m.home : m.away });
+      if (pos === 'g') { o.gkj++; o.gs += side === 'h' ? m.as : m.hs; }
+      o.j++; o.sems.add(m.season); if (pos) o.pc[pos] = (o.pc[pos] || 0) + 1; if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
       const r = B.resultFor(m, side); o.pts += r === 'V' ? 3 : r === 'E' ? 1 : 0;
       if (m.season.startsWith('2026')) ativos.add(p);
     }
@@ -35,14 +44,34 @@ function atletas() {
   const lista = [...ativos].map(p => {
     const o = st[p], sems = o.sems.size;
     const gkCat = Object.entries(o.gkCat).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-    return { p, nome: pname(p), idade: idadeEm(p), j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), goleiro: o.gk > o.j / 2, gkCat };
+    // impacto: aproveitamento do time com ele em campo menos o aproveitamento do mesmo time sem ele
+    let dif = 0, peso = 0;
+    const porTime = {};
+    for (const x of o.jogos) (porTime[x.club + '|' + x.m.season] ||= new Set()).add(x.m.id);
+    for (const [k, comEle] of Object.entries(porTime)) {
+      const todos = timeJogos[k] || [], com = todos.filter(x => comEle.has(x.m.id)), sem = todos.filter(x => !comEle.has(x.m.id));
+      if (com.length < 2 || sem.length < 2) continue;
+      const ap = l => l.reduce((s, x) => s + pontos(x.m, x.side), 0) / (3 * l.length);
+      const n = Math.min(com.length, sem.length);
+      dif += (ap(com) - ap(sem)) * n; peso += n;
+    }
+    const impacto = peso ? dif / (peso + 4) : 0;
+    const gsj = o.gkj ? (o.gs + 2 * 1.8) / (o.gkj + 2) : 9;
+    const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
+    const salvo = posAjuste[p] || POS_SALVAS[p] || [];
+    const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
+    return { p, nome: pname(p), idade: idadeEm(p), j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
   // nota automática 1 a 5: gols por jogo (40%), aproveitamento (35%) e participação (25%), em percentis dentro da faixa de idade
   for (const L of LIGAS) {
     const grupo = lista.filter(a => (a.goleiro && a.gkCat ? a.gkCat : catPorIdade(a.idade)) === L.cat);
     const pct = (k, a) => grupo.filter(x => x[k] < a[k]).length / Math.max(1, grupo.length - 1);
     for (const a of grupo) {
-      const s = a.goleiro ? 0.6 * pct('aprov', a) + 0.4 * pct('porSem', a) : 0.4 * pct('gpj', a) + 0.35 * pct('aprov', a) + 0.25 * pct('porSem', a);
+      const w = PESOS[a.pos1] || PESOS.m;
+      // aproveitamento conta metade pelo do time e metade pelo impacto (time com ele x sem ele)
+      const apr = 0.5 * pct('aprov', a) + 0.5 * pct('impacto', a);
+      const gkGrupo = grupo.filter(x => x.goleiro), menosGols = gkGrupo.filter(x => x.gsj > a.gsj).length / Math.max(1, gkGrupo.length - 1);
+      const s = a.goleiro ? 0.5 * menosGols + 0.25 * apr + 0.25 * pct('porSem', a) : w[0] * pct('gpj', a) + w[1] * apr + w[2] * pct('porSem', a);
       a.notaAuto = Math.max(1, Math.min(5, Math.round(1 + s * 4)));
     }
   }
@@ -65,7 +94,9 @@ function montar(grupo, nTimes) {
   const media = (t, k) => t.reduce((s, a) => s + a[k], 0) / (t.length || 1);
   const custo = () => {
     const v = k => { const ms = times.map(t => media(t, k)), mu = ms.reduce((s, x) => s + x, 0) / ms.length; return ms.reduce((s, x) => s + (x - mu) ** 2, 0); };
-    return v('nota') * 10 + v('idade') / 4 + v('porSem') / 2;
+    // posições equilibradas: cada time com quantidade parecida de defensores, meias e atacantes
+    const vp = ['d', 'm', 'a'].reduce((s, k) => { const ns = times.map(t => t.filter(a => a.pos1 === k).length), mu = ns.reduce((x, y) => x + y, 0) / ns.length; return s + ns.reduce((x, n) => x + (n - mu) ** 2, 0); }, 0);
+    return v('nota') * 10 + v('idade') / 4 + v('porSem') / 2 + vp * 2;
   };
   let melhor = custo();
   for (let it = 0; it < 4000; it++) {
@@ -83,9 +114,10 @@ function montar(grupo, nTimes) {
 PAGES.diretoria = q => {
   const aba = q.get('aba') || 'atletas';
   const st = carregar(); st.aj ||= {}; st.times ||= {};
-  const base = atletas();
+  const posAj = Object.fromEntries(Object.entries(st.aj).filter(([, v]) => v.pos1 || v.pos2).map(([p, v]) => [p, [v.pos1, v.pos2]]));
+  const base = atletas(posAj);
   const lista = base.map(a => {
-    const goleiro = st.aj[a.p]?.gk ?? a.goleiro;
+    const goleiro = a.goleiro;
     // goleiro joga só na categoria em que já é goleiro (Sênior ou Master)
     const fixo = goleiro && a.gkCat;
     return { ...a, goleiro, fixo, cat: fixo ? a.gkCat : st.aj[a.p]?.cat || catPorIdade(a.idade), nota: st.aj[a.p]?.nota || a.notaAuto, fora: !!st.aj[a.p]?.fora };
@@ -98,17 +130,28 @@ PAGES.diretoria = q => {
 
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
-    $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos números dos últimos 4 semestres: gols por jogo, aproveitamento e jogos por semestre. Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). Condição física e nível técnico o app não mede: ajuste a nota e a categoria de cada um. Os ajustes ficam salvos só neste aparelho.</div>
+    $('#app').innerHTML = head + `<div class="card sec small">Lista com quem jogou em 2026. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). Condição física e nível técnico o app não mede: ajuste a nota e a categoria de cada um. Os ajustes ficam salvos só neste aparelho.</div>
       <div class="kpis">${cont}</div>
-      <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Categoria</th><th>Nota</th><th>GOL</th><th>Fora</th></tr></thead><tbody>
+      <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Nota</th><th>Fora</th></tr></thead><tbody>
       ${lista.map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td><a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a></td><td class="n">${a.idade ?? '–'}</td><td class="n">${dec1(a.porSem)}</td>
+        <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
+        <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td>${a.fixo ? `<span class="pill">${esc(a.cat)}</span> <span class="muted small">goleiro</span>` : `<select data-p="${esc(a.p)}" data-k="cat">${LIGAS.map(L => `<option ${L.cat === a.cat ? 'selected' : ''}>${L.cat}</option>`).join('')}</select>`}</td>
         <td><select data-p="${esc(a.p)}" data-k="nota">${[1, 2, 3, 4, 5].map(n => `<option ${n === a.nota ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.nota !== a.notaAuto ? ' <span class="muted small">(auto ' + a.notaAuto + ')</span>' : ''}</td>
-        <td><input type="checkbox" data-p="${esc(a.p)}" data-k="gk" ${a.goleiro ? 'checked' : ''}></td>
         <td><input type="checkbox" data-p="${esc(a.p)}" data-k="fora" ${a.fora ? 'checked' : ''}></td></tr>`).join('')}
-      </tbody></table></div><div class="filters sec"><button class="btn" id="zerar">Desfazer meus ajustes</button></div></div>`;
+      </tbody></table></div><div class="filters sec"><button class="btn on" id="exportar">💾 Salvar posições para todos</button><button class="btn" id="zerar">Desfazer meus ajustes</button></div>
+      <div class="muted small">"Salvar posições para todos" baixa um arquivo com as posições. Mande esse arquivo para o Claude: ele grava no app e as posições passam a valer em qualquer aparelho.</div></div>`;
+    $('#exportar').onclick = () => {
+      const out = {};
+      for (const a of lista) if (a.pos1 !== a.posAuto || a.pos2 || POS_SALVAS[a.p]) out[a.p] = a.pos2 ? [a.pos1, a.pos2] : [a.pos1];
+      const blob = new Blob([JSON.stringify({ tipo: 'posicoes-bagaco', data: new Date().toISOString().slice(0, 10), posicoes: out }, null, 1)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), aEl = document.createElement('a');
+      aEl.href = url; aEl.download = 'posicoes-bagaco.json'; document.body.appendChild(aEl); aEl.click(); aEl.remove();
+      $('#exportar').textContent = `✅ Arquivo gerado (${Object.keys(out).length} atletas)`;
+    };
     $('#app').querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
       const v = el.type === 'checkbox' ? el.checked : el.dataset.k === 'nota' ? +el.value : el.value;
+      if (el.dataset.k === 'pos1' || el.dataset.k === 'pos2') { const o = st.aj[el.dataset.p] ||= {}; const a = porP[el.dataset.p]; o.pos1 ||= a.pos1; o.pos2 ??= a.pos2; }
       ajusta(el.dataset.p, el.dataset.k, v); if (el.dataset.k !== 'nota') PAGES.diretoria(q);
     });
     $('#fbusca').oninput = e => { const v = e.target.value.toLowerCase(); $('#tat').querySelectorAll('tbody tr').forEach(tr => tr.hidden = v && !tr.dataset.n.includes(v)); };
@@ -129,8 +172,8 @@ PAGES.diretoria = q => {
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
-        ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL</div>
-        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)} <span class="muted small">${a.idade ?? ''}a · ${a.nota}</span></span>
+        ${t.some(a => a.goleiro) ? '' : '<div class="pill" style="background:#fde2e2;border-color:#f5b5b5">⚠️ sem goleiro</div>'}<div class="muted small">${t.length} atletas · idade ${dec1(med(t, 'idade'))} · nota ${dec1(med(t, 'nota'))} · ${dec1(med(t, 'porSem'))} jogos/sem · ${t.filter(a => a.goleiro).length} GOL · ${['d', 'm', 'a'].map(k => t.filter(a => a.pos1 === k).length + ' ' + POSN[k].slice(0, 3).toUpperCase()).join(' · ')}</div>
+        ${t.sort((a, b) => b.goleiro - a.goleiro || b.nota - a.nota).map(a => `<div class="tl"><span>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)} <span class="muted small">${a.idade ?? ''}a · ${a.goleiro ? '' : esc(POSN[a.pos1].slice(0, 3).toUpperCase()) + (a.pos2 ? '/' + esc(POSN[a.pos2].slice(0, 3).toUpperCase()) : '') + ' · '}${a.nota}</span></span>
           <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}">${L.times.map((n, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option></select></div>`).join('')}</div>`).join('')}</div>
       ${sobra.length ? `<div class="time sec"><div class="time__h"><b>🧤 Goleiros sem time (${sobra.length})</b></div><div class="muted small">Sobraram depois de um goleiro por time. A Diretoria decide se viram reserva ou mudam de time.</div>
         ${sobra.map(a => `<div class="tl"><span>🧤 ${esc(a.nome)} <span class="muted small">${a.idade ?? ''}a · ${a.nota}</span></span><select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}"><option value="s" selected>Sem time</option>${L.times.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
