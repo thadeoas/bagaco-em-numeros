@@ -423,3 +423,5 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 
 .sumario { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
 .sumario span:first-child { color: var(--muted); margin-right: 6px; font-size: 12.5px; }
+.nuvem summary { cursor: pointer; }
+.nuvem input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--card); color: var(--ink); }

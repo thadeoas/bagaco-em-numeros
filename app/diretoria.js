@@ -10,7 +10,73 @@ const LIGAS = [
 ];
 const CHAVE = 'bagaco-diretoria-2027-v2';
 const carregar = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } };
-const salvar = st => { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch {} };
+// ---------- Diretoria compartilhada: cada ajuste vira uma "chave" guardada numa planilha Google (Apps Script) ----------
+// Vale a última alteração de cada chave (atleta, avaliador, categoria...), então duas pessoas mexendo em coisas diferentes não se atropelam.
+const NUVEM_K = 'bagaco-diretoria-nuvem';
+const nuvem = (() => { try { return JSON.parse(localStorage.getItem(NUVEM_K)) || {}; } catch { return {}; } })();
+nuvem.ts ||= {}; nuvem.base ||= {};
+let ultimoPuxar = 0;   // só na memória: ao abrir o app de novo, sempre busca a planilha
+const salvarNuvemCfg = () => { try { localStorage.setItem(NUVEM_K, JSON.stringify(nuvem)); } catch {} };
+const GERAIS = ['coord', 'cfg', 'incluir', 'novos', 'removidos'];
+const chaves = st => {
+  const o = {};
+  for (const grupo of ['aj', 'notas', 'times']) for (const [k, v] of Object.entries(st[grupo] || {})) o[grupo + '|' + k] = JSON.stringify(v);
+  for (const g of GERAIS) if (st[g] != null) o[g] = JSON.stringify(st[g]);
+  return o;
+};
+const aplicar = (st, k, v) => { const [a, b] = k.split('|'); if (b != null) { st[a] ||= {}; if (v == null) delete st[a][b]; else st[a][b] = v; } else if (v == null) delete st[a]; else st[a] = v; };
+let fila = {}, timer = null;
+const status = t => { nuvem.msg = t; salvarNuvemCfg(); const el = document.getElementById('nuvemStatus'); if (el) el.textContent = t; };
+const enviar = async () => {
+  timer = null; const ops = Object.values(fila); fila = {}; if (!ops.length || !nuvem.url) return;
+  try {
+    const r = await fetch(nuvem.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: nuvem.pin, autor: carregar().eu || '', ops }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.erro || 'recusado');
+    status('Salvo para todos às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+  } catch (e) { for (const o of ops) fila[o.k] ||= o; status('Sem conexão com a planilha: ' + e.message + '. Tenta de novo na próxima alteração.'); }
+};
+const salvar = st => {
+  try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch {}
+  if (!nuvem.url) return;
+  const atual = chaves(st), agora = Date.now();
+  for (const k of new Set([...Object.keys(atual), ...Object.keys(nuvem.base)])) {
+    if (atual[k] === nuvem.base[k]) continue;
+    fila[k] = { k, v: atual[k] == null ? null : JSON.parse(atual[k]), ts: agora };
+    nuvem.ts[k] = agora; if (atual[k] == null) delete nuvem.base[k]; else nuvem.base[k] = atual[k];
+  }
+  salvarNuvemCfg(); clearTimeout(timer); timer = setTimeout(enviar, 1200);
+};
+let puxando = false;
+const puxar = async aoMudar => {
+  if (!nuvem.url || puxando) return; puxando = true;
+  try {
+    const r = await fetch(nuvem.url + (nuvem.url.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(nuvem.pin || ''));
+    const j = await r.json(); if (!j.ok) throw new Error(j.erro || 'recusado');
+    const st = carregar(); let mudou = false;
+    for (const [k, { v, ts }] of Object.entries(j.dados || {})) {
+      if ((nuvem.ts[k] || 0) >= ts) continue;
+      aplicar(st, k, v); nuvem.ts[k] = ts; if (v == null) delete nuvem.base[k]; else nuvem.base[k] = JSON.stringify(v); mudou = true;
+    }
+    // primeira vez neste aparelho: o que só existe aqui sobe para a planilha
+    if (!nuvem.primeira) { nuvem.primeira = 1; try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch {} salvar(st); }
+    else if (mudou) { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch {} }
+    ultimoPuxar = Date.now(); status('Atualizado com a Diretoria às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    if (mudou && aoMudar) aoMudar();
+  } catch (e) { status('Não consegui ler a planilha: ' + e.message); }
+  puxando = false;
+};
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'fnuvem') return; e.preventDefault();
+  const f = new FormData(e.target), url = (f.get('url') || '').trim(), pin = (f.get('pin') || '').trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url)) { alert('O endereço deve ser o do app da planilha, começando com https://script.google.com e terminando em /exec.'); return; }
+  Object.assign(nuvem, { url, pin, primeira: 0 }); ultimoPuxar = 0; salvarNuvemCfg();
+  status('Conectando…'); puxar(() => PAGES.diretoria(new URLSearchParams(location.hash.split('?')[1] || '')));
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'nuvemSync') { ultimoPuxar = 0; puxar(() => PAGES.diretoria(new URLSearchParams(location.hash.split('?')[1] || ''))); if (Object.keys(fila).length) enviar(); }
+  if (e.target.id === 'nuvemOff' && confirm('Desligar a planilha neste aparelho? Os ajustes continuam salvos aqui e na planilha.')) { for (const k of Object.keys(nuvem)) delete nuvem[k]; nuvem.ts = {}; nuvem.base = {}; salvarNuvemCfg(); PAGES.diretoria(new URLSearchParams(location.hash.split('?')[1] || '')); }
+});
+window.addEventListener('online', () => { if (Object.keys(fila).length) enviar(); });
 const idadeEm = (p, ref = '2027-02') => {
   const i = F[p] || {};
   if (i.n) { const [a, m] = i.n.split('-').map(Number), [ra, rm] = ref.split('-').map(Number); return ra - a - (rm < m ? 1 : 0); }
@@ -151,6 +217,7 @@ function montar(grupo, nTimes, modo = 'ambos') {
 PAGES.diretoria = q => {
   const aba = q.get('aba') || 'atletas', fcat = q.get('cat') || '';
   const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
+  if (nuvem.url && Date.now() - ultimoPuxar > 15000) puxar(() => { if (location.hash.startsWith('#/diretoria')) PAGES.diretoria(q); });
   const st = carregar(); st.aj ||= {}; st.times ||= {}; st.notas ||= {}; st.cfg ||= {};
   // notas antigas (de antes das avaliações por pessoa) passam a ser deste avaliador
   for (const [p, v] of Object.entries(st.aj)) if (v.nota) { ((st.notas[st.eu || 'Eu']) ||= {})[p] = v.nota; delete v.nota; }
@@ -175,9 +242,13 @@ PAGES.diretoria = q => {
   });
   const porP = Object.fromEntries(lista.map(a => [a.p, a]));
   const ajusta = (p, k, v) => { (st.aj[p] ||= {})[k] = v; salvar(st); };
-  const head = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
+  const head0 = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🧩 Distribuição 2027</h1>
     <div class="muted">Copa Bagaço – Gigantes da América · ferramenta de apoio à Diretoria</div></div>
     <div class="filters"><a class="btn ${aba === 'atletas' ? 'on' : ''}" href="#/diretoria${fcat ? '?cat=' + encodeURIComponent(fcat) : ''}">1. Atletas</a><a class="btn ${aba === 'categorias' ? 'on' : ''}" href="#/diretoria?aba=categorias">2. Categorias</a><a class="btn ${aba === 'times' ? 'on' : ''}" href="#/diretoria?aba=times${fcat ? '&cat=' + encodeURIComponent(fcat) : ''}">3. Times</a><a class="btn ${aba === 'volta' ? 'on' : ''}" href="#/diretoria?aba=volta">4. Chamar de volta</a><a class="btn ${aba === 'ano' ? 'on' : ''}" href="#/diretoria?aba=ano">🏆 2027</a><a class="btn ${aba === 'teste' ? 'on' : ''}" href="#/diretoria?aba=teste">🧪 Teste</a></div></div>`;
+  const nuvemCard = `<details class="card sec nuvem" ${nuvem.url ? '' : 'open'}><summary><b>${nuvem.url ? '☁️ Compartilhado com a Diretoria' : '☁️ Compartilhar com a Diretoria'}</b> <span class="muted small" id="nuvemStatus">${esc(nuvem.url ? nuvem.msg || 'conectado' : 'hoje os ajustes ficam só neste aparelho')}</span></summary>
+    <p class="small">Com a planilha da Diretoria ligada, posições, notas de cada avaliador, quem está fora, categorias, times e coordenadores ficam iguais em todos os aparelhos. Cada um continua dando a própria nota; o app faz a média.</p>
+    <form id="fnuvem" class="filters"><input name="url" placeholder="Endereço da planilha (termina em /exec)" value="${esc(nuvem.url || '')}" style="flex:1;min-width:220px"><input name="pin" placeholder="Código da Diretoria" value="${esc(nuvem.pin || '')}" style="width:160px"><button class="btn on">${nuvem.url ? 'Salvar' : 'Ligar'}</button>${nuvem.url ? '<button class="btn" type="button" id="nuvemSync">Atualizar agora</button><button class="btn" type="button" id="nuvemOff">Desligar neste aparelho</button>' : ''}</form></details>`;
+  const head = head0 + nuvemCard;
 
   if (aba === 'teste') {
     // aplica a nota nos times reais da Sênior do semestre atual, usando só os semestres ANTERIORES
