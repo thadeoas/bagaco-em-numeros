@@ -39,6 +39,7 @@ PAGES.sumulas = q => {
       { k: 'nome', h: 'Árbitro', f: r => `<a href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'arb', a: r.k })}"><b>${esc(r.nome)}</b></a>` },
       { k: 'arb', h: 'Apitou', n: 1 }, { k: 'asst', h: 'Assistente', n: 1 },
       { k: 'gpj', h: 'Gols/jogo', n: 1, f: r => r.arb ? dec(r.g, r.arb) : '–' },
+      { k: 'y', h: 'Amarelos', n: 1 },
       { k: 'ypj', h: 'Amarelos/jogo', n: 1, f: r => r.arb ? dec(r.y, r.arb) : '–' },
       { k: 'r', h: 'Vermelhos', n: 1 },
       { k: 'rigor', h: 'Rigor', t: 'Rigor (cartões x média)', n: 1, f: r => r.rigor == null ? '<span class="muted">–</span>' : `<span class="${r.rigor > 1.15 ? 'neg' : r.rigor < .85 ? 'pos' : ''}">${r.rigor > 1.15 ? 'rigoroso' : r.rigor < .85 ? 'deixa jogar' : 'na média'}</span>`, sv: r => r.rigor ?? -1 },
@@ -78,7 +79,7 @@ function arbitro(q, lidos, k) {
   const porCat = {}; for (const m of ap) (porCat[m.cat] ||= []).push(m);
   const linhaCat = Object.entries(porCat).map(([c, ms]) => {
     const todos = lidos.filter(m => m.cat === c);
-    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(conta(ms, isG), ms.length)} <span class="muted small">(${dec(conta(todos, isG), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
+    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${conta(ms, isY)}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(conta(ms, isG), ms.length)} <span class="muted small">(${dec(conta(todos, isG), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
   }).join('');
   // times com ele apitando
   const t = {};
@@ -94,9 +95,9 @@ function arbitro(q, lidos, k) {
   const datas = [...ap, ...as].map(m => m.date).sort();
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="${back}">Árbitros</a> ›</div><h1>🟨 ${esc(nome)}</h1><div class="muted">${datas.length ? `Nas súmulas lidas, de ${fmtDate(datas[0])} a ${fmtDate(datas[datas.length - 1])}` : ''}</div></div></div>
     <div class="kpis sec"><div class="kpi"><div class="num">${ap.length}</div><div class="lbl">Jogos apitados</div></div><div class="kpi"><div class="num">${as.length}</div><div class="lbl">Como assistente</div></div>
-      <div class="kpi"><div class="num">${dec(conta(ap, isY), ap.length || 1)}</div><div class="lbl">Amarelos/jogo (média ${dec(conta(lidos, isY), lidos.length || 1)})</div></div>
+      <div class="kpi"><div class="num">${conta(ap, isY)}</div><div class="lbl">Amarelos</div></div><div class="kpi"><div class="num">${dec(conta(ap, isY), ap.length || 1)}</div><div class="lbl">Amarelos/jogo (média ${dec(conta(lidos, isY), lidos.length || 1)})</div></div>
       <div class="kpi"><div class="num">${conta(ap, isR)}</div><div class="lbl">Vermelhos</div></div>      <div class="kpi"><div class="num">${pct(ap.filter(m => m.hs === m.as).length, ap.length || 1)}</div><div class="lbl">Empates</div></div></div>
-    ${linhaCat ? `<div class="card sec"><h2>Por categoria</h2><div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="n">Jogos</th><th class="n">Amarelos/jogo</th><th class="n">Gols/jogo</th><th class="n">Vermelhos</th></tr></thead><tbody>${linhaCat}</tbody></table></div><div class="muted small">Entre parênteses, a média de todos os árbitros na categoria.</div></div>` : ''}
+    ${linhaCat ? `<div class="card sec"><h2>Por categoria</h2><div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="n">Jogos</th><th class="n">Amarelos</th><th class="n">Amarelos/jogo</th><th class="n">Gols/jogo</th><th class="n">Vermelhos</th></tr></thead><tbody>${linhaCat}</tbody></table></div><div class="muted small">Entre parênteses, a média de todos os árbitros na categoria.</div></div>` : ''}
     <div class="grid g2 sec">
       ${times.length ? `<div class="card"><h2>Times com ele apitando</h2><div class="tbl-wrap"><table><thead><tr><th>Time</th><th class="n">J</th><th class="n">V-E-D</th><th class="n">Aprov.</th><th class="n">🟨</th></tr></thead><tbody>${times.map(o => !o ? '<tr><td colspan="5" class="muted small">…</td></tr>' : `<tr><td>${B.badge(o.c)} ${esc(cname(o.c))}</td><td class="n">${o.j}</td><td class="n">${o.v}-${o.e}-${o.d}</td><td class="n">${pct(3 * o.v + o.e, 3 * o.j)}</td><td class="n">${o.y}</td></tr>`).join('')}</tbody></table></div><div class="muted small">Os 4 melhores e os 4 piores aproveitamentos, entre times com 3 jogos ou mais. Amostra pequena: é curiosidade, não prova de nada.</div></div>` : ''}
       <div class="card"><h2>Trio de arbitragem</h2>${parL.map(x => `<div class="tl"><span>${esc(x.n)}</span><b>${x.j} jogo(s)</b></div>`).join('') || '<div class="muted">—</div>'}
