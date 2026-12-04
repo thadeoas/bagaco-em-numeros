@@ -68,7 +68,7 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 
 ## Modo FIFA (aba 3. Times → ⚽ Campo), 04/12/2026
 
-Campo com formação (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 4-5-1), 11 titulares como cartas (nota = média dos avaliadores ou sugestão pelos números), banco, ficha do atleta ao tocar e troca tocando em dois jogadores. "Escalar automático" põe o melhor de cada posição. Posição em vermelho = improvisado. A escalação fica em `st.campo` (chave `campo`, sincroniza pela planilha). Pensado para reaproveitar na Fase 2 (coordenador escala o time do sábado).
+Campo com formação (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 4-5-1), 11 titulares como cartas (nota = média dos avaliadores ou sugestão pelos números), banco, carta do atleta ao tocar e troca pelo botão 🔄 Trocar de lugar. "Escalar automático" põe o melhor de cada posição. Posição em vermelho = improvisado. A escalação fica em `st.campo` (chave `campo`, sincroniza pela planilha). Pensado para reaproveitar na Fase 2 (coordenador escala o time do sábado).
 
 Visual de videogame (classes `f27__*` e `c27*` no style.css): campo escuro em perspectiva, cartas em escudo por nível (bronze < 2,4 ≤ prata < 3,2 ≤ ouro < 4 ≤ especial azul), espinha com brilho. **Entrosamento** = jogos que cada dupla de posições vizinhas jogou junta nos últimos 4 semestres (8+ = verde). **Atributos 1–99** na carta aberta = percentil do atleta na categoria (ATQ gols/jogo, APR aproveitamento, IMP impacto, PRE presença, EXP jogos, NOT nota; goleiro tem DEF = gols sofridos). Tocar em outro jogador só abre a carta dele; trocar de lugar é pelo botão 🔄 (evita troca sem querer, como o Deba no gol).
 
