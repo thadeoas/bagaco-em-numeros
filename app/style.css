@@ -459,3 +459,27 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .sim__b.on { background: #173c80; color: #fff; border-color: #173c80; }
 .sim__corte td { border-bottom: 2px dashed #efbf39; }
 @media (max-width: 760px) { .sim__x { display: none; } .sim__t .club-crest, .sim__t .badge { display: none; } }
+
+.pin { border: 0; background: none; cursor: pointer; font-size: 12px; opacity: .25; padding: 0 4px; filter: grayscale(1); }
+.pin.on { opacity: 1; filter: none; }
+.tl--fixo { background: rgba(239,191,57,.12); border-radius: 8px; }
+
+/* apresentação da Diretoria */
+.apres__capa h2 { font-size: 22px; }
+.apres__como { margin: 10px 0 14px; padding-left: 20px; display: grid; gap: 6px; }
+.apres__pend { display: grid; gap: 10px; }
+.apres__pend > div { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.apres__pend span { font-size: 18px; }
+.apres__nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.apres__nums > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: grid; }
+.apres__nums b { font: 800 18px Montserrat, sans-serif; }
+.apres__nums span { font-size: 12px; color: var(--muted); }
+.apres__nums .neg b { color: #c0392b; } .apres__nums .pos b { color: #b9770e; }
+.apres__bar { position: relative; height: 20px; min-width: 120px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.apres__bar i { position: absolute; inset: 0 auto 0 0; background: #2d62c4; border-radius: 6px 4px 4px 6px; }
+.apres__bar b { position: absolute; right: 6px; top: 1px; font-size: 12.5px; }
+@media print {
+  .top, .nav, .foot, .hero, .nuvem, .filters .btn, .painel { display: none !important; }
+  body { background: #fff; } .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+  .apres__liga { break-before: page; }
+}
