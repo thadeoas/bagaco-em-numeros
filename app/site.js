@@ -57,6 +57,22 @@ const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(
   ${c.susp.length ? c.susp.map(x => `<div class="evt"><span class="cardR"></span> ${plink(x.p)} <span class="muted small">${esc(cname(x.club))} · ${x.motivo}${x.jul ? ' · aguarda julgamento, vale nas duas categorias' : ''}</span></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
   ${c.zeraNaProxima ? '<div class="muted small">Amarelos zerados para a semifinal.</div>' : c.pend.length ? `<div class="muted small" style="margin-top:4px">Pendurados (4 amarelos): ${c.pend.map(x => plink(x.p)).join(', ')}</div>` : ''}`).join('');
 
+// ---------- Placar de sábado: a rodada no estilo do placar de estádio ----------
+const dataExtenso = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+const placar = (ms, futuro) => {
+  if (!ms.length) return '';
+  const porCat = {}; for (const m of ms) (porCat[m.cat] ||= []).push(m);
+  return `<section class="placar" aria-label="${futuro ? 'Próxima rodada' : 'Última rodada'}">
+    <div class="placar__topo"><span>${futuro ? 'Próxima rodada' : 'Última rodada'}</span><b>${esc(dataExtenso(ms[0].date))}</b></div>
+    ${B.CATS.filter(c => porCat[c]).map(c => `<div class="placar__cat">${esc(c)}</div>${porCat[c].sort((a, b) => a.time.localeCompare(b.time)).map(m => `
+      <a class="placar__jogo" href="#/jogo/${encodeURIComponent(m.id)}">
+        <span class="placar__hora">${m.fin ? 'FIM' : esc(m.time)}</span>
+        <span class="placar__t placar__t--h">${esc(cname(m.home))} ${B.badge(m.home)}</span>
+        <span class="placar__x">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '<i>×</i>'}</span>
+        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span></a>`).join('')}`).join('')}
+  </section>`;
+};
+
 // ---------- Início: a semana ----------
 const historico = PAGES.home;
 PAGES.historico = historico;
@@ -75,8 +91,9 @@ PAGES.home = () => {
   const cats = B.CATS.filter(c => matches.some(m => m.season === atual && m.cat === c));
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
-    <div class="hero"><div><h1>${esc(atual.replace('-', ' · '))}</h1><div class="muted">Temporada atual · <a href="#/historico">ver todos os tempos →</a></div></div></div>
-    <div class="grid g2 sec">${rodada(prox, '📅 Próxima rodada')}${rodada(ult, '✅ Última rodada')}</div>
+    ${placar(prox.length ? prox : ult, !!prox.length)}
+    <div class="hero sec"><div><h1>${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}</h1><div class="muted">Temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
+    ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">
       ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
     </div>

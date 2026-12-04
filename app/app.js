@@ -119,23 +119,27 @@ function table(cols, rows, { sortKey, rank = true, id = 't' + Math.random().toSt
 }
 
 function barChart(items, { a, b, la, lb }) {
-  const W = 640, H = 200, pad = { l: 8, r: 8, t: 18, b: 34 };
+  // barras finas com ponta arredondada (4px) presa na base, 2px entre o par, grade discreta
+  const W = 640, H = 210, pad = { l: 28, r: 8, t: 20, b: 36 };
   const max = Math.max(1, ...items.map(i => Math.max(i[a], b ? i[b] : 0)));
+  const passo = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : 10, topo = Math.ceil(max / passo) * passo;
   const bw = (W - pad.l - pad.r) / Math.max(items.length, 1);
-  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / topo);
+  const barra = (x, w, v, cor, dica) => { if (!v) return ''; const y0 = H - pad.b, y1 = y(v), r = Math.min(4, w / 2, y0 - y1);
+    return `<path d="M${x},${y0} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + w - r} Q${x + w},${y1} ${x + w},${y1 + r} V${y0} Z" fill="${cor}"><title>${dica}</title></path>`; };
   let g = '';
+  for (let v = 0; v <= topo; v += passo) g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   items.forEach((it, i) => {
-    const x = pad.l + i * bw;
-    const w = b ? bw * 0.36 : bw * 0.6;
-    const x1 = b ? x + bw * 0.12 : x + bw * 0.2;
-    if (b) g += `<rect x="${x1 + w}" y="${y(it[b])}" width="${w}" height="${H - pad.b - y(it[b])}" rx="3" fill="var(--bar2)"><title>${it[b]} ${lb}</title></rect>`;
-    g += `<rect x="${x1}" y="${y(it[a])}" width="${w}" height="${H - pad.b - y(it[a])}" rx="3" fill="var(--bar)"><title>${it[a]} ${la}</title></rect>`;
-    if (it[a]) g += `<text class="v" x="${x1 + w / 2}" y="${y(it[a]) - 4}" text-anchor="middle">${it[a]}</text>`;
+    const x = pad.l + i * bw, w = Math.min(14, bw * (b ? 0.3 : 0.5)), gap = 2;
+    const x1 = x + bw / 2 - (b ? w + gap / 2 : w / 2);
+    g += barra(x1, w, it[a], 'var(--bar)', `${it.label}: ${it[a]} ${la}`);
+    if (b) g += barra(x1 + w + gap, w, it[b], 'var(--bar2)', `${it.label}: ${it[b]} ${lb}`);
+    if (it[a]) g += `<text class="v" x="${x1 + w / 2}" y="${y(it[a]) - 5}" text-anchor="middle">${it[a]}</text>`;
     const [yr, sem] = it.label.split('-');
-    g += `<text x="${x + bw / 2}" y="${H - pad.b + 14}" text-anchor="middle">${yr}</text><text x="${x + bw / 2}" y="${H - pad.b + 27}" text-anchor="middle">${sem.replace(' sem', '')}</text>`;
+    g += `<text x="${x + bw / 2}" y="${H - pad.b + 15}" text-anchor="middle">${yr}</text><text x="${x + bw / 2}" y="${H - pad.b + 28}" text-anchor="middle">${sem.replace(' sem', '')}</text>`;
   });
   return `<div class="legend"><span><i style="background:var(--bar)"></i>${la}</span>${b ? `<span><i style="background:var(--bar2)"></i>${lb}</span>` : ''}</div>
-    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${la}${b ? ' e ' + lb : ''} por semestre">${g}</svg>`;
 }
 
 const filtersHTML = (cat, season, extra = '') => `<div class="filters">

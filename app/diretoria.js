@@ -297,9 +297,10 @@ PAGES.diretoria = q => {
         <div class="filters"><button class="btn on" type="submit">Salvar</button><button class="btn" type="button" id="cnovo">Cancelar</button></div>
         <div class="muted small">Atleta novo entra com nota 3 (sem histórico); ajuste a nota na lista.</div>
       </form>${filtro('')}
-      <div class="seg" style="margin-left:6px">${[['', 'Todos'], ['sim', '✅'], ['duvida', '❓'], ['nao', '❌']].map(([k, n]) => `<a class="segl ${(q.get('part') || '') === k ? 'on' : ''}" href="#/diretoria?${fcat ? 'cat=' + encodeURIComponent(fcat) + '&' : ''}part=${k}">${n}</a>`).join('')}</div>
+      <div class="seg" style="margin-left:6px">${[['', 'Todas'], ...Object.entries(POSN)].map(([k, n]) => `<a class="segl ${(q.get('pos') || '') === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...(fcat ? { cat: fcat } : {}), ...(q.get('part') ? { part: q.get('part') } : {}), pos: k })}">${n}</a>`).join('')}</div>
+      <div class="seg" style="margin-left:6px">${[['', 'Todos'], ['sim', '✅'], ['duvida', '❓'], ['nao', '❌']].map(([k, n]) => `<a class="segl ${(q.get('part') || '') === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...(fcat ? { cat: fcat } : {}), ...(q.get('pos') ? { pos: q.get('pos') } : {}), part: k })}">${n}</a>`).join('')}</div>
       <div class="card sec"><input id="fbusca" class="busca2" placeholder="Filtrar atleta…"><div class="tbl-wrap"><table id="tat"><thead><tr><th>Atleta</th><th class="n">Idade</th><th class="n">Jogos/sem</th><th>2027</th><th>Posição</th><th>2ª posição</th><th>Categoria</th><th>Minha nota</th><th>Média</th><th>Fora</th></tr></thead><tbody>
-      ${lista.filter(a => (!fcat || a.cat === fcat) && (!q.get('part') || a.part === q.get('part'))).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
+      ${lista.filter(a => (!fcat || a.cat === fcat) && (!q.get('part') || a.part === q.get('part')) && (!q.get('pos') || a.pos1 === q.get('pos') || a.pos2 === q.get('pos'))).map(a => `<tr data-n="${esc(a.nome.toLowerCase())}"><td class="quem">${a.novo ? `<span class="av av--i">${esc(a.nome.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</span>${esc(a.nome)} <span class="pill">novo</span> <button class="btn mini" data-del="${esc(a.p.slice(5))}" title="Remover">✕</button>` : `${foto(a.p)}<a href="#/jogador/${encodeURIComponent(a.p)}">${esc(a.nome)}</a>`}</td><td class="n">${a.idade ?? '–'}</td><td class="n">${a.novo ? '–' : dec1(a.porSem)}</td>
         <td><select data-p="${esc(a.p)}" data-k="part"><option value="">—</option>${Object.entries(PARTN).map(([k, n]) => `<option value="${k}" ${k === a.part ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td><select data-p="${esc(a.p)}" data-k="pos1">${Object.entries(POSN).map(([k, n]) => `<option value="${k}" ${k === a.pos1 ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.det ? ` <span class="muted small">${esc(a.det)}</span>` : a.pos1 !== a.posAuto ? ` <span class="muted small">(site: ${POSN[a.posAuto]})</span>` : ''}</td>
         <td><select data-p="${esc(a.p)}" data-k="pos2"><option value="">—</option>${Object.entries(POSN).filter(([k]) => k !== a.pos1).map(([k, n]) => `<option value="${k}" ${k === a.pos2 ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
@@ -360,6 +361,7 @@ PAGES.diretoria = q => {
   }
 
   // aba Times
+  const modo = q.get('modo') || 'lista';
   const blocos = LIGAS.map(L => {
     const grupo = lista.filter(a => !a.fora && a.cat === L.cat);
     let ids = st.times[L.cat];
@@ -369,6 +371,19 @@ PAGES.diretoria = q => {
     const times = ids.t.map(t => t.map(p => porP[p]));
     const sobra = ids.s.map(p => porP[p]);
     const med = (t, k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
+    if (modo === 'campo') {
+      const ti = Math.min(+(q.get('t' + L.cat.replace(/\W/g, '')) || 0), L.times.length - 1), t = times[ti] || [];
+      const linhas = [['a', 'Ataque'], ['m', 'Meio'], ['d', 'Defesa'], ['g', 'Gol']];
+      const grupo2 = k => t.filter(a => (a.goleiro ? 'g' : a.pos1) === k).sort(porPosicao);
+      const chip = a => `<div class="chip" title="${esc(a.nome)}">${foto(a.p)}<b>${esc(a.nome.split(/\s+[-–]\s+/)[0])}</b><span>${a.det ? esc(a.det) : esc(POSN[a.pos1])}${a.part === 'duvida' ? ' ❓' : ''} · ${a.nAval ? '★' + dec1(a.nota) : a.notaAuto}</span>
+        <select data-mover="${esc(a.p)}" data-cat="${esc(L.cat)}" aria-label="Mover ${esc(a.nome)}">${L.times.map((n, k) => `<option value="${k}" ${k === ti ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="s">Sem time</option></select></div>`;
+      const med = (k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
+      return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2>
+        <div class="seg" style="margin:6px 0 10px">${L.times.map((n, k) => `<a class="segl ${k === ti ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), ['t' + L.cat.replace(/\W/g, '')]: k })}">${esc(n)} <span class="muted">${times[k].length}</span></a>`).join('')}</div>
+        <div class="muted small">${t.length} atletas · idade ${dec1(med('idade'))} · nota ${dec1(med('nota'))}${t.some(a => a.goleiro) ? '' : ' · ⚠️ sem goleiro'}</div>
+        <div class="campo">${linhas.map(([k, n]) => `<div class="campo__linha"><div class="campo__rot">${n}</div><div class="campo__chips">${grupo2(k).map(chip).join('') || '<span class="campo__vazio">—</span>'}</div></div>`).join('')}</div>
+        <div class="muted small">Use o seletor embaixo de cada atleta para mandá-lo a outro time.</div></div>`;
+    }
     return `<div class="card sec"><h2>${L.liga} · ${esc(L.cat)}</h2><div class="muted small">Referência: ${L.faixa} · ${grupo.length} atletas · ${grupo.filter(a => a.goleiro).length} goleiros</div>
       <div class="filters" style="margin:8px 0"><button class="btn" data-sortear="${esc(L.cat)}">🔀 Sortear de novo</button></div>
       <div class="grid g3">${times.map((t, i) => `<div class="time"><div class="time__h">${B.badge(L.times[i])}<b>${esc(L.times[i])}</b></div>
@@ -380,7 +395,7 @@ PAGES.diretoria = q => {
       ${!grupo.some(a => a.goleiro) ? '<div class="muted small sec">⚠️ Nenhum goleiro nesta categoria. Em 2026 só houve goleiros de Sênior e Master: a Diretoria precisa definir os goleiros da Super Master.</div>' : ''}</div>`;
   });
   $('#app').innerHTML = head + painel() + `<div class="card sec small">❓ = participação em dúvida; quem a Diretoria marcou como "Não" fica fora. Sugestão automática: goleiros distribuídos primeiro e depois os demais, buscando times com nota, idade e participação parecidas. Use o seletor ao lado de cada nome para trocar de time. É ponto de partida para a Diretoria, não decisão.</div>
-    ${filtro('times')}${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
+    ${filtro('times')}<div class="seg" style="margin:10px 0 0 6px">${[['lista', '☰ Lista'], ['campo', '⚽ Campo']].map(([k, n]) => `<a class="segl ${modo === k ? 'on' : ''}" href="#/diretoria?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'times', modo: k })}">${n}</a>`).join('')}</div>${blocos.filter((b, i) => !fcat || LIGAS[i].cat === fcat).join('')}<div class="filters sec"><button class="btn" id="copiar">📋 Copiar times para o WhatsApp</button></div>`;
   $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {
     const ids = st.times[sel.dataset.cat], p = sel.dataset.mover;
