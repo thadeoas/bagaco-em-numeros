@@ -154,12 +154,21 @@ def ler_jogo(url, D):
                     alvo = norm(nome)
                     cid = next((k for k, v in D["P"].items() if norm(v) == alvo), "nome:" + nome)
         coord.append(cid)
+    # comentários do jogo (a liga usa para registrar jogadores de "bolsa", gols e observações)
+    coments = []
+    for c in soup.select("li.comment, article.comment, div.comment"):
+        corpo = c.select_one(".comment-content, .comment-text, .comment-body") or c
+        txt = corpo.get_text(" ", strip=True)
+        txt = re.sub(r"\s*(Responder|Reply)\s*$", "", txt).strip()
+        autor = c.select_one(".fn, .comment-author")
+        if txt and txt not in [x["t"] for x in coments]:
+            coments.append({"a": autor.get_text(" ", strip=True) if autor else "", "t": txt[:1500]})
     pen = None
     mp = re.search(r"P[êe]naltis\s*:?\s*(\d+)\s*[-x×]\s*(\d+)", w.get_text(" ", strip=True), re.I)
     if mp:
         pen = [int(mp.group(1)), int(mp.group(2))]
     return [jid, data, hora, temporada(data), categoria(comp + " " + D["C"][clubes[0]][0]), comp,
-            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos, pen, coord]
+            clubes[0], clubes[1], placar[0], placar[1], realizado, escal["h"], escal["a"], eventos, pen, coord, coments]
 
 
 def fotos(D):
@@ -243,14 +252,19 @@ def main():
         if REQS["n"] >= MAX_REQ:
             print("Limite de acessos desta execução atingido; continua na próxima.")
             break
-        if len(m) < 16 and m[10]:
+        if len(m) < 17 and m[10]:
             try:
                 D["M"][i] = ler_jogo(f"{BASE}/jogo/{m[0]}/", D)
                 time.sleep(0.4)
             except Exception as e:
                 print(f"ERRO ao reler {m[0]}: {e}", file=sys.stderr)
-                D["M"][i] = (m + [None, None])[:16]
+                D["M"][i] = (m + [None, None, []])[:17]
     fotos(D)
+    # coordenadores que o site cita só pelo apelido: liga ao jogador pela tabela scraper/apelidos.json
+    ap = json.loads((pathlib.Path(__file__).parent / "apelidos.json").read_text(encoding="utf8"))
+    for m in D["M"]:
+        if len(m) >= 16 and m[15]:
+            m[15] = [ap.get(c[5:]) or c if c and c.startswith("nome:") else c for c in m[15]]
     D["M"].sort(key=lambda m: (m[1], m[2]))
     reais = [m[1] for m in D["M"] if m[10]]
     if reais:

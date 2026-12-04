@@ -33,7 +33,7 @@ const badge = s => {
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
 const matches = D.M.map(r => ({
   id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
-  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null,
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [],
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 const seasons = [...new Set(matches.map(m => m.season))].filter(Boolean).sort().reverse();

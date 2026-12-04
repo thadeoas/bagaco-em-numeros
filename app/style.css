@@ -235,3 +235,7 @@ h1 .badge { vertical-align: 6px; }
 .seg button { border: 0; background: transparent; font: 600 13px Roboto, sans-serif; color: var(--muted); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
 .seg button.on { background: var(--brand); color: #fff; }
 .foto { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); display: block; margin-bottom: 8px; background: var(--bg); }
+.coment { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.coment:last-child { border-bottom: 0; }
+.coment p { margin: 2px 0 0; white-space: pre-line; }
+.coment a { color: var(--brand); font-weight: 600; }

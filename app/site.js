@@ -173,6 +173,9 @@ PAGES.mais = () => {
 (() => {
   const B = window.BG, { $, esc, cname, matches, PAGES } = B;
   const F = B.D.F || {};
+  // fotos usadas por vários jogadores são imagens padrão do site, não a foto da pessoa
+  const usos = {}; for (const v of Object.values(F)) if (v.f) usos[v.f] = (usos[v.f] || 0) + 1;
+  for (const v of Object.values(F)) if (v.f && usos[v.f] > 2) delete v.f;
   const idade = i => {
     if (!i) return null;
     if (i.i) return i.i;
@@ -197,5 +200,27 @@ PAGES.mais = () => {
     const kp = document.querySelector('.kpis');
     kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">Títulos</div></div><div class="kpi"><div class="num">${co.length}</div><div class="lbl">Vezes coordenador</div></div>`);
     if (co.length) kp?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>📋 Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
+  };
+})();
+
+// ---------- Comentários do jogo (bolsa, gols e observações registrados pela liga) ----------
+(() => {
+  const B = window.BG, { esc, PAGES } = B;
+  const nomes = Object.entries(B.D.P).filter(([, n]) => n.length >= 5).sort((a, b) => b[1].length - a[1].length);
+  const linkar = t => {
+    let h = esc(t);
+    for (const [id, n] of nomes) {
+      const re = new RegExp(`(^|[^\\wÀ-ú])(${esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\wÀ-ú])`, 'g');
+      if (re.test(h)) h = h.replace(re, `$1<a href="#/jogador/${encodeURIComponent(id)}">$2</a>`);
+    }
+    return h;
+  };
+  const orig = PAGES.jogo;
+  PAGES.jogo = (q, parts) => {
+    orig(q, parts);
+    const m = B.byId[parts[1]]; if (!m || !m.com?.length) return;
+    document.querySelector('#app').insertAdjacentHTML('beforeend', `<div class="card sec"><h2>💬 Comentários do jogo</h2>
+      <div class="muted small" style="margin-bottom:6px">Registrados no site oficial (por exemplo, jogadores de bolsa e seus gols)</div>
+      ${m.com.map(c => `<div class="coment">${c.a ? `<b>${esc(c.a)}</b>` : ''}<p>${linkar(c.t)}</p></div>`).join('')}</div>`);
   };
 })();
