@@ -56,3 +56,13 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 
 - O código do scraper não está aqui: ficou na outra conversa. Mova aquela conversa para este projeto ou cole o script aqui.
 - Falar com a organização da liga antes de divulgar o app.
+
+## Estado em 04/12/2026 (para quem abrir uma sessão nova)
+
+- **Repositório**: github.com/thadeoas/bagaco-em-numeros, publicado em https://thadeoas.github.io/bagaco-em-numeros/ (GitHub Pages). A cada mudança, trocar o nome do cache em `app/sw.js` (`bagaco-vNN`).
+- **Arquivos do app**: `app.js`, `features.js`, `site.js`, `conteudo.js`, `diretoria.js` (Distribuição 2027), `simulador.js`, `sumulas.js` (destaques, árbitros, resumo da rodada), `avisos.js` (Avisos da liga), `manual.js` (correções e leituras das súmulas), `posicoes.js`.
+- **Súmulas**: as leituras ficam em `app/manual.js`, em `D.SU` (jogo → [destaque escrito, lado h/a, id do jogador, árbitro, [assistentes]]). Lidas: 2º sem 2026 e de 02/2025 em diante. **Uma sessão separada continua lendo as súmulas de 2024 para trás** e só mexe no bloco "súmulas antigas" de `manual.js`. Outras sessões: não editar esse bloco; sempre `git pull --rebase` antes de publicar.
+- **Arbitragem escalada**: `D.ESC` em `manual.js` (preencher a cada rodada a partir da arte da liga).
+- **Pendências de nomes**: "Maurinho" (árbitro) ainda sem saber se é Mauricinho ou Mauro; "Rodrigo" e "Rodrigão" separados.
+- **Distribuição 2027**: notas, espinhas, regras, versões e versão final sincronizam pela planilha "Bagaço – Diretoria 2027" (Apps Script). Endereço e código da planilha **não** vão para o repositório.
+- **Próximos passos combinados**: inscrições 2027 por link (alimenta o Montador), piloto automático semanal (testes + súmulas novas), divulgação do app (QR code), conversa com a nova Diretoria sobre tornar o app oficial, lista "Conferir" das leituras.
