@@ -117,6 +117,7 @@ const idadeEm = (p, ref = '2027-02') => {
   if (i.n) { const [a, m] = i.n.split('-').map(Number), [ra, rm] = ref.split('-').map(Number); return ra - a - (rm < m ? 1 : 0); }
   return i.i || null;
 };
+const SUMULAS = B.D.SU || {};   // leituras das súmulas: jogo → [destaque escrito, lado, id do destaque, árbitro, assistentes]
 const POSN = { g: 'Goleiro', d: 'Defesa', m: 'Meio', a: 'Ataque' };
 // posições salvas para todos (app/posicoes.js, montado a partir do arquivo que a Diretoria exporta)
 const POS_SALVAS = window.BAGACO_POS || {};
@@ -156,7 +157,8 @@ function atletas(posAjuste = {}, opts = {}) {
     if (!m.fin || !ult.includes(m.season)) continue;
     for (const [side, club] of [['h', m.home], ['a', m.away]]) (timeJogos[club + '|' + m.season] ||= []).push({ m, side });
     for (const [side, list] of [['h', m.hl], ['a', m.al]]) for (const [p, , pos, , gsx] of list) {
-      const o = st[p] ||= { p, j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, sems: new Set(), gkCat: {}, pc: {}, jogos: [] };
+      const o = st[p] ||= { p, j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, dest: 0, jSU: 0, sems: new Set(), gkCat: {}, pc: {}, jogos: [] };
+      const su = SUMULAS[m.id]; if (su) { o.jSU++; if (su[2] === p) o.dest++; }   // destaque (melhor em campo) da súmula
       o.jogos.push({ m, side, club: side === 'h' ? m.home : m.away });
       if (pos === 'g') { o.gkj++; o.gs += gsx != null ? gsx : side === 'h' ? m.as : m.hs; }
       o.j++; o.sems.add(m.season); if (pos) o.pc[pos] = (o.pc[pos] || 0) + 1; if (pos === 'g') { o.gk++; if (m.season.startsWith('2026')) o.gkCat[m.cat] = (o.gkCat[m.cat] || 0) + 1; }
@@ -166,6 +168,7 @@ function atletas(posAjuste = {}, opts = {}) {
     }
     for (const [k, , p] of m.ev) if (p && st[p] && (k === 'G' || k === 'P')) st[p].g++;
   }
+  const SALD = saldoAjustado(ult);   // saldo de gols ajustado pelo adversário, mesmos semestres
   const lista = [...ativos].map(p => {
     const o = st[p] || { j: 0, pts: 0, g: 0, gk: 0, gs: 0, gkj: 0, sems: new Set(['x']), gkCat: {}, pc: {}, jogos: [] }, sems = o.sems.size;
     const gkCat = Object.entries(o.gkCat).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -185,21 +188,26 @@ function atletas(posAjuste = {}, opts = {}) {
     const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
     const salvo = posAjuste[p] || POS_SALVAS[p] || [];
     const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
-    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
+    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, dest: o.dest, jSU: o.jSU, destpj: o.jSU ? (o.dest + 0.1) / (o.jSU + 5) : null, sal: SALD.w[p] ?? 0, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
-  // nota automática 1 a 5: gols por jogo (40%), aproveitamento (35%) e participação (25%), em percentis dentro da faixa de idade
+  // nota automática 1 a 5 (testada na aba Testes): média de saldo ajustado + gols por jogo + destaques das súmulas,
+  // cada um padronizado dentro do grupo; goleiro usa gols sofridos no lugar de gols marcados. Presença e total de jogos não entram.
   const grupos = opts.grupoUnico ? [lista] : LIGAS.map(L => lista.filter(a => (a.goleiro && a.gkCat ? a.gkCat : catPorIdade(a.idade)) === L.cat));
   for (const grupo of grupos) {
     const pct = (k, a) => grupo.filter(x => x[k] < a[k]).length / Math.max(1, grupo.length - 1);
+    for (const tipo of [false, true]) {
+      const g = grupo.filter(a => a.goleiro === tipo); if (!g.length) continue;
+      const zf = fn => { const v = g.map(fn).filter(x => x != null), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => { const x = fn(a); return x == null ? null : (x - mu) / sd; }; };
+      const zs = [zf(a => a.j ? a.sal : null), tipo ? zf(a => a.gkj ? -a.gsj : null) : zf(a => a.j ? a.gpj : null), zf(a => a.destpj)];
+      for (const a of g) { const v = zs.map(z => z(a)).filter(x => x != null); a.mq = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
+      const com = g.filter(a => a.mq != null);
+      for (const a of g) a.score = a.mq == null ? 3 : 1 + 4 * com.filter(x => x.mq < a.mq).length / Math.max(1, com.length - 1);
+    }
     for (const a of grupo) {
-      const w = PESOS[a.pos1] || PESOS.m;
-      // aproveitamento conta metade pelo do time e metade pelo impacto (time com ele x sem ele)
-      const apr = 0.5 * pct('aprov', a) + 0.5 * pct('impacto', a);
+      // nota antiga (gols, aproveitamento e presença), guardada só para comparar na aba Testes
+      const w = PESOS[a.pos1] || PESOS.m, apr = 0.5 * pct('aprov', a) + 0.5 * pct('impacto', a);
       const gkGrupo = grupo.filter(x => x.goleiro), menosGols = gkGrupo.filter(x => x.gsj > a.gsj).length / Math.max(1, gkGrupo.length - 1);
-      const s = a.goleiro ? 0.5 * menosGols + 0.25 * apr + 0.25 * pct('porSem', a) : w[0] * pct('gpj', a) + w[1] * apr + w[2] * pct('porSem', a);
-      a.score = 1 + s * 4;
-      // versão só de qualidade (sem presença): para o teste
-      a.scoreQ = 1 + 4 * (a.goleiro ? (0.5 * menosGols + 0.25 * apr) / 0.75 : (w[0] * pct('gpj', a) + w[1] * apr) / (w[0] + w[1]));
+      a.scoreAntigo = 1 + 4 * (a.goleiro ? 0.5 * menosGols + 0.25 * apr + 0.25 * pct('porSem', a) : w[0] * pct('gpj', a) + w[1] * apr + w[2] * pct('porSem', a));
       a.notaAuto = Math.max(1, Math.min(5, Math.round(a.score)));
     }
   }
@@ -364,12 +372,11 @@ PAGES.diretoria = q => {
       // mistura: média das duas notas na mesma escala (desvios da média)
       const zs = (vals) => { const v = Object.values(vals), mu = v.reduce((a, b) => a + b, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / (v.length || 1)) || 1; return Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, (x - mu) / sd])); };
       const vNota = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].score]));
-      const vQual = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].scoreQ]));
+      const vAnt = Object.fromEntries([...ids].filter(p => notas[p]?.j).map(p => [p, notas[p].scoreAntigo]));
       const vSaldo = Object.fromEntries([...ids].filter(p => saldo.w[p] != null).map(p => [p, saldo.w[p]]));
-      const zN = zs(vNota), zS = zs(vSaldo);
-      const vMix = Object.fromEntries([...ids].filter(p => zN[p] != null || zS[p] != null).map(p => [p, zN[p] != null && zS[p] != null ? (zN[p] + zS[p]) / 2 : zN[p] ?? zS[p]]));
-      const CAND = [['nota', '⭐ Nota atual', vNota, 'gols por jogo, aproveitamento com e sem o atleta, participação'], ['qual', '🎯 Nota sem presença', vQual, 'a nota atual sem contar quantos jogos o atleta faz por semestre'], ['saldo', '⚖️ Saldo ajustado', vSaldo, 'saldo de gols do time com o atleta em campo, corrigido pela força dos adversários e dos companheiros'], ['mix', '🔀 Mistura', vMix, 'metade nota atual, metade saldo ajustado']];
-      const medLista = (l, v) => { const k = l.filter(x => v[x[0]] != null); return k.length >= 5 ? k.reduce((s, x) => s + v[x[0]], 0) / k.length : null; };
+      const vMix = vNota;
+      const CAND = [['nota', '⭐ Nota sugerida (nova)', vNota, 'saldo ajustado + gols por jogo + destaques das súmulas (goleiro: gols sofridos no lugar de gols)'], ['antiga', '🕰️ Nota antiga', vAnt, 'gols por jogo, aproveitamento e presença (usada até 04/12/2026)'], ['saldo', '⚖️ Só o saldo ajustado', vSaldo, 'saldo de gols com o atleta em campo, corrigido pela força dos adversários e dos companheiros']];
+    const medLista = (l, v) => { const k = l.filter(x => v[x[0]] != null); return k.length >= 5 ? k.reduce((s, x) => s + v[x[0]], 0) / k.length : null; };
       const corr = (xs, ys) => { const n = xs.length; if (n < 3) return 0; const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let a = 0, b = 0, c = 0; for (let k = 0; k < n; k++) { a += (xs[k] - mx) * (ys[k] - my); b += (xs[k] - mx) ** 2; c += (ys[k] - my) ** 2; } return a / Math.sqrt(b * c || 1); };
       const camp = B.standings(ms);
       const res = CAND.map(([k, nome, v, desc]) => {
@@ -404,7 +411,7 @@ PAGES.diretoria = q => {
         ${res.map(r => `<tr${r === melhor ? ' style="background:rgba(239,191,57,.15)"' : ''}><td><b>${r.nome}</b>${r === melhor ? ' 🏆' : ''}<div class="muted small">${r.desc}</div></td><td class="n"><b>${pctTxt(r.pct)}</b> <span class="muted small">${r.ok}/${r.dec}</span></td><td class="n">${r.r.toFixed(2).replace('.', ',')}</td><td class="n">${r.perto} de ${camp.length}</td></tr>`).join('')}
       </tbody></table></div>
       <p class="muted small" style="margin-top:8px"><b>Acerta o vencedor:</b> em cada jogo com vencedor (${res[0].dec}), o candidato olha a escalação real dos dois lados e aposta no time com a média mais alta. Chutar dá 50%. <b>Correlação:</b> de -1 a 1; quanto mais perto de 1, mais a diferença de força acompanha o saldo de gols do jogo. Jogos com menos de 5 atletas com histórico de um lado ficam fora.</p>
-      <p class="small"><b>Leitura:</b> ${melhor.k === 'nota' ? 'a nota atual continua sendo a que mais acerta; o saldo ajustado não melhorou.' : melhor.k === 'saldo' ? 'o saldo ajustado acertou mais que a nota atual neste semestre.' : 'juntar as duas notas acertou mais que cada uma sozinha.'} São poucos jogos por semestre (${res[0].nJogos}), então diferenças de 2 ou 3 pontos percentuais podem ser sorte. Vale olhar a Master também.</p></div>
+      <p class="small"><b>Leitura:</b> ${melhor.k === 'nota' ? 'neste semestre, a nota sugerida nova foi a que mais acertou.' : melhor.k === 'saldo' ? 'neste semestre, só o saldo ajustado acertou mais que a nota nova.' : 'neste semestre, a nota antiga acertou mais; vale olhar o resultado geral antes de concluir.'} São poucos jogos por semestre (${res[0].nJogos}), então diferenças de 2 ou 3 pontos percentuais podem ser sorte. Vale olhar a Master também.</p></div>
       <div class="card sec"><h2>Classificação real × prevista</h2><p class="small" style="margin:0 0 8px">Cada método montou a "tabela prevista" antes do campeonato, pela força do elenco de cada time. <b>Posição real</b> é onde o time terminou; as outras colunas são onde cada método achava que ele ia terminar. Verde = acertou ou errou por uma posição.</p><div class="tbl-wrap"><table><thead><tr><th>Posição real</th><th>Time</th><th class="n">Pts</th><th class="n">SG</th>${res.map(r => `<th class="n">Previsto pela<br>${r.nome.split(' ').slice(1).join(' ').toLowerCase()}</th>`).join('')}</tr></thead><tbody>
         ${linhas.map((l, i2) => `<tr><td class="rk">${l.pos}º</td><td>${B.badge(l.c)} <a href="#/clube/${encodeURIComponent(l.c)}?t=${encodeURIComponent(atual)}">${esc(B.cname(l.c))}</a></td><td class="n">${l.pts}</td><td class="n">${l.sg}</td>${res.map(r => { const o = r.ordem.indexOf(i2) + 1; return `<td class="n"${Math.abs(o - l.pos) <= 1 ? ' style="color:#1e8e4e;font-weight:700"' : ''}>${o}º</td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div><p class="muted small" style="margin-top:8px">Força do elenco = média de quem jogou 3+ jogos pelo time, com mais peso para quem jogou mais.</p></div>

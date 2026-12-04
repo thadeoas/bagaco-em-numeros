@@ -74,7 +74,11 @@ Visual de videogame (classes `f27__*` e `c27*` no style.css): campo escuro em pe
 
 ## Aba Testes: qual nota acerta mais (04/12/2026)
 
-Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. Nota sem presença (só gols/aproveitamento): 54% / 0,12 / 15 de 37, ou seja, a presença não ajuda a medir qualidade. A nota do montador ainda **não** usa o saldo ajustado e ainda conta presença (decisão pendente). No radar da carta, "Jogos" foi trocado por SAL (saldo ajustado) e a presença diz que não é nota.
+Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. Nota sem presença (só gols/aproveitamento): 54% / 0,12 / 15 de 37, ou seja, a presença não ajuda a medir qualidade. **Desde 04/12 a nota sugerida do montador é a média padronizada de saldo ajustado + gols por jogo + destaques das súmulas** (goleiro: gols sofridos no lugar de gols), em percentil 1–5 dentro da categoria; presença e total de jogos não entram. Na aba Testes: nova 57% / 0,22 / 19 de 37; antiga 54% / 0,07 / 14 de 37; só saldo 58% / 0,22 / 21 de 37 (empate técnico com a nova; em 6 semestres testados fora do app a combinação foi melhor: 58% / 0,20 contra 56% / 0,13). No radar da carta, "Jogos" foi trocado por SAL (saldo ajustado) e a presença diz que não é nota.
+
+## Fotos das cartas (04/12/2026)
+
+`scraper/rostos.py` (robô "Recortar rostos" no GitHub Actions, roda depois de cada atualização de dados) baixa as fotos do site, acha o rosto com o OpenCV e salva `app/rostos/r<hash>.jpg` (160×160, rosto sempre do mesmo tamanho). `app/rostos.js` liga atleta → arquivo. Fotos em que o rosto não foi achado ficam listadas em `scraper/rostos_revisar.md`.
 
 ## Ideias guardadas para depois (04/12/2026)
 
