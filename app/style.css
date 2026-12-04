@@ -526,7 +526,8 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .nota-b.on{background:#173c80;color:#fff}
 .gkc{background:#fff8e1;border:1px solid #efbf39;border-radius:10px;padding:10px}
 .resumo{white-space:pre-wrap;font:inherit;font-size:.9rem;background:#f3f6fb;border-radius:8px;padding:12px;margin:0}
-.kpi .num--ved{white-space:nowrap;font-size:clamp(18px,4.2vw,26px);letter-spacing:-.5px}
+.kpi .num--ved{white-space:nowrap;letter-spacing:-.5px}
+.kpi{min-width:0}
 .final{background:#e8f5e9;border:1px solid #81c784}
 /* modo escuro para os componentes novos */
 .nota-q input,.regra-f select,.nota-busca input,.nota-esp,.vchip,.nota-b{background:var(--card);color:var(--ink);border-color:var(--line)}
@@ -538,3 +539,5 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 @media (prefers-color-scheme: dark){.vdiff,.gkc{background:rgba(239,191,57,.12)}.final{background:rgba(129,199,132,.15)}}
 :root[data-theme="dark"] .vdiff,:root[data-theme="dark"] .gkc{background:rgba(239,191,57,.12)}
 :root[data-theme="dark"] .final{background:rgba(129,199,132,.15)}
+.kpi .num--ved.ved7{font-size:25px}.kpi .num--ved.ved8,.kpi .num--ved.ved9{font-size:21px}.kpi .num--ved.ved10{font-size:18px}
+@media (max-width:760px){.kpi .num--ved.ved7{font-size:19px}.kpi .num--ved.ved8,.kpi .num--ved.ved9{font-size:16px}.kpi .num--ved.ved10{font-size:14px}}

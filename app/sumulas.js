@@ -17,28 +17,36 @@ PAGES.sumulas = q => {
   const abas = `<div class="seg" style="margin:8px 0">${[['dest', '⭐ Destaques'], ['arb', '🟨 Árbitros']].map(([k, n]) => `<a class="segl ${aba === k ? 'on' : ''}" href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: k })}">${n}</a>`).join('')}</div>`;
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/mais">Mais</a> ›</div><h1>📋 Súmulas</h1>${cobertura}</div>${filtersHTML(cat, season)}</div>${abas}<div class="card sec" id="tsu"></div><div id="extra"></div>`;
   bindFilters('#/sumulas');
+  if (aba === 'arb' && q.get('a')) return arbitro(q, lidos, q.get('a'));
   if (aba === 'arb') {
     const t = {};
     const um = (n, papel, m) => {
       const k = norm(n); if (!k) return;
-      const o = t[k] ||= { nome: nomeArb(n), arb: 0, asst: 0, g: 0, y: 0, r: 0, mand: 0, emp: 0, vis: 0, nomes: {} };
+      const o = t[k] ||= { k, nome: nomeArb(n), arb: 0, asst: 0, g: 0, y: 0, r: 0, pen: 0, mand: 0, emp: 0, vis: 0, ult: '', nomes: {} };
+      if (m.date > o.ult) o.ult = m.date;
       o.nomes[nomeArb(n)] = (o.nomes[nomeArb(n)] || 0) + 1;
       if (papel === 'asst') { o.asst++; return; }
       o.arb++; o.g += (m.hs || 0) + (m.as || 0);
-      for (const [k2] of m.ev) { if (k2 === 'Y' || k2 === 'Y2') o.y++; if (k2 === 'R' || k2 === 'Y2') o.r++; }
+      for (const [k2] of m.ev) { if (k2 === 'Y' || k2 === 'Y2') o.y++; if (k2 === 'R' || k2 === 'Y2') o.r++; if (k2 === 'P') o.pen++; }
       if (m.hs > m.as) o.mand++; else if (m.hs === m.as) o.emp++; else o.vis++;
     };
     for (const m of lidos) { const s = SU[m.id]; if (s[3]) um(s[3], 'arb', m); for (const a of s[4] || []) um(a, 'asst', m); }
     const rows = Object.values(t).map(o => ({ ...o, nome: Object.entries(o.nomes).sort((a, b) => b[1] - a[1])[0][0], tot: o.arb + o.asst, gpj: o.arb ? o.g / o.arb : 0, ypj: o.arb ? o.y / o.arb : 0 }));
+    const tot = rows.reduce((a, r) => (a.j += r.arb, a.y += r.y, a.g += r.g, a), { j: 0, y: 0, g: 0 });
+    const mY = tot.y / (tot.j || 1);
+    for (const r of rows) r.rigor = r.arb >= 5 ? r.ypj / mY : null;
     table([
-      { k: 'nome', h: 'Árbitro', f: r => `<b>${esc(r.nome)}</b>` },
+      { k: 'nome', h: 'Árbitro', f: r => `<a href="#/sumulas?${new URLSearchParams({ ...Object.fromEntries(q), aba: 'arb', a: r.k })}"><b>${esc(r.nome)}</b></a>` },
       { k: 'arb', h: 'Apitou', n: 1 }, { k: 'asst', h: 'Assistente', n: 1 },
       { k: 'gpj', h: 'Gols/jogo', n: 1, f: r => r.arb ? dec(r.g, r.arb) : '–' },
       { k: 'ypj', h: 'Amarelos/jogo', n: 1, f: r => r.arb ? dec(r.y, r.arb) : '–' },
       { k: 'r', h: 'Vermelhos', n: 1 },
+      { k: 'rigor', h: 'Rigor', t: 'Rigor (cartões x média)', n: 1, f: r => r.rigor == null ? '<span class="muted">–</span>' : `<span class="${r.rigor > 1.15 ? 'neg' : r.rigor < .85 ? 'pos' : ''}">${r.rigor > 1.15 ? 'rigoroso' : r.rigor < .85 ? 'deixa jogar' : 'na média'}</span>`, sv: r => r.rigor ?? -1 },
+      { k: 'pen', h: 'Gols de pênalti', n: 1 },
+      { k: 'ult', h: 'Última vez', f: r => r.ult ? fmtDate(r.ult) : '–' },
       { k: 'mand', h: 'Vit. mandante', n: 1, f: r => r.arb ? pct(r.mand, r.arb) : '–', sv: r => r.arb ? r.mand / r.arb : -1 },
     ], rows, { sortKey: 'arb' })($('#tsu'));
-    $('#extra').innerHTML = `<p class="muted small sec">Nomes escritos de jeitos diferentes (com ou sem acento) foram juntados. "Vit. mandante" é o time da esquerda na súmula.</p>`;
+    $('#extra').innerHTML = `<p class="muted small sec">Toque no nome para ver tudo do árbitro. Média geral: ${dec(tot.y, tot.j)} amarelos e ${dec(tot.g, tot.j)} gols por jogo. "Rigor" compara os amarelos por jogo dele com essa média (só com 5+ jogos). Nomes escritos de jeitos diferentes (com ou sem acento) foram juntados. "Vit. mandante" é o time da esquerda na súmula.</p>`;
     return;
   }
   const t = {}; let semId = 0;
@@ -61,6 +69,43 @@ PAGES.sumulas = q => {
   ], rows, { sortKey: 'd' })($('#tsu'));
   $('#extra').innerHTML = `<p class="muted small sec">"Jogos" conta só os jogos com súmula lida.${semId ? ` ${semId} destaque(s) com nome que não deu para ligar a um jogador ficaram de fora.` : ''} Destaque "em derrota" é quando o time dele perdeu e mesmo assim ele foi escolhido.</p>`;
 };
+
+function arbitro(q, lidos, k) {
+  const ap = lidos.filter(m => norm(SU[m.id][3]) === k), as = lidos.filter(m => (SU[m.id][4] || []).some(a => norm(a) === k));
+  const nome = (ap[0] && nomeArb(SU[ap[0].id][3])) || (as[0] && nomeArb((SU[as[0].id][4] || []).find(a => norm(a) === k))) || k;
+  const conta = (ms, f) => ms.reduce((s, m) => s + m.ev.filter(e => f(e[0])).length, 0);
+  const media = (ms, f) => ms.length ? conta(ms, f) / ms.length : 0;
+  const isY = x => x === 'Y' || x === 'Y2', isR = x => x === 'R' || x === 'Y2', isG = x => x === 'G' || x === 'P' || x === 'O';
+  const back = '#/sumulas?' + new URLSearchParams({ ...Object.fromEntries(q), a: '' }).toString().replace(/&?a=$/, '');
+  const porCat = {}; for (const m of ap) (porCat[m.cat] ||= []).push(m);
+  const linhaCat = Object.entries(porCat).map(([c, ms]) => {
+    const todos = lidos.filter(m => m.cat === c);
+    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(conta(ms, isG), ms.length)} <span class="muted small">(${dec(conta(todos, isG), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td><td class="n">${conta(ms, x => x === 'P')}</td></tr>`;
+  }).join('');
+  // times com ele apitando
+  const t = {};
+  for (const m of ap) for (const [side, c] of [['h', m.home], ['a', m.away]]) { const o = t[c] ||= { c, j: 0, v: 0, e: 0, d: 0, y: 0 }; o.j++; const r = resultFor(m, side); o[r === 'V' ? 'v' : r === 'E' ? 'e' : 'd']++; o.y += m.ev.filter(e => isY(e[0]) && e[1] === side).length; }
+  const times0 = Object.values(t).filter(o => o.j >= 3).sort((a, b) => (b.v * 3 + b.e) / b.j - (a.v * 3 + a.e) / a.j || b.j - a.j);
+  const times = times0.length > 8 ? [...times0.slice(0, 4), null, ...times0.slice(-4)] : times0;
+  // parceiros de arbitragem
+  const par = {};
+  for (const m of [...ap, ...as]) { const s = SU[m.id]; for (const x of [s[3], ...(s[4] || [])]) if (x && norm(x) !== k) { const kk = norm(x); (par[kk] ||= { n: nomeArb(x), j: 0 }).j++; } }
+  const parL = Object.values(par).sort((a, b) => b.j - a.j).slice(0, 6);
+  const quemLevou = {}; for (const m of ap) for (const e of m.ev) if (isY(e[0]) && e[2]) quemLevou[e[2]] = (quemLevou[e[2]] || 0) + 1;
+  const freg = Object.entries(quemLevou).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const datas = [...ap, ...as].map(m => m.date).sort();
+  $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="${back}">Árbitros</a> ›</div><h1>🟨 ${esc(nome)}</h1><div class="muted">${datas.length ? `Nas súmulas lidas, de ${fmtDate(datas[0])} a ${fmtDate(datas[datas.length - 1])}` : ''}</div></div></div>
+    <div class="kpis sec"><div class="kpi"><div class="num">${ap.length}</div><div class="lbl">Jogos apitados</div></div><div class="kpi"><div class="num">${as.length}</div><div class="lbl">Como assistente</div></div>
+      <div class="kpi"><div class="num">${dec(conta(ap, isY), ap.length || 1)}</div><div class="lbl">Amarelos/jogo (média ${dec(conta(lidos, isY), lidos.length || 1)})</div></div>
+      <div class="kpi"><div class="num">${conta(ap, isR)}</div><div class="lbl">Vermelhos</div></div><div class="kpi"><div class="num">${conta(ap, x => x === 'P')}</div><div class="lbl">Gols de pênalti</div></div>
+      <div class="kpi"><div class="num">${pct(ap.filter(m => m.hs === m.as).length, ap.length || 1)}</div><div class="lbl">Empates</div></div></div>
+    ${linhaCat ? `<div class="card sec"><h2>Por categoria</h2><div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="n">Jogos</th><th class="n">Amarelos/jogo</th><th class="n">Gols/jogo</th><th class="n">Vermelhos</th><th class="n">Gols de pênalti</th></tr></thead><tbody>${linhaCat}</tbody></table></div><div class="muted small">Entre parênteses, a média de todos os árbitros na categoria.</div></div>` : ''}
+    <div class="grid g2 sec">
+      ${times.length ? `<div class="card"><h2>Times com ele apitando</h2><div class="tbl-wrap"><table><thead><tr><th>Time</th><th class="n">J</th><th class="n">V-E-D</th><th class="n">Aprov.</th><th class="n">🟨</th></tr></thead><tbody>${times.map(o => !o ? '<tr><td colspan="5" class="muted small">…</td></tr>' : `<tr><td>${B.badge(o.c)} ${esc(cname(o.c))}</td><td class="n">${o.j}</td><td class="n">${o.v}-${o.e}-${o.d}</td><td class="n">${pct(3 * o.v + o.e, 3 * o.j)}</td><td class="n">${o.y}</td></tr>`).join('')}</tbody></table></div><div class="muted small">Os 4 melhores e os 4 piores aproveitamentos, entre times com 3 jogos ou mais. Amostra pequena: é curiosidade, não prova de nada.</div></div>` : ''}
+      <div class="card"><h2>Trio de arbitragem</h2>${parL.map(x => `<div class="tl"><span>${esc(x.n)}</span><b>${x.j} jogo(s)</b></div>`).join('') || '<div class="muted">—</div>'}
+        ${freg.length ? `<h2 style="margin-top:14px">Quem mais levou amarelo dele</h2>${freg.map(([p, n]) => `<div class="tl"><span>${plink(p)}</span><b>${n}</b></div>`).join('')}` : ''}</div></div>
+    <div class="card sec"><h2>Jogos que apitou</h2>${ap.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('') || '<div class="muted">Só aparece como assistente.</div>'}</div>`;
+}
 
 // ---------- Resumo da rodada para o WhatsApp ----------
 const gols = (m, side) => {
