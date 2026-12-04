@@ -92,6 +92,7 @@ PAGES.home = () => {
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
     ${placar(prox.length ? prox : ult, !!prox.length)}
+    <div class="filters" style="margin-top:8px"><a class="btn" href="#/resumo">📤 Resumo da última rodada para o WhatsApp</a></div>
     <div class="hero sec"><div><h1>${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}</h1><div class="muted">Temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
     ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">
@@ -177,7 +178,7 @@ PAGES.mais = () => {
       ${item('#/regras', '📘', 'Regras do campeonato', 'Resumo: pontos, semifinal, cartões e W.O.')}
       ${item('#/cartoes', '🟥', 'Suspensos e pendurados')}
       ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento, julgamentos, código e estatuto')}
-      ${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
+      ${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
     <h3 class="sec">Diretoria</h3><div class="menu">
       ${item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América')}
