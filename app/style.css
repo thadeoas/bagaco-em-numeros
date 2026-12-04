@@ -261,3 +261,10 @@ img.av:hover, img.av:active { transform: scale(3.2); z-index: 30; box-shadow: 0 
 .tl .quem img.av:hover, .tl .quem img.av:active { transform-origin: left center; }
 td.quem img.av:hover, td.quem img.av:active { transform-origin: left center; }
 .tbl-wrap:has(img.av:hover) { overflow: visible; }
+.painel { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.pnl { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.pnl__t { font: 700 11px Montserrat, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.pnl .num { font-size: 26px; font-weight: 800; color: var(--brand); }
+.pnl .neg { color: var(--loss); font-weight: 600; } .pnl .pos { color: #b7791f; font-weight: 600; }
+.numin { width: 56px; font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.avalia input#eu { font: inherit; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 160px; margin: 0 6px; }
