@@ -146,7 +146,7 @@ const textoRodada = data => {
   const prox = matches.filter(m => m.date > data).map(m => m.date).sort()[0];
   if (prox) {
     const pl = matches.filter(m => m.date === prox).sort((a, b) => a.time.localeCompare(b.time));
-    s += `\n📅 *Próxima rodada – ${fmtDate(prox)}*\n` + pl.map(m => `${m.time} ${cname(m.home)} × ${cname(m.away)} (${m.cat})`).join('\n') + '\n';
+    s += `\n📅 *Próxima rodada – ${fmtDate(prox)}*\n` + pl.map(m => `${m.time} ${cname(m.home)} × ${cname(m.away)} (${m.cat})${(B.D.ESC || {})[m.id] ? `\n   🟨 ${B.D.ESC[m.id][0]} · ${B.D.ESC[m.id].slice(1).join(', ')}` : ''}`).join('\n') + '\n';
   }
   s += `\nMais números: ${location.origin + location.pathname}`;
   return s;

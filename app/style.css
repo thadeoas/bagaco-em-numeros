@@ -543,3 +543,4 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 @media (max-width:760px){.kpi .num--ved.ved7{font-size:19px}.kpi .num--ved.ved8,.kpi .num--ved.ved9{font-size:16px}.kpi .num--ved.ved10{font-size:14px}}
 .seg{flex-wrap:wrap;max-width:100%}
 .seg{border-radius:18px}
+.placar__arb{grid-column:1/-1;text-align:center;font-size:12px;opacity:.75;margin-top:-4px}

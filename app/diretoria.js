@@ -9,6 +9,8 @@ const LIGAS = [
   { cat: 'Super Master', liga: '🇵🇾 Liga Paraguaia', faixa: 'acima de 60 anos', ate: 999, times: ['Olimpia', 'Cerro Porteño', 'Libertad', 'Guaraní', 'Nacional'] },
 ];
 const CHAVE = 'bagaco-diretoria-2027-v2';
+// Diretoria de Esportes do triênio 2027–2029 (comunicado oficial da liga), por categoria
+const DIR_ESP = { 'Sênior': ['Preto', 'Felipe Ótica', 'Zé'], 'Master': ['Boca', 'Lino', 'Januário'], 'Super Master': ['Martoni', 'Abdalla', 'Rivetti'] };
 const carregar = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } };
 // ---------- Diretoria compartilhada: cada ajuste vira uma "chave" guardada numa planilha Google (Apps Script) ----------
 // Vale a última alteração de cada chave (atleta, avaliador, categoria...), então duas pessoas mexendo em coisas diferentes não se atropelam.
@@ -361,11 +363,12 @@ PAGES.diretoria = q => {
     const a = escolhido || faltam.find(x => !NOTA_PULADOS.has(x.p));
     const proxQ = () => { const q2 = new URLSearchParams(q); q2.delete('p'); return q2; };
     const pct = total ? Math.round(100 * feitos / total) : 0;
-    const convite = `Diretoria: preciso das suas notas de 1 a 5 para montar os times de 2027.\n\n1. Abra ${location.origin + location.pathname}#/diretoria?aba=nota\n2. Toque em "☁️ Compartilhar com a Diretoria" e use o endereço e o código que mandei em particular (assim sua nota vai para a planilha)\n3. Escreva seu nome e vá tocando na nota de cada atleta. Leva uns 10 minutos.`;
+    const convite = `Diretoria: preciso das suas notas de 1 a 5 para montar os times de 2027.\n\n1. Abra ${location.origin + location.pathname}#/diretoria?aba=nota\n2. Toque em "☁️ Compartilhar com a Diretoria" e use o endereço e o código que mandei em particular (assim sua nota vai para a planilha)\n3. Toque no seu nome (Diretoria de Esportes) e dê nota aos atletas da sua categoria. Leva uns 10 minutos.`;
     const buscaHTML = `<form class="nota-busca" id="fBusca"><input name="b" list="dlAt" placeholder="🔎 Ir para um atleta (para marcar espinha ou corrigir nota)" autocomplete="off"><datalist id="dlAt">${fila0.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist></form>`;
     let corpo;
     if (!eu) {
       corpo = `<form class="card sec nota-q" id="fEu"><h2>Quem está avaliando?</h2><p class="muted small">Cada diretor dá a própria nota; o app faz a média de todos. Seu nome fica só para separar as avaliações.</p>
+        <p class="small"><b>Diretoria de Esportes 2027–2029:</b> toque no seu nome e já cai na sua categoria.</p>${LIGAS.map(L => `<div class="small muted" style="margin-top:6px">${esc(L.cat)}</div><div class="filters">${DIR_ESP[L.cat].map(n => `<button type="button" class="btn" data-dir="${esc(n)}|${esc(L.cat)}">${esc(n)}${quemJa.find(x => x[0] === n) ? ` <span class="muted small">${quemJa.find(x => x[0] === n)[1]}</span>` : ''}</button>`).join('')}</div>`).join('')}<p class="small" style="margin-top:10px">Outra pessoa:</p>
         ${quemJa.length ? `<p class="small"><b>Já avaliou antes?</b> Toque no seu nome para continuar de onde parou:</p><div class="filters">${quemJa.map(([k, n]) => `<button type="button" class="btn" data-sou="${esc(k)}">${esc(k)} <span class="muted small">${n}</span></button>`).join('')}</div><p class="small">Primeira vez:</p>` : ''}
         <input name="nome" placeholder="Seu nome" required autocomplete="name"> <button class="btn on">Começar</button></form>`;
     } else if (!a) {
@@ -395,6 +398,7 @@ PAGES.diretoria = q => {
     $('#app').innerHTML = head + filtro('nota') + corpo + `<details class="card sec small"><summary><b>Chamar os outros diretores</b> <span class="muted">mensagem pronta para o WhatsApp</span></summary>
       <p>Sem a planilha ligada, as notas ficam só no aparelho de quem avaliou. Mande o endereço e o código da planilha em particular, não no grupo.</p>
       <pre class="nota-conv">${esc(convite)}</pre><button class="btn" id="copConv">📋 Copiar convite</button></details>`;
+    $('#app').querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { const [n, c] = b.dataset.dir.split('|'); st.eu = n; salvar(st); location.hash = '#/diretoria?aba=nota&cat=' + encodeURIComponent(c); });
     $('#app').querySelectorAll('[data-sou]').forEach(b => b.onclick = () => { st.eu = b.dataset.sou; salvar(st); PAGES.diretoria(q); });
     if ($('#trocaEu')) $('#trocaEu').onclick = e => { e.preventDefault(); st.eu = ''; NOTA_HIST.length = 0; NOTA_PULADOS.clear(); salvar(st); PAGES.diretoria(q); };
     if ($('#fEu')) $('#fEu').onsubmit = e => { e.preventDefault(); const nm = new FormData(e.target).get('nome').trim().replace(/\|/g, '/'); st.eu = Object.keys(st.notas).find(k => k.toLowerCase() === nm.toLowerCase()) || nm; salvar(st); PAGES.diretoria(q); };
@@ -445,7 +449,7 @@ PAGES.diretoria = q => {
       const ts = timesDe(x.L), med = (t, k) => t.reduce((s, a) => s + (a[k] || 0), 0) / (t.length || 1);
       const notas = ts.map(t => med(t, 'nota')), mx = Math.max(5, ...notas);
       const spread = Math.max(...notas) - Math.min(...notas);
-      return `<section class="card sec apres__liga"><h2>${x.L.liga} · ${esc(x.L.cat)}</h2>
+      return `<section class="card sec apres__liga"><h2>${x.L.liga} · ${esc(x.L.cat)}</h2><div class="muted small">Diretoria de Esportes: ${DIR_ESP[x.L.cat].map(esc).join(', ')}</div>
         <div class="apres__nums"><div><b>${x.n}</b><span>atletas</span></div><div><b>${x.L.times.length} × ${tam(x.L.cat)}</b><span>times × atletas</span></div><div class="${x.dif < 0 ? 'neg' : x.dif > 0 ? 'pos' : ''}"><b>${x.dif < 0 ? 'faltam ' + -x.dif : x.dif > 0 ? 'sobram ' + x.dif : 'completo'}</b><span>para fechar</span></div><div class="${x.gkDif < 0 ? 'neg' : ''}"><b>${x.gk}/${x.L.times.length}</b><span>goleiros</span></div><div><b>${esc(x.L.faixa)}</b><span>idade de referência</span></div></div>
         <div class="tbl-wrap"><table class="apres__t"><thead><tr><th>Time</th><th class="n">Atletas</th><th class="n">Idade</th><th class="n">GOL</th><th class="n">DEF</th><th class="n">MEI</th><th class="n">ATA</th><th class="n">🦴</th><th>Nota média</th><th>Coordenador</th></tr></thead><tbody>
         ${ts.map((t, i) => { const n = x.L.times[i], co = (st.coord || {})[x.L.cat + '|' + n]; return `<tr><td>${B.badge(n)} <b>${esc(n)}</b></td><td class="n">${t.length}</td><td class="n">${dec1(med(t, 'idade'))}</td><td class="n">${cont(t, a => grp(a) === 'g')}</td><td class="n">${cont(t, a => grp(a) === 'd')}</td><td class="n">${cont(t, a => grp(a) === 'm')}</td><td class="n">${cont(t, a => grp(a) === 'a')}</td><td class="n">${cont(t, a => a.espinha)}</td>

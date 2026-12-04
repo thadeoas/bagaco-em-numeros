@@ -69,7 +69,7 @@ const placar = (ms, futuro) => {
         <span class="placar__hora">${m.fin ? 'FIM' : esc(m.time)}</span>
         <span class="placar__t placar__t--h">${esc(cname(m.home))} ${B.badge(m.home)}</span>
         <span class="placar__x">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '<i>×</i>'}</span>
-        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span></a>`).join('')}`).join('')}
+        <span class="placar__t">${B.badge(m.away)} ${esc(cname(m.away))}</span>${!m.fin && (B.D.ESC || {})[m.id] ? `<span class="placar__arb">🟨 ${esc(B.D.ESC[m.id][0])} · ${esc(B.D.ESC[m.id].slice(1).join(', '))}</span>` : ''}</a>`).join('')}`).join('')}
   </section>`;
 };
 
