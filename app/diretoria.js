@@ -188,7 +188,7 @@ function atletas(posAjuste = {}, opts = {}) {
     const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
     const salvo = posAjuste[p] || POS_SALVAS[p] || [];
     const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
-    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, dest: o.dest, jSU: o.jSU, destpj: o.jSU ? (o.dest + 0.1) / (o.jSU + 5) : null, sal: SALD.w[p] ?? 0, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
+    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, dest: o.dest, jSU: o.jSU, destpj: o.jSU ? (o.dest + 0.5) / (o.jSU + 15) : null, sal: SALD.w[p] ?? 0, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
   // nota automática 1 a 5 (testada na aba Testes): média de saldo ajustado + gols por jogo + destaques das súmulas,
   // cada um padronizado dentro do grupo; goleiro usa gols sofridos no lugar de gols marcados. Presença e total de jogos não entram.
@@ -200,7 +200,9 @@ function atletas(posAjuste = {}, opts = {}) {
       const zf = fn => { const v = g.map(fn).filter(x => x != null), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => { const x = fn(a); return x == null ? null : (x - mu) / sd; }; };
       // gols por jogo comparados só com quem joga na mesma posição (lateral com lateral, atacante com atacante)
       const zGols = tipo ? zf(a => a.gkj ? -a.gsj : null) : (() => { const porPos = {}; for (const k of ['d', 'm', 'a']) porPos[k] = (() => { const gg = g.filter(x => x.pos1 === k && x.j); const v = gg.map(x => x.gpj), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => a.j ? (a.gpj - mu) / sd : null; })(); return a => (porPos[a.pos1] || porPos.m)(a); })();
-      const zs = [zf(a => a.j ? a.sal : null), zGols, zf(a => a.destpj)];
+      // destaques também comparados dentro da mesma posição (atacante é destaque mais vezes que defensor)
+      const zDest = tipo ? zf(a => a.destpj) : (() => { const porPos = {}; for (const k of ['d', 'm', 'a']) porPos[k] = (() => { const gg = g.filter(x => x.pos1 === k && x.destpj != null); const v = gg.map(x => x.destpj), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => a.destpj == null ? null : (a.destpj - mu) / sd; })(); return a => (porPos[a.pos1] || porPos.m)(a); })();
+      const zs = [zf(a => a.j ? a.sal : null), zGols, zDest];
       for (const a of g) { const v = zs.map(z => z(a)).filter(x => x != null); a.mq = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
       const com = g.filter(a => a.mq != null);
       for (const a of g) a.score = a.mq == null ? 3 : 1 + 4 * com.filter(x => x.mq < a.mq).length / Math.max(1, com.length - 1);
