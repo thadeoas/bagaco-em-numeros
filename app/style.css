@@ -885,3 +885,5 @@ h1 .apito { color: var(--brand); }
 .draft__vez { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0f254c; color: #fff; font-size: 15px; }
 .draft__vez b { color: #efbf39; } .draft__vez .muted { color: rgba(255,255,255,.7); font-size: 13px; } .draft__vez .lnk { color: #efbf39; }
 span.tab__f { cursor: default; }
+.mesa__porque { font-size: 12.5px; color: rgba(255,255,255,.85); margin-top: 4px; }
+.nota-porque { background: var(--bg); border-left: 3px solid #efbf39; border-radius: 6px; padding: 6px 10px; margin: 8px 0 4px; }

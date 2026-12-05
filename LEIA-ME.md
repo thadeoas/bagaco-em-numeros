@@ -110,3 +110,11 @@ A página Tabelas mostra uma tabela por vez: temporada (seletor), categoria (Sê
 ## Redesenho (04/12/2026)
 
 Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi rejeitado e desfeito** (não gostou; o placar novo tinha tirado os escudos dos times e no computador ficava um vazio entre os nomes). O Início voltou ao anterior, só com a correção da faixa da festa (o "ver detalhes" flutuava e espremia o placar). O perfil do jogador novo (rosto + faixa de números no azul noite, sem emojis) continua no ar, aguardando opinião. Tentativa descartada: número da camisa gigante vazado atrás do nome (parecia defeito). Lição: não tirar escudos; testar também no computador e no modo escuro antes de publicar.
+
+## Auditoria dos números (04/12/2026)
+
+- Recálculo independente em Python (fora do app, a partir dos dados brutos): jogos, gols, jogos no gol, gols sofridos, destaques, saldo ajustado e nota sugerida batem para os 213 de 213 atletas.
+- Diferenças de gols do perfil × súmula: explicadas pelos 19 "gols de bolsa" (D.BG). O app está certo.
+- Correções feitas na nota sugerida: quem tem poucos jogos é puxado para o meio (fator n/(n+8)); goleiro com poucos jogos no gol começa de 1,8 gol sofrido por jogo; nos grupos pequenos (goleiros, 6 a 7 por faixa) a nota vem do tamanho da diferença para a média, não da colocação (antes um goleiro com 2 jogos ficava acima de titulares). Teste: 59% de acerto, correlação 0,25.
+- Mesa e Dar notas mostram "por que essa nota" (cada medida em palavras, colocação na faixa e avisos de poucos jogos, posição não confirmada e jogos sem goleiro).
+- Pendências nos dados, para a Diretoria resolver: 193 de 676 jogos-time sem goleiro listado no site; posição da súmula confere com a da Diretoria só em 69% (111 atletas sem posição confirmada); nomes parecidos (Bolinha - Goleiro × Bolinha - Marcello Morelli; Nene × Neneu; Ricardinho - Lateral × Ricardinho - R7; Thadeo - Goleiro × Thadeo); Du Hiroyuki aparece nos dois times em Celta × Barcelona Sênior de 15/03/2025; 4 destaques de súmula de quem não está na escalação; Thadeo - Goleiro sem data de nascimento.

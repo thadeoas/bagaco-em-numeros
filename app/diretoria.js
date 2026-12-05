@@ -149,6 +149,24 @@ const porPosicao = (x, y) => ordemPos(x) - ordemPos(y) || y.nota - x.nota || x.n
 const dec1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 
 // ---------- Atletas: quem jogou em 2026, com números dos últimos 4 semestres ----------
+// de onde vem a nota sugerida, em palavras (para a Diretoria conferir)
+// sempre do ponto de vista do time: "melhor" = ajuda a ganhar (para goleiro, sofrer menos gols é melhor)
+const NIVEL = z => z == null ? 'sem dado' : z >= 0.75 ? 'bem melhor que a média' : z >= 0.25 ? 'melhor que a média' : z > -0.25 ? 'na média' : z > -0.75 ? 'pior que a média' : 'bem pior que a média';
+const POSPL = { d: 'defensores', m: 'meio-campistas', a: 'atacantes' };
+const porQue = (a, posConfirmada) => {
+  if (a.novo || !a.zc) return 'Atleta novo, sem jogos registrados: vale a nota dos avaliadores.';
+  const [zs, zg, zd] = a.zc, grp = POSPL[a.pos1] || 'meio-campistas';
+  const partes = a.goleiro
+    ? [`saldo do time com ele no gol: ${NIVEL(zs)}`, `gols sofridos por jogo: ${NIVEL(zg)} dos goleiros`, `destaques do jogo: ${NIVEL(zd)} dos goleiros`]
+    : [`saldo ajustado: ${NIVEL(zs)} da categoria`, `gols por jogo: ${NIVEL(zg)} dos ${grp}`, `destaques do jogo: ${NIVEL(zd)} dos ${grp}`];
+  const avisos = [];
+  if ((a.nInfo ?? 0) < 15) avisos.push(`só ${a.nInfo || 0} jogos ${a.goleiro ? 'no gol ' : ''}nos últimos 4 semestres: a nota foi puxada para o meio`);
+  if (!posConfirmada && !a.goleiro) avisos.push('posição tirada da súmula do site (acerta 7 em 10): confirme na aba Atletas');
+  if (a.goleiro) avisos.push('em 3 de cada 10 jogos o site não lista o goleiro, então esses jogos ficam de fora');
+  const rk = a.rk ? ` No conjunto fica em ${a.rk}º de ${a.rkN} ${a.goleiro ? 'goleiros' : 'jogadores de linha'} da faixa de idade dele.` : '';
+  return partes.join('; ') + '.' + rk + (avisos.length ? ' ⚠️ ' + avisos.join('; ') + '.' : '');
+};
+
 function atletas(posAjuste = {}, opts = {}) {
   const ult = opts.semestres || B.seasons.slice(0, 4), ativos = new Set(opts.ativos || []);
   const st = {}, timeJogos = {};
@@ -184,7 +202,7 @@ function atletas(posAjuste = {}, opts = {}) {
       dif += (ap(com) - ap(sem)) * n; peso += n;
     }
     const impacto = peso ? dif / (peso + 4) : 0;
-    const gsj = o.gkj ? (o.gs + 2 * 1.8) / (o.gkj + 2) : 9;
+    const gsj = o.gkj ? (o.gs + 8 * 1.8) / (o.gkj + 8) : 9;   // goleiro: começa como se tivesse 8 jogos na média da liga (amostra pequena não vira nota extrema)
     const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
     const salvo = posAjuste[p] || POS_SALVAS[p] || [];
     const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
@@ -203,9 +221,12 @@ function atletas(posAjuste = {}, opts = {}) {
       // destaques também comparados dentro da mesma posição (atacante é destaque mais vezes que defensor)
       const zDest = tipo ? zf(a => a.destpj) : (() => { const porPos = {}; for (const k of ['d', 'm', 'a']) porPos[k] = (() => { const gg = g.filter(x => x.pos1 === k && x.destpj != null); const v = gg.map(x => x.destpj), mu = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - mu) ** 2, 0) / (v.length || 1)) || 1; return a => a.destpj == null ? null : (a.destpj - mu) / sd; })(); return a => (porPos[a.pos1] || porPos.m)(a); })();
       const zs = [zf(a => a.j ? a.sal : null), zGols, zDest];
-      for (const a of g) { const v = zs.map(z => z(a)).filter(x => x != null); a.mq = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
+      // quem tem poucos jogos fica mais perto do meio até provar o nível (com 8 jogos conta metade; com 40, ~83%)
+      for (const a of g) { a.zc = zs.map(z => z(a)); const v = a.zc.filter(x => x != null), n = tipo ? a.gkj : a.j; a.nInfo = n; a.mq = v.length ? v.reduce((x, y) => x + y, 0) / v.length * n / (n + 8) : null; }
       const com = g.filter(a => a.mq != null);
-      for (const a of g) a.score = a.mq == null ? 3 : 1 + 4 * com.filter(x => x.mq < a.mq).length / Math.max(1, com.length - 1);
+      // grupo grande: nota pela colocação; grupo pequeno (goleiros): pelo tamanho da diferença para a média, senão 7 goleiros viram 40 a 99 à força
+      for (const a of com) { a.rk = 1 + com.filter(x => x.mq > a.mq).length; a.rkN = com.length; }
+      for (const a of g) a.score = a.mq == null ? 3 : com.length >= 15 ? 1 + 4 * com.filter(x => x.mq < a.mq).length / Math.max(1, com.length - 1) : Math.max(1, Math.min(5, 3 + 1.3 * a.mq));
     }
     for (const a of grupo) {
       // nota antiga (gols, aproveitamento e presença), guardada só para comparar na aba Testes
@@ -457,7 +478,7 @@ PAGES.diretoria = q => {
       </section>` : ''}
       <div class="mesa__eq mesa__eq--${estado[0]}"><div><b>${estado[1]}</b>${emDraft ? `<span>Cada time mostra a soma da força dos escolhidos (${times.map(t => t.length).join(', ')} jogadores). A comparação de equilíbrio aparece quando todos tiverem time.</span></div></div>` : `<span>Diferença entre o time mais forte e o mais fraco: <b>${o99(1 + dif) - 40}</b> ${o99(1 + dif) - 40 === 1 ? 'ponto' : 'pontos'}. ${!(q.get('modo') === 'draft') && o99(1 + ref) - 40 < o99(1 + dif) - 40 ? `Dá para chegar a ${o99(1 + ref) - 40}: veja as trocas sugeridas abaixo.` : ''}</span></div>
         <div class="mesa__leg">Força média de cada time (40 a 99) a partir das notas dos avaliadores; quem ainda não tem nota usa a sugestão pelos números. O ponto na régua mostra o time acima ou abaixo da média da liga.</div></div>`}
-      ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}). Toque em "Mover para cá" no time de destino, no ⇄ de quem vai trocar com ele${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador: solte em cima de outro jogador para trocar os dois, ou no espaço livre do time para só mover. No celular, toque no jogador e depois em "Mover para cá" ou no ⇄ de quem vai trocar com ele.</div>'}
+      ${sel ? `<div class="mesa__selbar">Escolhido: <b>${esc(porP[sel].nome)}</b> (${o99(forca(porP[sel]))}${porP[sel].nAval ? `, média de ${porP[sel].nAval} avaliador(es)` : ', sugestão pelos números'}).<div class="mesa__porque">${porP[sel].nAval ? '' : 'Por que: '}${porP[sel].nAval ? '' : esc(porQue(porP[sel], !!(POS_SALVAS[sel] || st.aj[sel]?.pos1)))}</div> Toque em "Mover para cá" no time de destino, no ⇄ de quem vai trocar com ele${ids.s.includes(sel) ? '' : ' ou'} ${ids.s.includes(sel) ? '' : `<button class="lnk" data-mpara="s">tirar do time</button>`} · <a href="#/jogador/${encodeURIComponent(sel)}">ver números</a> · <button class="lnk" id="mSolta">cancelar</button></div>` : '<div class="mesa__dica">No computador, arraste o jogador: solte em cima de outro jogador para trocar os dois, ou no espaço livre do time para só mover. No celular, toque no jogador e depois em "Mover para cá" ou no ⇄ de quem vai trocar com ele.</div>'}
       <div class="mesa__grade ${draft ? 'mesa__grade--draft' : ''}">${times.map(col).join('')}
         <section class="mesa__col mesa__col--sobra" data-mdrop="s" ${draft ? 'hidden' : ''}><header class="mesa__ch"><b>Sem time</b><span class="mesa__f">${sobra.length}</span></header>
           <div class="mesa__lista">${sobra.sort(porPosicao).map(a => linha(a, -1)).join('') || '<div class="mesa__vazio">Todos os atletas da liga estão em algum time.</div>'}</div>
@@ -660,6 +681,7 @@ PAGES.diretoria = q => {
         <div class="nota-at">${foto(a.p)}<div><h2>${a.goleiro ? '🧤 ' : ''}${esc(a.nome)}</h2><div class="muted">${esc(a.cat)} · ${a.idade ?? '?'} anos · ${esc(a.goleiro ? 'Goleiro' : posTxt(a))}${a.part === 'duvida' ? ' · ❓ participação em dúvida' : ''}</div>
           <div class="nota-lk">${a.novo ? '' : `<a class="small" href="#/jogador/${encodeURIComponent(a.p)}">ver ficha</a>`}<button class="nota-esp ${(st.esp[eu] || {})[a.p] ? 'on' : ''}" id="notaEsp" aria-pressed="${!!(st.esp[eu] || {})[a.p]}" title="Espinha: jogador-chave (poucos por liga)">🦴 espinha</button></div></div></div>
         <div class="nota-nums">${nums}</div>
+        <div class="nota-porque small"><b>Sugestão pelos números: ${a.notaAuto}.</b> ${esc(porQue(a, !!(POS_SALVAS[a.p] || st.aj[a.p]?.pos1)))}</div>
         <div class="muted small">Números dos últimos 4 semestres. Compare com os atletas da <b>${esc(a.cat)}</b>: 3 é um jogador na média da categoria. ${outros ? `${outros} diretor(es) já avaliaram.` : ''}</div>
         <div class="nota-bts">${[[1, 'fraco'], [2, 'abaixo'], [3, 'na média'], [4, 'bom'], [5, 'destaque']].map(([n, r]) => `<button class="nota-b ${(st.notas[eu] || {})[a.p] === n ? 'on' : ''}" data-nota="${n}"><b>${n}</b><span>${r}</span></button>`).join('')}
           ${[1.5, 2.5, 3.5, 4.5].map(n => `<button class="nota-b nota-b--meio ${(st.notas[eu] || {})[a.p] === n ? 'on' : ''}" data-nota="${n}" aria-label="nota ${String(n).replace('.', ',')}">${String(n).replace('.', ',')}</button>`).join('')}</div>
@@ -733,7 +755,7 @@ PAGES.diretoria = q => {
         ${st.final ? `<p class="final" style="padding:6px 10px;border-radius:8px">🔒 <b>Versão final aprovada</b>${st.final.autor ? ' por ' + esc(st.final.autor) : ''} em ${new Date(st.final.quando).toLocaleDateString('pt-BR')}.</p>` : ''}<p>Proposta de montagem dos ${LIGAS.reduce((s, L) => s + L.times.length, 0)} times, a partir de quem jogou no 2º semestre de 2026, das posições informadas pela Diretoria e das notas dos avaliadores.</p>
         <ol class="apres__como"><li><b>Quem joga:</b> quem jogou no 2º semestre de 2026, mais quem a Diretoria chamou de volta, menos quem disse que não vai jogar.</li>
           <li><b>Categoria:</b> pela idade de referência; a Diretoria pode mudar qualquer um (goleiro fica na categoria em que já é goleiro).</li>
-          <li><b>Nota (1 a 5):</b> média das notas dos avaliadores; sem avaliação, vale a sugestão pelos números (gols, aproveitamento com e sem o atleta, participação).</li>
+          <li><b>Nota (1 a 5):</b> média das notas dos avaliadores; sem avaliação, vale a sugestão pelos números (saldo ajustado, gols por jogo e destaques do jogo, comparados dentro da mesma posição).</li>
           <li><b>Sorteio:</b> um goleiro por time, as 🦴 espinhas (jogadores-chave marcados pelos diretores) espalhadas por igual, depois posição por posição, e trocas até as notas médias, idades e posições ficarem parecidas. Quem a Diretoria fixa 📌 não sai do time.</li></ol>
         <div class="filters"><button class="btn on" onclick="window.print()">🖨️ Salvar em PDF / imprimir</button><span class="muted small">Gerado em ${new Date().toLocaleDateString('pt-BR')} · ${ativos.length} atletas · ${nAv} avaliador(es)</span></div></section>
       <section class="card sec"><h2>O que a Diretoria precisa decidir</h2>${pend.length ? `<div class="apres__pend">${pend.map(([i, t, d]) => `<div><span>${i}</span><div><b>${t}</b><div class="muted small">${d}</div></div></div>`).join('')}</div>` : '<p>Nenhuma pendência: montagem pronta.</p>'}</section>
@@ -906,7 +928,7 @@ PAGES.diretoria = q => {
 
   if (aba === 'atletas') {
     const cont = LIGAS.map(L => { const g = lista.filter(a => !a.fora && a.cat === L.cat); return `<div class="kpi"><div class="num">${g.length}</div><div class="lbl">${esc(L.cat)} · ${g.filter(a => a.goleiro).length} goleiros</div></div>`; }).join('');
-    $('#app').innerHTML = head + `<details class="card sec small"><summary><b>Como esta lista funciona</b> <span class="muted">quem entra, categoria, nota e posição</span></summary><p>Lista com quem jogou no <b>2º semestre de 2026</b>. Quem parou antes aparece na aba <b>Chamar de volta</b>, onde dá para incluir. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota</b> (1 a 5) vem dos últimos 4 semestres: gols por jogo (com peso pela posição: defesa 10%, meio 30%, ataque 45%), aproveitamento (metade o do time, metade o impacto: o time com ele em campo comparado com o mesmo time sem ele) e jogos por semestre. Goleiro: 50% gols sofridos por jogo, 25% aproveitamento, 25% participação. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (ela muda o peso dos gols na nota e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). A nota pelos números ("sug.") é só uma sugestão e não mede quem joga bem: o ideal é cada avaliador dar a sua nota de 1 a 5, e o app usa a média. Os ajustes ficam salvos neste aparelho; para juntar avaliações, cada um exporta as suas notas e alguém importa todas.</p></details>
+    $('#app').innerHTML = head + `<details class="card sec small"><summary><b>Como esta lista funciona</b> <span class="muted">quem entra, categoria, nota e posição</span></summary><p>Lista com quem jogou no <b>2º semestre de 2026</b>. Quem parou antes aparece na aba <b>Chamar de volta</b>, onde dá para incluir. A <b>categoria</b> começa pela faixa de idade de referência e a <b>nota sugerida</b> (1 a 5) vem dos últimos 4 semestres e junta três medidas, testadas na aba Teste: o <b>saldo ajustado</b> (saldo de gols do time com ele em campo, corrigido pela força dos companheiros e dos adversários), os <b>gols por jogo</b> e os <b>destaques do jogo</b> das súmulas, esses dois comparados só com quem joga na mesma posição. Goleiro: gols sofridos no lugar dos gols. Presença e número de jogos não contam como qualidade; quem tem poucos jogos fica mais perto do meio. A nota dos avaliadores vale por cima da sugestão. A <b>posição</b> vem da escalação mais frequente no site: corrija e adicione a 2ª posição quando precisar (a posição decide com quem os gols e destaques dele são comparados e ajuda a equilibrar os times por posição). Goleiros ficam presos à categoria em que já são goleiros (Sênior ou Master). A nota pelos números ("sug.") é só uma sugestão e não mede quem joga bem: o ideal é cada avaliador dar a sua nota de 1 a 5, e o app usa a média. Os ajustes ficam salvos neste aparelho; para juntar avaliações, cada um exporta as suas notas e alguém importa todas.</p></details>
       ${painel()}
       <div class="card sec avalia"><b>Quem está avaliando?</b> <input id="eu" value="${esc(eu)}" placeholder="seu nome" maxlength="30">
         <span class="muted small">Cada membro da Diretoria (ou coordenador) dá a sua nota; o app usa a <b>média</b> de todas as avaliações. ${Object.keys(st.notas).filter(k => nNotas(k)).map(k => `<span class="pill">${esc(k)}: ${nNotas(k)}</span>`).join(' ')}</span>
