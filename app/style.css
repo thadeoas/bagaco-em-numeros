@@ -887,3 +887,16 @@ h1 .apito { color: var(--brand); }
 span.tab__f { cursor: default; }
 .mesa__porque { font-size: 12.5px; color: rgba(255,255,255,.85); margin-top: 4px; }
 .nota-porque { background: var(--bg); border-left: 3px solid #efbf39; border-radius: 6px; padding: 6px 10px; margin: 8px 0 4px; }
+
+/* Grande Final (aviso final-2026) */
+.fin-arte{display:block;width:100%;max-width:420px;margin:0 auto 10px;border-radius:14px;box-shadow:0 6px 20px rgba(15,37,76,.25)}
+.fin-bts{display:flex;gap:8px;justify-content:center;margin:0 0 14px;flex-wrap:wrap}
+.fin-bloco{border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.fin-cat{display:inline-block;background:#efbf39;color:#0f254c;font-family:Montserrat,sans-serif;font-weight:800;border-radius:20px;padding:3px 14px;margin-bottom:10px}
+.fin-par{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start}
+.fin-x{font-size:34px;color:#efbf39;font-weight:300;align-self:center;padding-top:6px}
+.fin-t{text-align:center}
+.fin-esc .club-crest img{width:56px;height:56px}
+.fin-esc .badge{font-size:16px;padding:12px}
+.fin-l{margin-top:8px;font-size:13px;line-height:1.5}
+.fin-esc .club-crest{width:60px}

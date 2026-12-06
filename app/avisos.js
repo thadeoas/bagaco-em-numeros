@@ -16,7 +16,52 @@ const pl = (apelido, nome = '') => {
   return l.length === 1 ? `<a href="#/jogador/${encodeURIComponent(l[0].id)}">${t}</a>` : t;
 };
 
+// ---------- Grande Final 2026-2º sem (finalistas definidos nas semis de 05/12) ----------
+const SEM = '2026-2º sem';
+const FINAIS = [
+  { cat: 'Sênior', a: 'manchester-united-senior', b: 'manchester-city-senior', s3: ['aston-villa-senior', 'everton-senior'] },
+  { cat: 'Master', a: 'tottenham-master', b: 'arsenal-master', s3: ['chelsea-master-2', 'burnley-master'] },
+];
+const finalCorpo = () => {
+  const { badge, cname, matches, plink, matchRow } = B;
+  const SU = B.D.SU || {};
+  const ms = matches.filter(m => m.season === SEM && m.fin);
+  const camp = t => { let v = 0, e = 0, d = 0, gp = 0, gc = 0; for (const m of ms) { if (m.home !== t && m.away !== t) continue; const h = m.home === t, a = h ? m.hs : m.as, b = h ? m.as : m.hs; gp += a; gc += b; a > b ? v++ : a === b ? e++ : d++; } return { v, e, d, gp, gc, j: v + e + d }; };
+  const contar = (t, filtro) => { const c = {}; for (const m of ms) { if (m.home !== t && m.away !== t) continue; for (const [p, lado] of filtro(m)) if (p && (lado === 'h') === (m.home === t)) c[p] = (c[p] || 0) + 1; } return Object.entries(c).sort((x, y) => y[1] - x[1]).slice(0, 3); };
+  const gols = t => contar(t, m => (m.ev || []).filter(e => e[0] === 'G' || e[0] === 'P').map(e => [e[2], e[1]]));
+  const dest = t => contar(t, m => SU[m.id] && SU[m.id][2] ? [[SU[m.id][2], SU[m.id][1]]] : []);
+  const lista = (l, un) => l.length ? l.map(([p, n]) => `${plink(p)} <span class="muted">${n} ${un}${n > 1 ? 's' : ''}</span>`).join('<br>') : '<span class="muted">–</span>';
+  const lado = t => { const c = camp(t); return `<div class="fin-t"><div class="fin-esc">${badge(t)}</div><b>${esc(cname(t))}</b>
+      <div class="muted small">${c.v}V ${c.e}E ${c.d}D · ${c.gp} gols pró, ${c.gc} contra</div>
+      <div class="fin-l"><div class="muted small">Artilheiros no semestre</div>${lista(gols(t), 'gol')}</div>
+      <div class="fin-l"><div class="muted small">Destaques nas súmulas</div>${lista(dest(t), 'vez')}</div></div>`; };
+  const bloco = f => {
+    const conf = ms.filter(m => [m.home, m.away].includes(f.a) && [m.home, m.away].includes(f.b));
+    return `<section class="fin-bloco"><div class="fin-cat">${f.cat}</div>
+      <div class="fin-par">${lado(f.a)}<div class="fin-x">×</div>${lado(f.b)}</div>
+      <div class="muted small" style="margin:8px 0 4px">Confrontos no semestre</div>${conf.map(m => matchRow(m)).join('')}
+      <div class="muted small" style="margin-top:8px">Disputa de 3º lugar: <b>${esc(cname(f.s3[0]))} × ${esc(cname(f.s3[1]))}</b></div></section>`;
+  };
+  return `<a href="img/final-2026.png" download="Grande Final Bagaco 2026.png"><img src="img/final-2026.png" alt="Arte da Grande Final" class="fin-arte"></a>
+    <div class="fin-bts"><a class="btn" href="img/final-2026.png" download="Grande Final Bagaco 2026.png">⬇️ Baixar a arte</a>
+    <button class="btn" id="fin-share">📤 Compartilhar</button></div>
+    <dl class="av-dl"><dt>Data</dt><dd>Sábado, 12/12/2026 (horários a confirmar pela Diretoria)</dd><dt>Local</dt><dd>CDC Centro da Coroa – Rua José Bernardo Pinto, 1324, Vila Guilherme</dd>
+    <dt>Regra</dt><dd>Final e 3º lugar sem vantagem: empate vai para os pênaltis.</dd></dl>
+    ${FINAIS.map(bloco).join('')}
+    <p class="muted small">Como chegaram: na Sênior, Man. United 3 × 1 Aston Villa e Man. City 3 × 0 Everton; na Master, Tottenham 1 × 1 Chelsea (passou pelo empate, como melhor colocado do 3º turno) e Arsenal 2 × 1 Burnley. Os gols das semifinais entram nos artilheiros quando o site publicar os autores. Veja também <a href="#/cartoes">Suspensos e pendurados</a>.</p>`;
+};
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'fin-share') return;
+  try { const blob = await fetch('img/final-2026.png').then(r => r.blob()); const file = new File([blob], 'Grande Final Bagaco 2026.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: 'Grande Final da Turma do Bagaço – sábado, 12/12' });
+    else window.open('img/final-2026.png', '_blank');
+  } catch (err) { /* compartilhamento cancelado */ }
+});
+
 const AVISOS = [
+  { id: 'final-2026', ic: '🏆', titulo: 'Grande Final – Campeonato Inglês 2026', data: '2026-12-12', tipo: 'Evento',
+    resumo: 'Sênior: Man. United × Man. City. Master: Tottenham × Arsenal.',
+    corpo: finalCorpo },
   { id: 'festa-2026', ic: '🎉', titulo: 'Festa da Turma do Bagaço', data: '2026-12-05', tipo: 'Evento',
     resumo: 'A maior confraternização da Turma do Bagaço, numa noite de azul e branco.',
     corpo: () => `<dl class="av-dl">
