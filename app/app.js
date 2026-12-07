@@ -8,7 +8,12 @@ const cname = s => (D.C[s]?.[0] || s || '?').split(/ [-–] /)[0].trim();
 const fmtDate = iso => iso ? iso.split('-').reverse().join('/') : '';
 const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
 const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
-const plink = s => `<a href="#/jogador/${encodeURIComponent(s)}">${esc(pname(s))}</a>`;
+// nome curto nas listas: só o apelido ("Nino - Wesley" -> "Nino"), a não ser que o apelido se repita
+// (dois "Bolinha", "Thadeo" e "Thadeo - Goleiro"...); aí fica o nome completo. O perfil mostra sempre o completo.
+const apelido = n => String(n || '').split(/\s+[-–]\s+/)[0].trim();
+const APELIDOS = {}; for (const n of Object.values(D.P)) { const k = apelido(n).toLowerCase(); APELIDOS[k] = (APELIDOS[k] || 0) + 1; }
+const pcurto = s => { const n = pname(s), a = apelido(n); return a && APELIDOS[a.toLowerCase()] === 1 ? a : n; };
+const plink = s => { const n = pname(s), c = pcurto(s); return `<a href="#/jogador/${encodeURIComponent(s)}"${c !== n ? ` title="${esc(n)}"` : ''}>${esc(c)}</a>`; };
 const CATS = ['Sênior', 'Master', 'Super Master'];
 // Siglas e cores para clubes sem escudo disponível.
 const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united': '#da291c', liverpool: '#c8102e', 'man. city': '#6cabdd', 'manchester city': '#6cabdd',
@@ -478,7 +483,7 @@ function route() {
 let ultimaRota = null;
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
-window.BG = { badge, D, $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.BG = { badge, D, $, esc, pname, pcurto, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
 window.addEventListener('hashchange', route);
 $('#upd').textContent = fmtDate(D.updated);
 window.addEventListener('DOMContentLoaded', route);

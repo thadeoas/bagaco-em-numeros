@@ -112,7 +112,7 @@ function arbitro(q, lidos, k) {
 // ---------- Resumo da rodada para o WhatsApp ----------
 const gols = (m, side) => {
   const c = {};
-  for (const [k, l, p, x] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = p ? pname(p).replace(/\s+[-–]\s+Goleiro$/i, '') + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
+  for (const [k, l, p, x] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = p ? B.pcurto(p) + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
   return Object.entries(c).map(([n, q]) => n + (q > 1 ? ` ${q}x` : '')).join(', ');
 };
 const textoRodada = data => {
@@ -129,9 +129,9 @@ const textoRodada = data => {
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
       if (ga) s += `  ⚽ ${cname(m.away)}: ${ga}\n`;
-      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? pname(e[2]) : '?');
+      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? B.pcurto(e[2]) : '?');
       if (verm.length) s += `  🟥 ${verm.join(', ')}\n`;
-      const su = SU[m.id]; if (su?.[0]) s += `  ⭐ Destaque: ${su[2] ? pname(su[2]) : su[0]}\n`;
+      const su = SU[m.id]; if (su?.[0]) s += `  ⭐ Destaque: ${su[2] ? B.pcurto(su[2]) : su[0]}\n`;
     }
     // classificação da fase em andamento e artilharia do semestre
     const sea = l[0].season, comp = l[0].comp;
@@ -141,7 +141,7 @@ const textoRodada = data => {
     const art = {};
     for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
     const top = Object.entries(art).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (top.length) s += `🥇 Artilharia: ${top.map(([p, n]) => `${pname(p)} ${n}`).join(' · ')}\n`;
+    if (top.length) s += `🥇 Artilharia: ${top.map(([p, n]) => `${B.pcurto(p)} ${n}`).join(' · ')}\n`;
   }
   const prox = matches.filter(m => m.date > data).map(m => m.date).sort()[0];
   if (prox) {

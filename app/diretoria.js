@@ -206,7 +206,7 @@ function atletas(posAjuste = {}, opts = {}) {
     const posAuto = o.gk > o.j / 2 ? 'g' : (Object.entries(o.pc).filter(([k]) => k !== 'g').sort((a, b) => b[1] - a[1])[0]?.[0] || 'm');
     const salvo = posAjuste[p] || POS_SALVAS[p] || [];
     const pos1 = salvo[0] || posAuto, pos2 = salvo[1] || '';
-    return { p, nome: pname(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, dest: o.dest, jSU: o.jSU, destpj: o.jSU ? (o.dest + 0.5) / (o.jSU + 15) : null, sal: SALD.w[p] ?? 0, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
+    return { p, nome: B.pcurto(p), idade: idadeEm(p), g: o.g, gs: o.gs, gkj: o.gkj, dest: o.dest, jSU: o.jSU, destpj: o.jSU ? (o.dest + 0.5) / (o.jSU + 15) : null, sal: SALD.w[p] ?? 0, sems, j: o.j, porSem: o.j / sems, gpj: o.g / (o.j + 3), aprov: (o.pts + 4.5) / (3 * (o.j + 3)), impacto, gsj, posAuto, pos1, pos2, goleiro: pos1 === 'g', gkCat };
   });
   // nota automática 1 a 5 (testada na aba Testes): média de saldo ajustado + gols por jogo + destaques das súmulas,
   // cada um padronizado dentro do grupo; goleiro usa gols sofridos no lugar de gols marcados. Presença e total de jogos não entram.
