@@ -4,7 +4,7 @@ const B = window.BG;
 const { $, esc, pname, cname, fmtDate, pct, dec, plink, CATS, matches, seasons, resultFor, PI, aggregate, filterFn, allPlayers, table, filtersHTML, bindFilters, matchRow, PAGES } = B;
 
 const isKO = c => /semif|fina[il]|coloc|lugar/i.test(c || '');
-const clink = (s, t, showBadge = true) => `<a href="#/clube/${encodeURIComponent(s)}${t ? '?t=' + encodeURIComponent(t) : ''}">${showBadge ? B.badge(s) + ' ' : ''}${esc(cname(s))}</a>`;
+const clink = (s, t, showBadge = true) => `<a href="#/clube/${encodeURIComponent(s)}${t ? '?t=' + encodeURIComponent(t) : ''}">${showBadge ? B.badge(s) + ' ' : ''}${esc(B.curto(cname(s)))}</a>`;
 const fin = matches.filter(m => m.fin && m.hs != null);
 
 // ---------- Classificação ----------

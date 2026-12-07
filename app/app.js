@@ -185,7 +185,7 @@ const bindFilters = (base) => {
   $('#fcat').onchange = go; $('#fsea').onchange = go;
 };
 
-const curto = n => n.replace(/^Manchester /, 'Man. ').replace(/^Atletico de Madrid$/, 'Atl. Madrid').replace(/^Atletico Mineiro$/, 'Atl. Mineiro').replace(/^Wolverhampton$/, 'Wolves').replace(/^Inter de Milão$/, 'Inter');
+const curto = n => n.replace(/^Manchester /, 'Man. ').replace(/^Atletico de Madrid$/, 'Atl. Madrid').replace(/^Atletico Mineiro$/, 'Atl. Mineiro').replace(/^Wolverhampton$/, 'Wolves').replace(/^Inter de Milão$/, 'Inter').replace(/^Celta de Vigo$/, 'Celta').replace(/^Rayo Vallecano$/, 'Rayo').replace(/^Parma Calcio$/, 'Parma');
 const CATCURTA = { 'Sênior': 'Sênior', 'Master': 'Master', 'Super Master': 'S. Master' };
 const matchRow = (m, o = {}) => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
   <span class="dt"><b>${o.soHora ? esc(m.time) : fmtDate(m.date).slice(0, 5)}</b><small>${esc(CATCURTA[m.cat] || m.cat)}</small></span>
@@ -483,7 +483,7 @@ function route() {
 let ultimaRota = null;
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
-window.BG = { badge, D, $, esc, pname, pcurto, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.BG = { badge, D, $, esc, pname, pcurto, curto, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
 window.addEventListener('hashchange', route);
 $('#upd').textContent = fmtDate(D.updated);
 window.addEventListener('DOMContentLoaded', route);

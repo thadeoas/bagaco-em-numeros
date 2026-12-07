@@ -4,7 +4,7 @@ const B = window.BG;
 const { $, esc, pname, cname, fmtDate, dec, plink, matches, seasons, aggregate, allPlayers, table, matchRow, PAGES } = B;
 const SITE = window.BAGACO_SITE || { noticias: [], paginas: [], documentos: [] };
 const hoje = new Date().toISOString().slice(0, 10);
-const clink = s => `<a href="#/clube/${encodeURIComponent(s)}">${esc(cname(s))}</a>`;
+const clink = s => `<a href="#/clube/${encodeURIComponent(s)}">${esc(B.curto(cname(s)))}</a>`;
 const ehHomenagem = n => /homenage/i.test(n.titulo + ' ' + (n.cats || []).join(' '));
 
 // ---------- Componentes ----------
