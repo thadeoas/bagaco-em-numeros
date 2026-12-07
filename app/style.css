@@ -901,3 +901,7 @@ span.tab__f { cursor: default; }
 .fin-l{margin-top:8px;font-size:13px;line-height:1.5}
 .fin-esc .club-crest{width:60px}
 .conf{list-style:none;margin:0;padding:0}.conf li{padding:8px 0;border-bottom:1px solid var(--line)}.conf li:last-child{border:0}
+.camisa{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.camisa__i{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:8px;text-decoration:none;color:inherit;font-size:13px}
+.camisa__i small{color:var(--muted,#5b6577)}
+.camisa__i.ouro{border-color:#efbf39;background:rgba(239,191,57,.12)}

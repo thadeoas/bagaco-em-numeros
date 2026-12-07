@@ -171,8 +171,13 @@ B.textoRodada = textoRodada;
 // ---------- Conferir: o que ficou em dúvida nas súmulas e nos dados, para a Diretoria resolver ----------
 // Dúvidas escritas à mão (nomes que só quem conhece a turma resolve). Ao resolver, apagar daqui.
 const DUVIDAS = [
+  // juntados automaticamente (grafias da mesma pessoa): Izabel/Isabel → Isabela, Marco Camargo → Camargo (D.ARB_MESMO em manual.js)
   ['arb', 'Maurinho', 'Assistente nas súmulas. É o Mauricinho ou o Mauro? Hoje conta separado dos dois.'],
-  ['arb', 'Augusto', 'Apareceu pela primeira vez na arbitragem em 05/12/2026. Já trabalhou com outro nome nas súmulas?'],
+  ['arb', 'Zé × Zé Lúcio', 'Zé aparece uma vez (08/08/2026). É o Zé Lúcio?'],
+  ['arb', 'Alê × Alexandre', 'Alê aparece uma vez (22/08/2026). É o Alexandre?'],
+  ['arb', 'Gabriel Ramos × Gabriel', 'Gabriel Ramos aparece uma vez (22/03/2025). É o mesmo Gabriel?'],
+  ['arb', 'Felipe × Felipe Reis', 'Mesma pessoa?'],
+  ['arb', 'Marcelo × Marcelo Augusto', 'Mesma pessoa?'],
   ['arb', 'Rodrigo × Rodrigão', 'Árbitros contados separados. São a mesma pessoa?'],
   ['jog', 'Bolinha - Goleiro × Bolinha - Marcello Morelli', 'Cadastros diferentes no site. São a mesma pessoa (uma vez no gol, outra na linha)?'],
   ['jog', 'Nene × Neneu', 'Nomes parecidos no site. Mesma pessoa?'],

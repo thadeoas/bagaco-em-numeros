@@ -163,6 +163,38 @@ PAGES.campeoes = () => {
 };
 
 // ---------- Página: Clube ----------
+// história da camisa: o site cria um cadastro novo do clube a cada semestre (liverpool-senior, liverpool-senior-2...);
+// aqui juntamos todos os semestres do mesmo nome na mesma categoria
+function historiaCamisa(c) {
+  const nome = cname(c), cat = B.D.C[c]?.[1];
+  const chave = k => cname(k).toLowerCase().replace(/^manchester /, 'man. ').replace(/[^a-z0-9]+/g, '');
+  const ids = new Set(Object.keys(B.D.C).filter(k => chave(k) === chave(c) && B.D.C[k][1] === cat));
+  const linhas = [];
+  for (const se of seasons) {
+    const ms = matches.filter(m => m.season === se && (ids.has(m.home) || ids.has(m.away)));
+    if (!ms.length) continue;
+    const id = ms.find(m => ids.has(m.home))?.home || ms[0].away;
+    const st = standings(ms.filter(m => m.fin && !isKO(m.comp))).find(x => x.c === id) || {};
+    const r = champions.find(x => x.season === se && x.cat === cat);
+    const ko = ms.filter(m => isKO(m.comp));
+    const fase = r && officialTitle(r) && r.champ === id ? ['🏆', 'Campeão', 'ouro']
+      : r && officialTitle(r) && r.vice === id ? ['🥈', 'Vice', '']
+      : se === seasons[0] && ko.some(m => /\bfina(l|is)\b/i.test(m.comp) && !/semi/i.test(m.comp) && !m.fin) ? ['⚽', 'Na final', 'ouro']
+      : r && r.type === 'finalistas' && r.finalists?.includes(id) && ko.some(m => /\bfina(l|is)\b/i.test(m.comp) && !/semi/i.test(m.comp)) ? ['🥈', 'Finalista', '']
+      : ko.some(m => /semif/i.test(m.comp)) ? ['', 'Semifinal', '']
+      : r && r.type === 'campanha' && r.champ === id ? ['⭐', 'Melhor campanha', 'ouro'] : ['', 'Fase de grupos', ''];
+    linhas.push({ se, id, st, fase });
+  }
+  if (linhas.length < 2) return '';
+  const tit = linhas.filter(l => l.fase[1] === 'Campeão').length, vic = linhas.filter(l => l.fase[1] === 'Vice').length;
+  const fin = tit + vic + linhas.filter(l => l.fase[1] === 'Na final' || l.fase[1] === 'Finalista').length, semi = fin + linhas.filter(l => l.fase[1] === 'Semifinal').length;
+  const t = linhas.reduce((o, l) => { o.j += l.st.j || 0; o.v += l.st.v || 0; o.e += l.st.e || 0; o.d += l.st.d || 0; return o; }, { j: 0, v: 0, e: 0, d: 0 });
+  const nFinal = linhas.some(l => l.fase[1] === 'Na final') ? `Chega à ${fin}ª final da camisa nos jogos publicados no site (desde 2020).` : '';
+  return `<div class="card sec"><h2>História da camisa: ${esc(nome)} ${esc(cat || '')}</h2>
+    <div class="muted small">${linhas.length} semestres · ${tit} ${tit === 1 ? 'título' : 'títulos'} · ${vic} ${vic === 1 ? 'vice' : 'vices'} · ${fin} ${fin === 1 ? 'final' : 'finais'} · ${semi} ${semi === 1 ? 'semifinal' : 'semifinais'} · ${t.v}V ${t.e}E ${t.d}D na fase de grupos. ${nFinal}</div>
+    <div class="camisa">${linhas.map(l => `<a class="camisa__i ${l.fase[2]}" href="#/clube/${encodeURIComponent(l.id)}?t=${encodeURIComponent(l.se)}"><b>${esc(l.se)}</b><span>${l.fase[0]} ${l.fase[1]}</span><small>${l.st.j ? `${l.st.v}V ${l.st.e}E ${l.st.d}D` : ''}</small></a>`).join('')}</div>
+    <div class="muted small" style="margin-top:6px">Cada semestre é um campeonato com elenco novo; o site cadastra o clube de novo a cada vez, então aqui juntamos pelo nome.</div></div>`;
+}
 PAGES.clube = (q, parts) => {
   const c = parts[1];
   const todos = matches.filter(m => m.home === c || m.away === c).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
@@ -184,6 +216,7 @@ PAGES.clube = (q, parts) => {
     <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(sel)}</div></div>
     ${seasonsC.length > 1 ? `<div class="filters">${seasonsC.map(t => `<a class="btn ${t === sel ? 'on' : ''}" href="#/clube/${encodeURIComponent(c)}?t=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}</div>
     ${ch.length ? `<div class="grid g3 sec">${ch.map(r => `<div class="card ${officialTitle(r) && r.champ === c ? 'champ gold' : ''}"><div class="muted small">${esc(r.season)}</div><h3 style="margin:4px 0">${r.champ === c ? (officialTitle(r) ? '🏆 Campeão' : '⭐ Melhor campanha') : r.vice === c ? '🥈 Vice' : '🥇 Finalista'}</h3><div class="muted small">${howLabel(r)}</div></div>`).join('')}</div>` : ''}
+    ${historiaCamisa(c)}
     <div class="kpis">
       <div class="kpi"><div class="num">${st.j || 0}</div><div class="lbl">Jogos</div></div>
       <div class="kpi"><div class="num">${st.v || 0}-${st.e || 0}-${st.d || 0}</div><div class="lbl">V-E-D</div></div>

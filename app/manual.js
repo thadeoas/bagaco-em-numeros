@@ -146,3 +146,14 @@
     D.PREVISTOS[id] = 1;
   }
 })();
+
+// ---------- Mesmo árbitro com grafias diferentes nas súmulas ----------
+// Só grafias claramente da mesma pessoa. Casos incertos ficam na página Conferir até a Diretoria responder.
+(function () {
+  const D = window.BAGACO; if (!D || !D.SU) return;
+  const MESMO = { 'izabel': 'Isabela', 'isabel': 'Isabela', 'marco camargo': 'Camargo' };
+  const k = n => String(n || '').trim().toLowerCase();
+  const fix = n => MESMO[k(n)] || n;
+  for (const su of Object.values(D.SU)) { if (su[3]) su[3] = fix(su[3]); if (su[4]) su[4] = su[4].map(fix); }
+  D.ARB_MESMO = MESMO;
+})();
