@@ -8,7 +8,7 @@ const POSDET = window.BAGACO_POSDET || {}, F = B.D.F || {}, ROSTO = window.BAGAC
 const fin = matches.filter(m => m.fin && m.hs != null);
 const FINALISTAS = [
   // goleiro e lado do Thadeo confirmados por ele em 07/12/2026
-  { c: 'manchester-city-senior', goleiro: 'jefferson-goleiro', direita: 'thadeo' },
+  { c: 'manchester-city-senior', goleiro: 'jefferson-goleiro', direita: 'thadeo', fora: ['ph-goleiro'] },   // PH saiu do time (Thadeo, 07/12)
   { c: 'manchester-united-senior' },
   { c: 'tottenham-master', goleiro: 'tadeo-goleiro' },
   { c: 'arsenal-master' },
@@ -24,6 +24,7 @@ const ov100 = v => Math.round(40 + (v - 1) * 14.75);
 
 // números do semestre de cada jogador, contando cada um só no time em que mais jogou (bolsa fica de fora)
 function elenco(c) {
+  const fora = new Set(FINALISTAS.find(f => f.c === c)?.fora || []);
   const ms = fin.filter(m => m.season === SEM && (m.home === c || m.away === c)).sort((a, b) => a.date.localeCompare(b.date));
   const casa = {}; for (const m of fin) if (m.season === SEM) for (const [cl, l] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of l) { const o = casa[p] ||= {}; o[cl] = (o[cl] || 0) + 1; }
   const P = {};
@@ -37,7 +38,7 @@ function elenco(c) {
     for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s === sd && P[p]) P[p].g++;
     const su = SU[m.id]; if (su && su[1] === sd && P[su[2]]) P[su[2]].dest++;
   }
-  return Object.values(P).filter(o => (B.impacto.TIME_ATUAL[o.p] || c) === c).map(o => {
+  return Object.values(P).filter(o => !fora.has(o.p) && (B.impacto.TIME_ATUAL[o.p] || c) === c).map(o => {
     const top = Object.entries(o.pos).sort((a, b) => b[1] - a[1])[0]?.[0];
     o.det = POSDET[o.p] || { g: 'Goleiro', d: 'Zagueiro', m: 'Meia', a: 'Atacante' }[top] || 'Meia';
     o.gol = /goleiro/i.test(o.det) || (top === 'g' && o.pos.g > o.j / 2);
@@ -119,7 +120,7 @@ function campo(cfg) {
       ${parceiros.length ? `<div class="f27__fsub" style="margin-top:6px">Mais jogou junto: ${parceiros.map(([o, q]) => `${esc(B.pcurto(o.p))} (${q})`).join(', ')}</div>` : ''}
       <div class="f27__acoes"><button type="button" class="f27__bt ${TROCA === sel.p ? 'on' : ''}" data-fftroca="${esc(sel.p)}">${TROCA === sel.p ? '✋ Agora toque em quem vai trocar' : '🔄 Trocar de lugar'}</button>
       <a href="#/jogador/${encodeURIComponent(sel.p)}">Ver perfil completo ›</a></div></div></div>`
-    : '<div class="f27__dica">👆 Toque num jogador para abrir a carta. Para mudar alguém de lugar, abra a carta e use 🔄 Trocar de lugar.</div>';
+    : '<div class="f27__dica">✋ Arraste uma carta e solte em cima de outra para trocar (no campo ou com o banco). Toque para abrir a carta.</div>';
   return `<div class="f27__hud">
       <div class="f27__hb"><span>OVERALL</span><b>${ov100(ovXI)}</b></div>
       <div class="f27__hb f27__hb--larga"><span>ENTROSAMENTO <small>jogos juntos nos últimos 4 semestres</small></span><b>${entros}</b><span class="f27__barra"><i style="width:${entros}%"></i></span></div>
@@ -136,6 +137,36 @@ const gram = (() => { const pts = l => l.map(([x, y]) => PJ(x, y).map(v => v.toF
   g += L([[3, 3], [97, 3], [97, 97], [3, 97], [3, 3]]) + L([[3, 50], [97, 50]]) + L([[22, 3], [22, 19], [78, 19], [78, 3]]) + L([[22, 97], [22, 81], [78, 81], [78, 97]]);
   return `<svg class="f27__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`; })();
 
+// arrastar uma carta e soltar em cima de outra troca os dois (campo↔campo, banco↔campo)
+function ligarArrasto(raiz, aoTrocar) {
+  raiz.querySelectorAll('[data-ffc]').forEach(card => {
+    card.style.touchAction = 'none';
+    card.addEventListener('pointerdown', ev => {
+      if (ev.button > 0) return;
+      const x0 = ev.clientX, y0 = ev.clientY, origem = card.dataset.ffc; let fant = null, alvo = null;
+      const mover = e => {
+        if (!fant && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;   // ainda é um toque
+        if (!fant) { const r = card.getBoundingClientRect(); fant = card.cloneNode(true); fant.classList.add('c27--fant'); Object.assign(fant.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 1000, pointerEvents: 'none', opacity: '.9' }); document.body.appendChild(fant); card.style.opacity = '.35'; fant._dx = x0 - r.left; fant._dy = y0 - r.top; }
+        fant.style.left = (e.clientX - fant._dx) + 'px'; fant.style.top = (e.clientY - fant._dy) + 'px';
+        // perto da borda da tela, rola a página (para levar uma carta do banco até o ataque no celular)
+        const borda = 70, h = window.innerHeight; clearInterval(raiz._rola);
+        if (e.clientY < borda || e.clientY > h - borda) { const v = e.clientY < borda ? -12 : 12; raiz._rola = setInterval(() => window.scrollBy(0, v), 16); }
+        const sob = [...raiz.querySelectorAll('[data-ffc]')].find(x => { if (x === card) return false; const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+        if (alvo && alvo !== sob) alvo.classList.remove('c27--alvo');
+        alvo = sob && sob !== card && raiz.contains(sob) ? sob : null; alvo?.classList.add('c27--alvo');
+        e.preventDefault();
+      };
+      const soltar = () => {
+        document.removeEventListener('pointermove', mover); document.removeEventListener('pointerup', soltar); document.removeEventListener('pointercancel', soltar);
+        clearInterval(raiz._rola);
+        if (!fant) return;   // foi só um toque: o clique normal abre a carta
+        fant.remove(); card.style.opacity = ''; card._arrastou = true; setTimeout(() => card._arrastou = false, 50);
+        if (alvo) { alvo.classList.remove('c27--alvo'); aoTrocar(origem, alvo.dataset.ffc); }
+      };
+      document.addEventListener('pointermove', mover, { passive: false }); document.addEventListener('pointerup', soltar); document.addEventListener('pointercancel', soltar);
+    });
+  });
+}
 // bloco com os dois times da final, para pôr na página do jogo
 function blocoFinal(m) {
   const cfgs = [m.home, m.away].map(c => FINALISTAS.find(f => f.c === c) || { c });
@@ -147,9 +178,11 @@ function blocoFinal(m) {
       <p class="muted small">Linhas = entrosamento entre posições vizinhas (jogos juntos no mesmo time nos últimos 4 semestres). Posição em vermelho = improvisado. Time provável pelos números: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função. Nota de 40 a 99 = posição na liga neste semestre pelo impacto individual (goleiro: gols sofridos por jogo). Bronze, prata, ouro e azul, como no modo FIFA da Diretoria.</p>`;
     el.querySelectorAll('[data-fft]').forEach(b => b.onclick = () => { atual = +b.dataset.fft; SEL = null; TROCA = null; desenha(); });
     el.querySelectorAll('[data-ffc]').forEach(b => b.onclick = () => {
+      if (b._arrastou) return;
       const p = b.dataset.ffc;
       if (TROCA && TROCA !== p) { trocar(cfgs[atual], TROCA, p); TROCA = null; SEL = p; desenha(); return; }
       TROCA = null; SEL = SEL === p ? null : p; desenha(); el.querySelector('.f27__ficha')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    ligarArrasto(el, (a, b) => { trocar(cfgs[atual], a, b); TROCA = null; SEL = null; desenha(); });
     el.querySelectorAll('[data-fftroca]').forEach(b => b.onclick = () => { TROCA = TROCA === b.dataset.fftroca ? null : b.dataset.fftroca; desenha(); });
     el.querySelectorAll('[data-ffreset]').forEach(b => b.onclick = () => { gravarXI(cfgs[atual].c, null); TROCA = null; SEL = null; desenha(); });
   };
