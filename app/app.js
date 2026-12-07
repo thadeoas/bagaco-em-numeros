@@ -381,6 +381,7 @@ function pageMatch(id) {
   const lineup = l => l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
+    ${(D.PREVISTOS || {})[m.id] ? '<div class="aviso-faixa">📅 <b>Jogo previsto pelo app.</b> O site ainda não publicou a final: data provável e horários pela ordem de 2025, a confirmar pela Diretoria.</div>' : ''}
     <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}${m.local ? ' · ' + esc(m.local) : ''}</div>
       <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
       ${(() => { const esc0 = !m.fin && (D.ESC || {})[m.id]; const su = (D.SU || {})[m.id] || (esc0 ? [null, null, null, esc0[0], esc0.slice(1)] : null); if (!su) return ''; const [nome, lado, pid, arb, as] = su;

@@ -124,3 +124,25 @@
     if (ja) Object.assign(ja, linha); else l.push(linha);
   }
 })();
+
+// ---------- Jogos previstos (ainda não publicados no site) ----------
+// Montados pelo app a partir das semifinais. Cada um some sozinho quando o site publicar
+// o jogo oficial (mesma categoria, mesma fase, mesmo semestre). Horários pela ordem de 2025 (a confirmar).
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  const S = '2026-2º sem', C = f => `Campeonato Inglês 2026 – ${f} – 2º Semestre`;
+  const PREV = [
+    ['2026-12-12', '10:30', 'Master', C('Finais – Master'), 'tottenham-master', 'arsenal-master'],
+    ['2026-12-12', '12:00', 'Sênior', C('Finais – Sênior'), 'manchester-united-senior', 'manchester-city-senior'],
+    ['2026-12-12', '13:30', 'Master', C('3º Lugar – Master'), 'chelsea-master-2', 'burnley-master'],
+    ['2026-12-12', '15:00', 'Sênior', C('3º Lugar – Sênior'), 'aston-villa-senior', 'everton-senior'],
+  ];
+  const fase = c => /3º\s*lugar/i.test(c) ? '3' : /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c) ? 'F' : '';
+  D.PREVISTOS = {};
+  for (const [data, hora, cat, comp, h, a] of PREV) {
+    if (D.M.some(m => m[3] === S && m[4] === cat && fase(m[5]) === fase(comp))) continue;   // o site já publicou
+    const id = `previsto-${h}-${a}-${data}`;
+    D.M.push([id, data, hora, S, cat, comp, h, a, null, null, 0, [], [], []]);
+    D.PREVISTOS[id] = 1;
+  }
+})();
