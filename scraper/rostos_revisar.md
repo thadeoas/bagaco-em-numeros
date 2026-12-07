@@ -2,18 +2,8 @@
 
 Rosto não encontrado automaticamente; o app mostra a foto original desses atletas.
 
-- Andre Oliveira (`andre-oliveira`)
-- Cacu - Goleiro (`cacu-goleiro`)
-- Carlao Emerenciano (`carlao-emerenciano`)
-- Deusdete - Goleiro (`deusdete-goleiro`)
-- Jorginho (`jorginho`)
-- Juliano (`juliano`)
-- Marcel (`marcel`)
-- Nelson D´Andrea (`nelson-dandrea`)
-- Paulo Banespa-Goleiro (`paulo-banespa`)
-- Paulo Teixeira (`paulo-teixeira`)
-- Valter Correia (`valter-correia`)
-- Vitinho D'Andrea (`vitinho-dandrea`)
+- Nunes - Goleiro (`nunes-goleiro`)
+- Tom (`tom`)
 
 ## Não deu para baixar
 
