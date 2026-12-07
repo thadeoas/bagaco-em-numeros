@@ -257,6 +257,17 @@ function pagePlayer(p) {
   // log de jogos
   const goalsIn = {}; for (const e of x.ev) { const o = goalsIn[e.m.id] ||= { g: 0, y: 0, r: 0, gc: 0 }; if (e.k === 'G' || e.k === 'P') o.g++; if (e.k === 'Y') o.y++; if (e.k === 'R' || e.k === 'Y2') o.r++; if (e.k === 'O') o.gc++; }
   const log = x.apps.filter(a => a.m.fin).sort((a, b) => (b.m.date + b.m.time).localeCompare(a.m.date + a.m.time));
+  // goleiro: gols sofridos no lugar de gols (mesmo critério da página Goleiros: valor da súmula ou um único goleiro na escalação)
+  const isGK = mainPos(p) === 'Goleiro', sofreu = {};
+  if (isGK) for (const a of log) {
+    const gks = (a.side === 'h' ? a.m.hl : a.m.al).filter(y => y[2] === 'g'), eu = gks.find(y => y[0] === p);
+    if (!eu) continue;
+    if (gks.some(y => y[4] != null)) { if (eu[4] != null) sofreu[a.m.id] = eu[4]; } else if (gks.length === 1) sofreu[a.m.id] = a.side === 'h' ? a.m.as : a.m.hs;
+  }
+  const gsDe = ok => { const o = { gs: 0, jg: 0, cs: 0 }; for (const a of log) { const v = sofreu[a.m.id]; if (v == null || !ok(a)) continue; o.gs += v; o.jg++; if (!v) o.cs++; } return o; };
+  const G = gsDe(() => true);
+  if (isGK) { for (const r of bySeason) Object.assign(r, gsDe(a => a.m.season === r.label)); for (const r of cats) Object.assign(r, gsDe(a => a.m.cat === r.c)); for (const r of Object.values(clubs)) Object.assign(r, gsDe(a => (a.side === 'h' ? a.m.home : a.m.away) === r.c && a.m.season === r.se)); }
+  const gsTxt = v => v == null ? '–' : v;
   const form = log.slice(0, 10).map(a => resultFor(a.m, a.side)).reverse();
   const best = Object.entries(goalsIn).filter(([, o]) => o.g >= 3).map(([id, o]) => ({ m: byId[id], g: o.g })).sort((a, b) => b.g - a.g || b.m.date.localeCompare(a.m.date));
   // artilharia: posição no ranking geral
@@ -264,17 +275,20 @@ function pagePlayer(p) {
   // curiosidades da carreira (cruzando jogos, gols e adversários)
   const crono = [...log].reverse(), clubeDe = a => a.side === 'h' ? a.m.home : a.m.away, advDe = a => a.side === 'h' ? a.m.away : a.m.home;
   const seq = ok => { let m = 0, c = 0, fim = null; for (const a of crono) { if (ok(a)) { c++; if (c > m) { m = c; fim = a.m; } } else c = 0; } return { n: m, fim }; };
-  const seqGol = seq(a => (goalsIn[a.m.id]?.g || 0) > 0), seqInv = seq(a => resultFor(a.m, a.side) !== 'D');
+  const seqGol = isGK ? seq(a => sofreu[a.m.id] === 0) : seq(a => (goalsIn[a.m.id]?.g || 0) > 0), seqInv = seq(a => resultFor(a.m, a.side) !== 'D');
   const contra = {}; for (const a of crono) { const n = cname(advDe(a)), o = contra[n] ||= { n, j: 0, g: 0, v: 0, d: 0 }; o.j++; o.g += goalsIn[a.m.id]?.g || 0; const r = resultFor(a.m, a.side); if (r === 'V') o.v++; if (r === 'D') o.d++; }
   const lc = Object.values(contra), vitima = lc.filter(o => o.g).sort((a, b) => b.g - a.g || a.j - b.j)[0], carrasco = lc.filter(o => o.d >= 2).sort((a, b) => b.d / b.j - a.d / a.j || b.d - a.d)[0];
   const goleada = crono.filter(a => resultFor(a.m, a.side) === 'V').map(a => ({ a, dif: Math.abs(a.m.hs - a.m.as) })).sort((x, y) => y.dif - x.dif || (y.a.m.side === 'h' ? 0 : 0))[0];
+  const menosVaz = bySeason.filter(r => r.jg >= 4).sort((a, b) => a.gs / a.jg - b.gs / b.jg || b.jg - a.jg)[0];
   const melhorSem = bySeason.filter(r => r.g).sort((a, b) => b.g - a.g || a.j - b.j)[0];
   const atual = log[0] ? clubeDe(log[0]) : null;
   const curios = [
-    melhorSem && ['📈', 'Melhor semestre', `${melhorSem.g} gols em ${melhorSem.j} jogos (${esc(melhorSem.label)})`],
-    seqGol.n >= 2 && ['🔥', 'Maior sequência marcando', `${seqGol.n} jogos seguidos com gol`],
+    !isGK && melhorSem && ['📈', 'Melhor semestre', `${melhorSem.g} gols em ${melhorSem.j} jogos (${esc(melhorSem.label)})`],
+    isGK && menosVaz && ['🧤', 'Semestre menos vazado', `${menosVaz.gs} gols sofridos em ${menosVaz.jg} jogos (${esc(menosVaz.label)})`],
+    !isGK && seqGol.n >= 2 && ['🔥', 'Maior sequência marcando', `${seqGol.n} jogos seguidos com gol`],
+    isGK && seqGol.n >= 2 && ['🧱', 'Maior sequência sem sofrer gol', `${seqGol.n} jogos seguidos`],
     seqInv.n >= 3 && ['🛡️', 'Maior sequência sem perder', `${seqInv.n} jogos`],
-    vitima && ['🎯', 'Adversário favorito', `${vitima.g} gols contra o ${esc(vitima.n)} em ${vitima.j} jogos`],
+    !isGK && vitima && ['🎯', 'Adversário favorito', `${vitima.g} gols contra o ${esc(vitima.n)} em ${vitima.j} jogos`],
     carrasco && ['😤', 'Carrasco', `perdeu ${carrasco.d} de ${carrasco.j} jogos contra o ${esc(carrasco.n)}`],
     goleada && ['💥', 'Maior vitória', `<a href="#/jogo/${encodeURIComponent(goleada.a.m.id)}">${esc(cname(goleada.a.m.home))} ${goleada.a.m.hs} × ${goleada.a.m.as} ${esc(cname(goleada.a.m.away))}</a> <span class="muted small">${fmtDate(goleada.a.m.date)}</span>`],
   ].filter(Boolean);
@@ -296,15 +310,18 @@ function pagePlayer(p) {
     </div>
     <div class="kpis pf__kpis">
       <div class="kpi"><div class="num">${s.j}</div><div class="lbl">jogos</div></div>
-      <div class="kpi"><div class="num">${s.g}</div><div class="lbl">gols</div></div>
-      <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">gols por jogo</div></div>
+      ${isGK ? `<div class="kpi"><div class="num">${G.gs}</div><div class="lbl">gols sofridos</div></div>
+      <div class="kpi"><div class="num">${dec(G.gs, G.jg)}</div><div class="lbl">gols sofridos por jogo</div></div>
+      <div class="kpi"><div class="num">${G.cs}</div><div class="lbl">jogos sem sofrer gol</div></div>` : `<div class="kpi"><div class="num">${s.g}</div><div class="lbl">gols</div></div>
+      <div class="kpi"><div class="num">${dec(s.g, s.j)}</div><div class="lbl">gols por jogo</div></div>`}
       <div class="kpi"><div class="num">${pct(s.pts, 3 * s.j)}</div><div class="lbl">aproveitamento</div></div>
       <div class="kpi"><div class="num num--ved ved${Math.min(10, `${s.v}-${s.e}-${s.d}`.length)}">${s.v}-${s.e}-${s.d}</div><div class="lbl">vitórias, empates, derrotas</div></div>
       <div class="kpi"><div class="num">${s.y}<span class="pf__barra">/</span>${s.r}</div><div class="lbl">amarelos / vermelhos</div></div>
     </div>
+    ${isGK && (G.jg < s.j || s.g) ? `<p class="muted small sec">${G.jg < s.j ? `Gols sofridos contados em ${G.jg} de ${s.j} jogos: só entram os jogos em que ele era o único goleiro na escalação (ou com o valor da súmula).` : ''}${s.g ? ` Também marcou ${s.g} ${s.g > 1 ? 'gols' : 'gol'}.` : ''}</p>` : ''}
     ${curios.length ? `<div class="card sec curios"><h2>Curiosidades</h2><div class="curios__g">${curios.map(([i, t, v]) => `<div class="curio"><div><div class="curio__t">${t}</div><div class="curio__v">${v}</div></div></div>`).join('')}</div></div>` : ''}
     <div class="grid g2 sec">
-      <div class="card"><h2>Gols e jogos por semestre</h2>${barChart(bySeason.slice(-10), { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}${bySeason.length > 10 ? '<div class="muted small">Últimos 10 semestres.</div>' : ''}</div>
+      <div class="card"><h2>${isGK ? 'Gols sofridos e jogos' : 'Gols e jogos'} por semestre</h2>${barChart(bySeason.slice(-10), isGK ? { a: 'gs', b: 'jg', la: 'Gols sofridos', lb: 'Jogos contados' } : { a: 'g', b: 'j', la: 'Gols', lb: 'Jogos' })}${bySeason.length > 10 ? '<div class="muted small">Últimos 10 semestres.</div>' : ''}</div>
       <div class="card"><h2>Temporada a temporada</h2><div id="tsea"></div></div>
     </div>
     <div class="grid g2 sec">
@@ -319,26 +336,27 @@ function pagePlayer(p) {
     </div>
     <div class="card sec"><h2>Todos os jogos (${log.length})</h2><div id="tlog"></div></div>`;
 
+  const gCol = isGK ? { k: 'gs', h: 'Sofridos', n: 1 } : { k: 'g', h: 'Gols', n: 1 };
   table([
-    { k: 'label', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+    { k: 'label', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, gCol,
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
     { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) }, { k: 'y', h: '<span class="cardY"></span>', n: 1 },
   ], bySeason.slice().reverse(), { rank: false })($('#tsea'));
   table([
-    { k: 'c', h: 'Clube', f: r => esc(cname(r.c)) }, { k: 'se', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
+    { k: 'c', h: 'Clube', f: r => esc(cname(r.c)) }, { k: 'se', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, gCol,
   ], Object.values(clubs).sort((a, b) => b.se.localeCompare(a.se)), { rank: false })($('#tclub'));
   table([
     { k: 'p', h: 'Jogador', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'Juntos', n: 1 },
     { k: 'ap', h: 'Aprov.', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j), sv: r => (3 * r.v + r.e) / r.j },
   ], mateRows)($('#tmate'));
   table([
-    { k: 'c', h: 'Categoria' }, { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 }, { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) },
+    { k: 'c', h: 'Categoria' }, { k: 'j', h: 'J', n: 1 }, gCol, { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) },
   ], cats, { rank: false })($('#tcat') || document.createElement('div'));
   table([
     { k: 'd', h: 'Data', f: r => fmtDate(r.m.date), sv: r => r.m.date },
     { k: 'r', h: '', f: r => `<span class="res ${resultFor(r.m, r.side)}">${resultFor(r.m, r.side)}</span>`, sort: false },
     { k: 'jg', h: 'Jogo', f: r => `<a href="#/jogo/${encodeURIComponent(r.m.id)}">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))}</a>`, sort: false },
-    { k: 'g', h: 'Gols', n: 1, f: r => goalsIn[r.m.id]?.g || '', sv: r => goalsIn[r.m.id]?.g || 0 },
+    isGK ? { k: 'gs', h: 'Sofridos', n: 1, f: r => gsTxt(sofreu[r.m.id]), sv: r => sofreu[r.m.id] ?? -1 } : { k: 'g', h: 'Gols', n: 1, f: r => goalsIn[r.m.id]?.g || '', sv: r => goalsIn[r.m.id]?.g || 0 },
     { k: 'c', h: 'Cartões', f: r => '<span class="cardY"></span> '.repeat(goalsIn[r.m.id]?.y || 0) + '<span class="cardR"></span> '.repeat(goalsIn[r.m.id]?.r || 0), sort: false },
   ], log, { rank: false })($('#tlog'));
 }

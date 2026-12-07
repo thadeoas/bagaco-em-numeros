@@ -376,7 +376,8 @@ function drawCard(p) {
   x.fillText(name, 90, 260);
   x.fillStyle = 'rgba(255,255,255,.75)'; x.font = font(600, 40);
   x.fillText([B.mainPos(p), B.mainCat(p), s.seasons.size + ' temporadas'].filter(Boolean).join('  ·  '), 90, 320);
-  const tiles = [['JOGOS', s.j], ['GOLS', s.g], ['GOLS/JOGO', dec(s.g, s.j)], ['APROVEIT.', pct(s.pts, 3 * s.j)], ['V-E-D', `${s.v}-${s.e}-${s.d}`], [tt ? 'TÍTULOS' : 'CARTÕES', tt ? '🏆 ' + tt : `${s.y}/${s.r}`]];
+  const gk = B.mainPos(p) === 'Goleiro' ? keeperStats(() => true).find(r => r.p === p) : null;
+  const tiles = [['JOGOS', s.j], ...(gk ? [['GOLS SOFRIDOS', gk.gs], ['SOFRIDOS/JOGO', dec(gk.gs, gk.j)]] : [['GOLS', s.g], ['GOLS/JOGO', dec(s.g, s.j)]]), ['APROVEIT.', pct(s.pts, 3 * s.j)], ['V-E-D', `${s.v}-${s.e}-${s.d}`], [tt ? 'TÍTULOS' : 'CARTÕES', tt ? '🏆 ' + tt : `${s.y}/${s.r}`]];
   tiles.forEach(([l, v], i) => {
     const cx = 90 + (i % 2) * 460, cy = 400 + Math.floor(i / 2) * 250;
     x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath();
