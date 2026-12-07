@@ -24,8 +24,7 @@ function standings(ms) {
 // Bônus de turno (Regulamento do 2º sem 2026, conferido com a tabela oficial do site em 07/12/2026):
 // quem termina em 1º ou 2º num turno ganha 1 ponto em cada turno seguinte, e o bônus acumula
 // (ex.: 1º no 1º turno e 2º no 2º turno = começa o 3º turno com 2 pontos). Empate total: confronto direto no turno.
-// Só aplicado aos semestres cujo regulamento foi conferido.
-const BONUS_SEMESTRES = new Set(['2026-2º sem']);
+// Vale para todos os semestres (confirmado pelo Thadeo em 07/12/2026: o bônus sempre existiu).
 const turnoN = c => +(((c || '').match(/(\d)º\s*Turno/i) || [])[1] || 0);
 function tabelaTurno(ms, bonus = {}) {
   const st = standings(ms).map(o => ({ ...o, bonus: bonus[o.c] || 0, pts: o.pts + (bonus[o.c] || 0) }));
@@ -34,7 +33,7 @@ function tabelaTurno(ms, bonus = {}) {
   return st.sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || h2h(a, b));
 }
 function bonusTurno(season, cat, comp) {
-  const bonus = {}; if (!BONUS_SEMESTRES.has(season)) return bonus;
+  const bonus = {};
   const n = turnoN(comp), comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turnoN(m.comp)).map(m => m.comp))].sort((a, b) => turnoN(a) - turnoN(b));
   for (const c of comps) { if (turnoN(c) >= n) break;
     tabelaTurno(matches.filter(m => m.comp === c), { ...bonus }).slice(0, 2).forEach(o => bonus[o.c] = (bonus[o.c] || 0) + 1); }

@@ -9,4 +9,4 @@ e compara com o que o app mostra e com o site oficial.
 4. `python3 auditar.py` → relatório na tela e em achados.json
 
 Resultado em 07/12/2026: 0 diferenças entre app e recálculo (468 jogadores, carreira e cada semestre × categoria);
-3º turno igual ao oficial depois de incluir o bônus de turno; artilharia difere só pelos gols de bolsa (o site não conta na artilharia).
+3º turno igual ao oficial depois de incluir o bônus de turno (vale para todos os semestres: com bônus, 9 de 10 semifinais batem com a tabela, sem bônus só 6); artilharia difere só pelos gols de bolsa (o site não conta na artilharia).
