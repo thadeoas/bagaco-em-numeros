@@ -939,3 +939,11 @@ a[href^="#/clube/"]{white-space:nowrap}
 .vs-esc__p.eu b{background:#efbf39;color:#0f254c}
 .vs-esc__p small{opacity:.85;font-size:10.5px;margin-top:2px}
 .vs-tend{width:100%;height:auto;max-height:160px}
+/* modo intervalo */
+.vs-int{position:fixed;inset:0;z-index:999;background:#0f254c;color:#fff;overflow:auto;padding:18px 16px 40px;font-size:18px;line-height:1.45}
+.vs-int h1{font-size:22px;margin:0 40px 12px 0}.vs-int h2{font-size:18px;color:#efbf39;margin:18px 0 6px}
+.vs-int__x{position:absolute;top:12px;right:12px;background:none;border:0;color:#fff;font-size:28px}
+.vs-int__seg{display:flex;gap:6px}.vs-int__seg button{flex:1;padding:12px 4px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:16px}
+.vs-int__seg button.on{background:#efbf39;color:#0f254c}.vs-int__d{background:rgba(255,255,255,.08);border-radius:10px;padding:10px;margin:12px 0 0}
+.vs-int ul,.vs-int ol{padding-left:22px;margin:0}.vs-int li{margin:8px 0}.vs-int a{color:#efbf39}.vs-int .muted{color:#c9d4ea}
+.ffin .f27__estadio{padding:10px;border-radius:14px}.f27__bt0{font:700 10px Montserrat,sans-serif;letter-spacing:1px;color:var(--f27m);align-self:center;margin-right:6px}.ffin .f27__ficha a{color:#efbf39}

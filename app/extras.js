@@ -21,7 +21,8 @@ for (const r of B.champions || []) {
 }
 // elenco = quem jogou pelo clube no semestre, contando cada jogador só no time em que mais jogou (bolsa não entra no outro)
 const elenco = (c, season) => { const n = {}; for (const m of fin) if (m.season === season) for (const [cl, l] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of l) { const o = n[p] ||= {}; o[cl] = (o[cl] || 0) + 1; }
-  return Object.entries(n).filter(([, o]) => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0] === c).map(([p]) => p); };
+  const atual = season === B.impacto?.SEM ? B.impacto.TIME_ATUAL : null;   // semestre atual: time dos últimos jogos (quem mudou de time conta no novo)
+  return Object.entries(n).filter(([p, o]) => (atual ? atual[p] : Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]) === c).map(([p]) => p); };
 function experiencia(m) {
   const lado = c => {
     const ps = elenco(c, m.season).map(p => {

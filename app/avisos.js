@@ -37,7 +37,8 @@ const finalCorpo = () => {
       <div class="fin-l"><div class="muted small">Destaques nas súmulas</div>${lista(dest(t), 'vez')}</div></div>`; };
   const bloco = f => {
     const conf = ms.filter(m => [m.home, m.away].includes(f.a) && [m.home, m.away].includes(f.b));
-    return `<section class="fin-bloco"><div class="fin-cat">${f.cat}</div>
+    const jf = matches.find(m => !m.fin && [m.home, m.away].includes(f.a) && [m.home, m.away].includes(f.b) && /fina/i.test(m.comp));
+    return `<section class="fin-bloco"><div class="fin-cat">${f.cat}</div>${jf ? `<a class="btn" style="float:right" href="#/jogo/${encodeURIComponent(jf.id)}">⚽ Modo FIFA</a>` : ''}
       <div class="fin-par">${lado(f.a)}<div class="fin-x">×</div>${lado(f.b)}</div>
       <div class="muted small" style="margin:8px 0 4px">Confrontos no semestre</div>${conf.map(m => matchRow(m)).join('')}
       <div class="muted small" style="margin-top:8px">Disputa de 3º lugar: <b>${esc(cname(f.s3[0]))} × ${esc(cname(f.s3[1]))}</b></div></section>`;

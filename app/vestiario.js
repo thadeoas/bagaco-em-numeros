@@ -41,6 +41,9 @@ function raioX(c) {
     o.com = o.pm / o.j; o.sem = sem.length ? sgSem / sem.length : null; o.nSem = sem.length;
     o.vCom = ms.filter(m => o.ms.has(m.id) && gp(m, c) > gc(m, c)).length; o.vSem = sem.filter(m => gp(m, c) > gc(m, c)).length;
   }
+  // elenco = quem está no time agora (últimos 5 jogos): o Bolívia, que passou do City para o United em outubro, conta no United
+  const casa = {}; for (const m of fin) if (m.season === SEM) for (const [cl, l] of [[m.home, m.hl], [m.away, m.al]]) for (const [p] of l) { const o = casa[p] ||= {}; o[cl] = (o[cl] || 0) + 1; }
+  for (const p of Object.keys(P)) if ((B.impacto.TIME_ATUAL[p] || c) !== c) delete P[p];
   const gols = Object.values(P).reduce((t, o) => t + o.g, 0);
   return { c, ms, j, v, e, d, gp: gpT, gc: gcT, sg, semMarcar, semSofrer, P: Object.values(P), gols, ult: ms.slice(-5) };
 }
@@ -268,29 +271,13 @@ function eles(A) {
 }
 
 // ======================= ANÁLISE PROFUNDA =======================
-// Impacto individual: saldo ajustado (o mesmo método da aba Testes, que é a medida que mais acerta vencedor).
-// Cada jogo diz "o time A fez X gols a mais que o B"; a regressão divide esse saldo entre os jogadores em campo,
-// descontando a força dos companheiros e dos adversários. Usa este semestre e os 3 anteriores (o jogador leva o nível dele de um time para o outro).
-const SEMS = [...new Set(matches.map(m => m.season))].sort().reverse().slice(0, 4);
-const IMP = (() => {
-  const ms = fin.filter(m => SEMS.includes(m.season) && m.hl.length >= 7 && m.al.length >= 7);
-  const ids = [...new Set(ms.flatMap(m => [...m.hl, ...m.al].map(x => x[0])))], ix = Object.fromEntries(ids.map((p, i) => [p, i]));
-  const J = ms.map(m => [m.hl.map(x => ix[x[0]]), m.al.map(x => ix[x[0]]), m.hs - m.as, m.season === SEM ? 1.5 : 1]);
-  const w = new Float64Array(ids.length), g = new Float64Array(ids.length), n = new Float64Array(ids.length);
-  for (const [h, a] of J) { for (const i of h) n[i]++; for (const i of a) n[i]++; }
-  for (let it = 0; it < 300; it++) { g.fill(0);
-    for (const [h, a, d, pe] of J) { let sh = 0, sa = 0; for (const i of h) sh += w[i]; for (const i of a) sa += w[i];
-      const e = ((sh / h.length - sa / a.length) * 11 - d) * pe, kh = e * 11 / h.length, ka = e * 11 / a.length;
-      for (const i of h) g[i] += kh; for (const i of a) g[i] -= ka; }
-    for (let i = 0; i < w.length; i++) w[i] -= 0.002 * (g[i] + 20 * w[i]); }
-  const o = {}; ids.forEach((p, i) => o[p] = { v: w[i], n: n[i] }); return o;   // gols de saldo por jogo que ele acrescenta ao time (o modelo prevê saldo = média dos w de um time − do outro, × 11)
-})();
+const { IMP, SEMS } = B.impacto;
 const imp = p => IMP[p]?.v ?? 0, impN = p => IMP[p]?.n ?? 0;
 const sinal = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',');
 const linhaDe = det => /goleiro/i.test(det) ? 'G' : /zagueiro|lateral|defensor/i.test(det) ? 'D' : /volante|meia|meio/i.test(det) ? 'M' : /atacante/i.test(det) ? 'A' : 'M';
 
 // ---------- escalação sugerida pelos números ----------
-function escalacao(f, N) {
+function montarEscalacao(f, N) {
   const ul = provavel(N, 4).map(p => p.p), base = N.P.filter(p => ul.includes(p.p) || p.j >= Math.ceil(N.j * 0.5));
   const gol = (f.goleiro && N.P.find(p => p.p === f.goleiro)) || base.filter(p => linhaDe(p.det) === 'G').sort((a, b) => (b.p === f.meu && f.papel === 'goleiro') - (a.p === f.meu && f.papel === 'goleiro') || b.j - a.j)[0];
   const linha = base.filter(p => linhaDe(p.det) !== 'G').sort((a, b) => imp(b.p) - imp(a.p));
@@ -305,11 +292,54 @@ function escalacao(f, N) {
   // o Thadeo na lateral do lado dele (a linha vai da esquerda para a direita na tela)
   if (f.lado) { const i = tit.D.findIndex(p => p.p === f.meu); if (i >= 0) { const [eu] = tit.D.splice(i, 1); f.lado === 'direita' ? tit.D.push(eu) : tit.D.unshift(eu); } }
   const banco = linha.filter(p => !usados.has(p.p));
+  return { tit, gol, banco };
+}
+function escalacao(f, N) {
+  const { tit, gol, banco } = montarEscalacao(f, N);
   const chip = p => `<div class="vs-esc__p ${p.p === f.meu ? 'eu' : ''}"><b>${esc(pn(p.p))}</b><small>${esc(p.det)} · ${sinal(imp(p.p))}</small></div>`;
   return `<div class="vs-esc"><div class="vs-esc__r">${tit.A.map(chip).join('')}</div><div class="vs-esc__r">${tit.M.map(chip).join('')}</div><div class="vs-esc__r">${tit.D.map(chip).join('')}</div><div class="vs-esc__r">${gol ? chip(gol) : ''}</div></div>
     <p class="small"><b>Entram no 2º tempo:</b> ${banco.slice(0, 6).map(p => `${esc(pn(p.p))} (${sinal(imp(p.p))})`).join(', ') || '—'}.</p>
     <p class="muted small">4-4-2 só com quem jogou os últimos 4 jogos ou metade do semestre. O número é o impacto individual: gols de saldo por jogo que o jogador acrescenta ao time, descontando companheiros e adversários (últimos 4 semestres). É sugestão de números para conversar com o coordenador; posição e entrosamento valem mais na hora.</p>`;
 }
+const { IMP2 } = B.impacto;
+const ataque = p => IMP2[p]?.a ?? 0, defesa = p => IMP2[p]?.d ?? 0;
+// trocas por placar: entre titulares e banco da escalação sugerida
+function trocas(f, N) {
+  const { tit, banco } = montarEscalacao(f, N), titulares = [...tit.D, ...tit.M, ...tit.A].filter(p => p.p !== f.meu);
+  const melhor = (l, k) => l.slice().sort((a, b) => k(b.p) - k(a.p)), pior = (l, k) => l.slice().sort((a, b) => k(a.p) - k(b.p));
+  const par = (entra, sai, k) => { const out = [], usados = new Set(); for (const e of entra) { const s = sai.find(x => !usados.has(x.p) && linhaDe(x.det) === linhaDe(e.det)) || sai.find(x => !usados.has(x.p)); if (!s || k(e.p) <= k(s.p)) continue; usados.add(s.p); out.push([e, s]); if (out.length === 3) break; } return out; };
+  const fmt = (l, k, rot) => l.length ? l.map(([e, s]) => `<li>Entra <b>${esc(pn(e.p))}</b> <span class="muted small">(${rot} ${sinal(k(e.p))})</span>, sai <b>${esc(pn(s.p))}</b> <span class="muted small">(${sinal(k(s.p))})</span></li>`).join('') : '<li class="muted">O banco não tem ninguém melhor nesse quesito do que quem está em campo.</li>';
+  return {
+    perdendo: fmt(par(melhor(banco, ataque), pior(titulares, ataque), ataque), ataque, 'ataque'),
+    ganhando: fmt(par(melhor(banco, defesa), pior(titulares, defesa), defesa), defesa, 'defesa'),
+    empatando: fmt(par(melhor(banco, imp), pior(titulares, imp), imp), imp, 'impacto'),
+  };
+}
+function impactoSeparado(f, N) {
+  const l = N.P.filter(p => p.j >= 3 && linhaDe(p.det) !== 'G' && IMP2[p.p]).sort((a, b) => (ataque(b.p) + defesa(b.p)) - (ataque(a.p) + defesa(a.p)));
+  const cor = v => v > 0.08 ? 'vs-bom' : v < -0.08 ? 'vs-mau' : '';
+  return `<table class="vs-t"><thead><tr><th>Jogador</th><th title="gols a mais que o time marca com ele">Ataque</th><th title="gols a menos que o time sofre com ele">Defesa</th></tr></thead><tbody>${l.map(p => `<tr><td>${esc(pn(p.p))} <span class="muted small">${esc(p.det)}</span></td><td class="num ${cor(ataque(p.p))}">${sinal(ataque(p.p))}</td><td class="num ${cor(defesa(p.p))}">${sinal(defesa(p.p))}</td></tr>`).join('')}</tbody></table>
+    <p class="muted small">Ataque: quantos gols por jogo o time marca a mais com ele em campo. Defesa: quantos gols por jogo o time deixa de sofrer. Precisando do gol, olhe a coluna Ataque; segurando resultado, a Defesa.</p>`;
+}
+// duelos: você contra cada jogador perigoso deles, em todos os jogos em que estiveram em campo ao mesmo tempo (qualquer semestre)
+function duelos(f, A) {
+  const alvo = A.P.filter(p => p.g || linhaDe(p.det) === 'A').map(p => p.p), out = [];
+  for (const q of alvo) {
+    let j = 0, g = 0, sof = 0, gk = 0;
+    for (const m of fin) {
+      const euH = m.hl.find(x => x[0] === f.meu), euA = m.al.find(x => x[0] === f.meu); if (!euH && !euA) continue;
+      const ladoEu = euH ? 'h' : 'a', ele = (ladoEu === 'h' ? m.al : m.hl).find(x => x[0] === q); if (!ele) continue;
+      j++; g += m.ev.filter(e => (e[0] === 'G' || e[0] === 'P') && e[2] === q && e[1] !== ladoEu).length;
+      sof += ladoEu === 'h' ? m.as : m.hs; if (m.season === SEM) gk++;
+    }
+    if (j) out.push({ q, j, g, sof, gk });
+  }
+  out.sort((a, b) => b.g / b.j - a.g / a.j || b.j - a.j);
+  if (!out.length) return '<p class="muted small">Você nunca esteve em campo junto com os atacantes deles.</p>';
+  return `<table class="vs-t"><thead><tr><th>Contra</th><th>Jogos</th><th>Gols dele</th><th title="gols que o seu time sofreu nesses jogos">Seu time sofreu</th></tr></thead><tbody>${out.map(x => `<tr><td>${esc(pn(x.q))}</td><td class="num">${x.j}</td><td class="num ${x.g / x.j >= 0.5 ? 'vs-mau' : x.g === 0 && x.j >= 2 ? 'vs-bom' : ''}">${x.g}</td><td class="num">${dec(x.sof, x.j)}/jogo</td></tr>`).join('')}</tbody></table>
+    <p class="muted small">Todos os jogos (qualquer semestre) em que você e ele estiveram em campo em lados opostos. ${f.papel === 'goleiro' ? 'Conta também jogos em que você não estava no gol.' : 'Não dá para saber se ele jogou do seu lado: o site não registra.'}</p>`;
+}
+
 // ---------- elo fraco e força deles, pelo impacto individual ----------
 function eloFraco(A) {
   const reg = A.P.filter(p => p.j >= Math.ceil(A.j * 0.4) && linhaDe(p.det) !== 'G' && impN(p.p) >= 8);
@@ -391,6 +421,7 @@ function painel(f) {
     <div class="card sec"><h2>${esc(f.titulo)} · você de ${esc(f.papel)}</h2>
       <div class="vs-par">${resumo(N)}<div class="fin-x">×</div>${resumo(A)}</div>
       ${jogo ? `<p class="small">${esc(fmtDate(jogo.date))} às ${esc(jogo.time)} · <a href="#/jogo/${encodeURIComponent(jogo.id)}">página do jogo</a></p>` : ''}</div>
+    ${f.id === 'senior' ? '<div class="card sec"><p class="small">👥 Para o time: a <a href="#/prelecao">Preleção do City</a> tem só o que serve para todo mundo (sem notas individuais de jogador do City). É ela que vai no grupo.</p></div>' : ''}
     <div class="card sec vs-plano"><h2>🧠 Plano de jogo</h2><ol>${plano(f, N, A, h2h).map(t => `<li>${t}</li>`).join('')}</ol></div>
     ${(() => { const pv = previsao(N, A); return `<div class="card sec"><h2>🔮 O que os números esperam</h2>
       <div class="vs-prob"><div style="flex:${pv.v.toFixed(3)}" class="v">${Math.round(100 * pv.v)}%</div><div style="flex:${pv.e.toFixed(3)}" class="e">${Math.round(100 * pv.e)}%</div><div style="flex:${pv.d.toFixed(3)}" class="d">${Math.round(100 * pv.d)}%</div></div>
@@ -416,7 +447,12 @@ function painel(f) {
       <div class="card"><h2>Goleiro deles</h2>${goleiroDeles(A)}<h3 style="margin-top:14px">Quem do ${esc(nm(N.c))} já marcou neles</h3><p class="small">${nossosCarrascos(N, A)}</p>
         <h3 style="margin-top:14px">Suspensos</h3>${suspensos(N, A)}</div>
     </div>
-    <div class="card sec"><h2>📋 Escalação sugerida pelos números: ${esc(nm(N.c))}</h2>${escalacao(f, N)}</div>
+    <div class="card sec"><h2>📋 Escalação sugerida pelos números: ${esc(nm(N.c))}</h2>${escalacao(f, N)}
+      <button class="btn" data-intervalo="${f.id}">⏱️ Abrir modo intervalo</button></div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>⚔️ Quem busca o gol, quem segura</h2>${impactoSeparado(f, N)}</div>
+      <div class="card"><h2>🥊 Seus duelos contra o ${esc(nm(A.c))}</h2>${duelos(f, A)}</div>
+    </div>
     <div class="grid g2 sec">
       <div class="card"><h2>🎯 Onde o ${esc(nm(A.c))} é fraco</h2>${eloFraco(A)}</div>
       <div class="card"><h2>📈 Tendência no semestre</h2>${tendencia(N, A)}<h3 style="margin-top:14px">Quem está em forma no ${esc(nm(N.c))}</h3>${emForma(N)}</div>
@@ -469,11 +505,61 @@ function painel(f) {
   </section>`;
 }
 
+// ---------- modo intervalo: tela cheia, letra grande, trocas por placar ----------
+function abrirIntervalo(f) {
+  const N = raioX(f.nosso), A = raioX(f.adv), t = trocas(f, N), pl = plano(f, N, A, N.ms.filter(m => m.home === f.adv || m.away === f.adv)).slice(0, 3);
+  const div = document.createElement('div'); div.className = 'vs-int';
+  div.innerHTML = `<button class="vs-int__x" aria-label="Fechar">✕</button><h1>${esc(f.titulo)} · intervalo</h1>
+    <div class="vs-int__seg"><button data-c="perdendo" class="on">Perdendo</button><button data-c="empatando">Empatando</button><button data-c="ganhando">Ganhando</button></div>
+    <div class="vs-int__c"></div><h2>Lembretes</h2><ol>${pl.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const dica = { perdendo: 'Precisa do gol: mais gente na frente, finalizar mais, sem medo de se expor nos últimos 15 minutos.', empatando: 'Empate leva aos pênaltis: decida agora se vale arriscar ou se segura e confia nos batedores.', ganhando: 'Segure: linhas juntas, bola longe da área, faltas táticas no meio-campo (sem cartão bobo).' };
+  const show = c => { div.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c)); div.querySelector('.vs-int__c').innerHTML = `<p class="vs-int__d">${dica[c]}</p><h2>Trocas sugeridas</h2><ul>${t[c]}</ul>`; };
+  div.querySelectorAll('[data-c]').forEach(b => b.onclick = () => show(b.dataset.c)); show('perdendo');
+  div.querySelector('.vs-int__x').onclick = () => div.remove(); document.body.appendChild(div);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-intervalo]'); if (b) abrirIntervalo(FINAIS.find(f => f.id === b.dataset.intervalo)); });
+
+// ---------- PRELEÇÃO: versão para o time (só o City, que o Thadeo coordena) ----------
+// Só números do adversário e do time como um todo: nenhuma nota individual de jogador do City.
+PAGES.prelecao = () => {
+  const f = FINAIS[0], N = raioX(f.nosso), A = raioX(f.adv), h2h = N.ms.filter(m => m.home === f.adv || m.away === f.adv);
+  const jogo = matches.find(m => !m.fin && [m.home, m.away].includes(f.nosso) && [m.home, m.away].includes(f.adv));
+  const rec = golsRecentes(A), art = A.P.filter(p => p.g).sort((a, b) => b.g - a.g);
+  const v = h2h.filter(m => gp(m, N.c) > gc(m, N.c)).length, d = h2h.filter(m => gp(m, N.c) < gc(m, N.c)).length;
+  const ult5 = R => R.ult.map(m => resultFor(m, lado(m, R.c)));
+  const ap = R => { const l = R.ms.filter(m => Math.abs(gp(m, R.c) - gc(m, R.c)) <= 1); return [l.filter(m => gp(m, R.c) > gc(m, R.c)).length, l.filter(m => gp(m, R.c) === gc(m, R.c)).length, l.filter(m => gp(m, R.c) < gc(m, R.c)).length]; };
+  const [av, ae, ad] = ap(A);
+  const setor = [
+    ['🧤', 'Goleiro', ['Falar o jogo inteiro: você vê o campo todo.', 'Saída de bola simples; nada de passe curto pressionado.', `Pênaltis: ${penHist(new Set(A.P.map(p => p.p))).slice(0, 2).map(([p, n]) => `${pn(p)} já converteu ${n}`).join('; ') || 'nenhum batedor deles tem pênalti registrado'}.`]],
+    ['🛡️', 'Defesa', [`${pn(art[0]?.p || '')} e ${pn(art[1]?.p || '')} fazem a maioria dos gols deles: marcação colada, sem deixar virar.`, 'Linha junta e sem pressa: o United só ganha jogo apertado quando a gente se abre.', 'Laterais sobem um de cada vez; o outro fecha por dentro.']],
+    ['⚙️', 'Meio-campo', ['Bola no chão e posse: quem tem a bola não leva gol.', `O ${nm(A.c)} sofre ${dec(A.gc, A.j)} gols por jogo: chute de fora quando tiver espaço.`, 'Falta tática no meio para cortar contra-ataque, mas sem cartão bobo.']],
+    ['⚽', 'Ataque', [`O goleiro deles (${pn(goleiroTitular(A))}) sofre ${dec(A.P.find(p => p.p === goleiroTitular(A))?.gs || A.gc, A.P.find(p => p.p === goleiroTitular(A))?.gkj || A.j)} gols por jogo: finalizar sempre.`, 'Pressionar a saída de bola deles nos primeiros 10 minutos.', 'Rebote é gol: sempre alguém chegando na área.']],
+  ];
+  $('#app').innerHTML = `<div class="hero"><div><h1>🏆 Preleção · ${esc(f.titulo)}</h1><div class="muted">${esc(nm(N.c))} × ${esc(nm(A.c))}${jogo ? ` · ${esc(fmtDate(jogo.date))} às ${esc(jogo.time)} · Centro da Coroa` : ''}</div></div></div>
+    <div class="card sec vs-plano"><h2>O que a gente sabe deles</h2><ol>
+      <li>Contra eles neste semestre: <b>${v}V ${h2h.length - v - d}E ${d}D</b>. O último foi <b>${gp(h2h[h2h.length - 1], N.c)} × ${gc(h2h[h2h.length - 1], N.c)}</b> para ${gp(h2h[h2h.length - 1], N.c) > gc(h2h[h2h.length - 1], N.c) ? 'nós' : 'eles'}.</li>
+      <li>Em jogo apertado o ${esc(nm(A.c))} quase não perde (${av}V ${ae}E ${ad}D em jogos decididos por 1 gol ou empate). <b>Jogo truncado é o jogo deles.</b></li>
+      <li>Quando perdem, desabam: sofreram em média ${dec(comoPerdemN(A).gc, comoPerdemN(A).n)} gols nas derrotas. <b>Se a gente fizer o primeiro, eles abrem.</b></li>
+      <li>Quem faz gol do lado deles: ${art.slice(0, 4).map(p => `<b>${esc(pn(p.p))}</b> ${p.g}`).join(', ')}.${rec[0] ? ` Nos últimos 5 jogos, o mais quente é <b>${esc(pn(rec[0][0]))}</b> (${rec[0][1]}).` : ''}</li>
+      <li>A gente chega melhor: últimos 5 jogos <b>${ult5(N).join(' ')}</b> contra <b>${ult5(A).join(' ')}</b> deles.</li>
+    </ol></div>
+    <div class="card sec"><h2>🕵️ Os perigosos do ${esc(nm(A.c))}</h2>${fichas(N, A, f)}</div>
+    <div class="grid g2 sec">${setor.map(([i, t, l]) => `<div class="card"><h2>${i} ${t}</h2><ul class="vs-ck">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="card sec"><h2>🥅 Pênaltis</h2><p class="small">Empate leva aos pênaltis. Os batedores são definidos antes do jogo pelo coordenador.</p>${guiaPenaltis('batedor')}</div>
+    <div class="card sec"><h2>✅ No dia</h2><ul class="vs-ck"><li>Chegar 30 minutos antes para aquecer junto.</li><li>Quem não puder ir, avise o coordenador até sexta.</li><li>Hidratar no intervalo; os últimos 10 minutos decidem final.</li><li>Jogar junto e com a cabeça no lugar: cartão bobo em final custa caro.</li></ul></div>
+    <div class="sec"><button class="btn" id="prShare">📤 Mandar no grupo do City</button></div>`;
+  $('#prShare').onclick = async () => { const url = location.origin + location.pathname + '#/prelecao', t = `Preleção da final: ${nm(N.c)} × ${nm(A.c)}. Leiam antes de sábado! 🏆\n${url}`;
+    try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); $('#prShare').textContent = '✅ Link copiado'; } catch { prompt('Copie:', t); } };
+};
+const goleiroTitular = R => (R.P.filter(p => p.gkj).sort((a, b) => b.gkj - a.gkj)[0] || {}).p || '';
+const comoPerdemN = A => { const der = A.ms.filter(m => gp(m, A.c) < gc(m, A.c)); return { n: der.length || 1, gc: der.reduce((t, m) => t + gc(m, A.c), 0) }; };
+
 const origMais = PAGES.mais;
 PAGES.mais = (...a) => {
   origMais(...a);
   if (!MOSTRAR_NO_MENU) return;
-  document.querySelector('#app .hero')?.insertAdjacentHTML('afterend', `<div class="menu sec"><a class="menu__i" href="#/vestiario"><i>🔒</i><span>Vestiário do Thadeo<small>Análise das suas duas finais</small></span><b>›</b></a></div>`);
+  document.querySelector('#app .hero')?.insertAdjacentHTML('afterend', `<div class="menu sec"><a class="menu__i" href="#/vestiario"><i>🔒</i><span>Vestiário do Thadeo<small>Coordenador: análise completa das duas finais</small></span><b>›</b></a><a class="menu__i" href="#/prelecao"><i>🏆</i><span>Preleção do City<small>Versão para o time, para mandar no grupo</small></span><b>›</b></a></div>`);
 };
 PAGES.vestiario = q => {
   const sel = FINAIS.find(f => f.id === q.get('f')) || FINAIS[0];
