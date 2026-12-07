@@ -69,20 +69,46 @@ function escalar(cfg) {
   if (cfg.direita && lat[0]?.p === cfg.direita) lat.reverse();
   return { xi: [gol, lat[0], zag[0], zag[1], lat[1], mei[0], vol[0], vol[1], mei[1], ata[0], ata[1]], banco: el.filter(o => !usados.has(o.p) && o !== gol).sort((a, b) => b.j - a.j).slice(0, 9) };
 }
-const carta = (o, papel, attrs = '') => !o ? `<span class="c27 c27--vazio"><span class="c27__pp">${papel}</span></span>`
-  : `<button type="button" class="c27 c27--${nivel(nota(o))}" ${attrs} title="${esc(B.pname(o.p))}"><span class="c27__ov">${ov100(nota(o))}</span><span class="c27__pp">${papel || (o.gol ? 'GOL' : o.det.slice(0, 3).toUpperCase())}</span><span class="c27__foto">${foto(o.p)}</span><span class="c27__nm">${esc(B.pcurto(o.p))}</span></button>`;
+const carta = (o, papel, attrs = '', fora = false) => !o ? `<span class="c27 c27--vazio"><span class="c27__pp">${papel}</span></span>`
+  : `<button type="button" class="c27 c27--${nivel(nota(o))}" ${attrs} title="${esc(B.pname(o.p))}"><span class="c27__ov">${ov100(nota(o))}</span><span class="c27__pp ${fora ? 'c27__pp--fora' : ''}">${papel || (o.gol ? 'GOL' : o.det.slice(0, 3).toUpperCase())}</span><span class="c27__foto">${foto(o.p)}</span><span class="c27__nm">${esc(B.pcurto(o.p))}</span></button>`;
+// entrosamento: jogos que cada dupla jogou junta no mesmo time (últimos 4 semestres), igual ao modo FIFA da Diretoria
+const JUNTOS = (() => { const o = {}, ult = B.seasons.slice(0, 4);
+  for (const m of fin) if (ult.includes(m.season)) for (const l of [m.hl, m.al]) { const ps = l.map(x => x[0]).sort();
+    for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) { const k = ps[a] + '|' + ps[b]; o[k] = (o[k] || 0) + 1; } }
+  return o; })();
+const jj = (x, y) => JUNTOS[x < y ? x + '|' + y : y + '|' + x] || 0;
+const elo = n => Math.min(1, n / 8);   // 8+ jogos juntos = entrosamento cheio
+// cada posição liga com as 2–3 mais próximas
+const LIG = (() => { const lig = new Set(); F442.forEach((s, i) => F442.map((o, k) => [k, Math.hypot(s.x - o.x, (s.y - o.y) * 1.25)]).filter(([k, d]) => k !== i && d < 38).sort((x, y) => x[1] - y[1]).slice(0, 3).forEach(([k]) => lig.add(Math.min(i, k) + '-' + Math.max(i, k)))); return [...lig]; })();
+// quanto o jogador serve na função do campo
+const PAPEL = { GOL: /goleiro/i, LAT: /lateral/i, ZAG: /zagueiro|defensor/i, VOL: /volante/i, MEI: /meia/i, ATA: /atacante/i };
+const VIZ = { LAT: /zagueiro|defensor/i, ZAG: /lateral/i, VOL: /meia/i, MEI: /volante|atacante/i, ATA: /meia/i };
+const encaixe = (o, r) => !o ? 0 : r === 'GOL' ? (o.gol ? 1 : 0) : o.gol ? 0 : PAPEL[r].test(o.det) ? 1 : VIZ[r] && VIZ[r].test(o.det) ? 0.6 : 0.2;
 let SEL = null;
 function campo(cfg) {
   const { xi, banco } = escalar(cfg), ovXI = xi.filter(Boolean).reduce((t, o) => t + nota(o), 0) / xi.filter(Boolean).length;
   const todos = [...xi, ...banco].filter(Boolean), sel = todos.find(o => o.p === SEL);
+  let soma = 0, n = 0;
+  const linhas = LIG.map(k => { const [i, j] = k.split('-').map(Number), a = xi[i], b = xi[j], [x1, y1] = PJ(F442[i].x, F442[i].y), [x2, y2] = PJ(F442[j].x, F442[j].y);
+    if (!a || !b) return ''; const q = jj(a.p, b.p), e = elo(q); soma += e; n++;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="f27__l f27__l--${e >= 1 ? 'forte' : e >= 0.375 ? 'media' : 'fraca'}"><title>${esc(B.pcurto(a.p))} e ${esc(B.pcurto(b.p))}: ${q} jogo(s) juntos</title></line>`; }).join('');
+  const entros = n ? Math.round(100 * soma / n) : 0;
+  const naPos = xi.filter((o, i) => o && encaixe(o, F442[i].r) >= 0.6).length, impro = xi.filter(Boolean).length - naPos;
+  const parceiros = sel ? todos.filter(o => o.p !== sel.p).map(o => [o, jj(sel.p, o.p)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const ficha = sel ? `<div class="f27__ficha"><div class="c27 c27--${nivel(nota(sel))} c27--grande"><span class="c27__ov">${ov100(nota(sel))}</span><span class="c27__pp">${sel.gol ? 'GOL' : sel.det.slice(0, 3).toUpperCase()}</span><span class="c27__foto">${foto(sel.p)}</span><span class="c27__nm">${esc(B.pcurto(sel.p))}</span><span class="c27__at">${atributos(sel).map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('')}</span></div>
       <div class="f27__fd"><b class="f27__fnm">${esc(B.pname(sel.p))}</b><div class="f27__fsub">${esc(sel.det)}${idade(sel.p) ? ` · ${idade(sel.p)} anos` : ''}</div>
       <div class="f27__num">${sel.gol ? `${sel.gkj} jogos no gol · ${sel.gkj ? dec(sel.gs, sel.gkj) : '–'} gols sofridos por jogo` : `${sel.j} jogos · ${sel.g} gol${sel.g === 1 ? '' : 's'}${sel.dest ? ` · destaque ${sel.dest}×` : ''}`} no semestre</div>
+      ${parceiros.length ? `<div class="f27__fsub" style="margin-top:6px">Mais jogou junto: ${parceiros.map(([o, q]) => `${esc(B.pcurto(o.p))} (${q})`).join(', ')}</div>` : ''}
       <a href="#/jogador/${encodeURIComponent(sel.p)}">Ver perfil completo ›</a></div></div>`
     : '<div class="f27__dica">👆 Toque num jogador para abrir a carta.</div>';
-  return `<div class="f27__hud" style="grid-template-columns:1fr 1fr 1fr"><div class="f27__hb"><span>OVERALL</span><b>${ov100(ovXI)}</b></div><div class="f27__hb"><span>FORMAÇÃO</span><b>4-4-2</b></div><div class="f27__hb"><span>ELENCO NO SEMESTRE</span><b>${elenco(cfg.c).length}</b></div></div>
-    <div class="f27__campo">${gram}<div class="f27__form">4-4-2</div>${F442.map((s, i) => { const [x, y] = PJ(s.x, s.y); return `<div class="f27__pos" style="left:${x}%;top:${y}%;--s:${(0.82 + 0.2 * s.y / 100).toFixed(2)}">${carta(xi[i], s.r, xi[i] ? `data-ffc="${esc(xi[i].p)}"` : '')}</div>`; }).join('')}</div>
-    <div class="f27__banco"><span class="f27__bt0">BANCO</span>${banco.map(o => carta(o, '', `data-ffc="${esc(o.p)}"`)).join('') || '<span class="f27__nada">—</span>'}</div>${ficha}`;
+  return `<div class="f27__hud">
+      <div class="f27__hb"><span>OVERALL</span><b>${ov100(ovXI)}</b></div>
+      <div class="f27__hb f27__hb--larga"><span>ENTROSAMENTO <small>jogos juntos nos últimos 4 semestres</small></span><b>${entros}</b><span class="f27__barra"><i style="width:${entros}%"></i></span></div>
+      <div class="f27__hb"><span>NA POSIÇÃO</span><b>${naPos}/11</b><em>${impro ? '⚠️ ' + impro + ' improvisado' + (impro > 1 ? 's' : '') : 'sem improviso'}</em></div>
+      <div class="f27__hb"><span>ELENCO</span><b>${elenco(cfg.c).length}</b><em>no semestre</em></div></div>
+    <div class="f27__campo">${gram}<svg class="f27__svg f27__svg--l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linhas}</svg><div class="f27__form">4-4-2</div>${F442.map((s, i) => { const [x, y] = PJ(s.x, s.y); return `<div class="f27__pos" style="left:${x}%;top:${y}%;--s:${(0.82 + 0.2 * s.y / 100).toFixed(2)}">${carta(xi[i], s.r, xi[i] ? `data-ffc="${esc(xi[i].p)}"` : '', encaixe(xi[i], s.r) < 0.6)}</div>`; }).join('')}</div>
+    <div class="f27__leg"><span><i class="forte"></i>8+ jogos juntos</span><span><i class="media"></i>3 a 7</span><span><i class="fraca"></i>0 a 2</span></div>
+    <div class="f27__banco"><div class="f27__bt2">BANCO</div><div class="f27__bl">${banco.map(o => carta(o, '', `data-ffc="${esc(o.p)}"`)).join('') || '<span class="f27__nada">—</span>'}</div></div>${ficha}`;
 }
 const gram = (() => { const pts = l => l.map(([x, y]) => PJ(x, y).map(v => v.toFixed(2)).join(',')).join(' '); let g = '';
   for (let k = 0; k < 10; k++) g += `<polygon points="${pts([[3, 3 + 9.4 * k], [97, 3 + 9.4 * k], [97, 3 + 9.4 * (k + 1)], [3, 3 + 9.4 * (k + 1)]])}" fill="${k % 2 ? '#16302a' : '#1a3830'}"/>`;
@@ -98,7 +124,7 @@ function blocoFinal(m) {
   const desenha = () => {
     el.innerHTML = `<h2>⚽ Modo FIFA</h2><div class="seg">${cfgs.map((f, i) => `<button class="${i === atual ? 'on' : ''}" data-fft="${i}">${badge(f.c)} ${esc(B.curto(cname(f.c)))}</button>`).join('')}</div>
       <div class="f27__estadio" style="margin-top:10px">${campo(cfgs[atual])}</div>
-      <p class="muted small">Time provável pelos números: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função. Nota de 40 a 99 = posição na liga neste semestre pelo impacto individual (goleiro: gols sofridos por jogo). Bronze, prata, ouro e azul, como no modo FIFA da Diretoria.</p>`;
+      <p class="muted small">Linhas = entrosamento entre posições vizinhas (jogos juntos no mesmo time nos últimos 4 semestres). Posição em vermelho = improvisado. Time provável pelos números: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função. Nota de 40 a 99 = posição na liga neste semestre pelo impacto individual (goleiro: gols sofridos por jogo). Bronze, prata, ouro e azul, como no modo FIFA da Diretoria.</p>`;
     el.querySelectorAll('[data-fft]').forEach(b => b.onclick = () => { atual = +b.dataset.fft; SEL = null; desenha(); });
     el.querySelectorAll('[data-ffc]').forEach(b => b.onclick = () => { SEL = SEL === b.dataset.ffc ? null : b.dataset.ffc; desenha(); el.querySelector('.f27__ficha')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   };
