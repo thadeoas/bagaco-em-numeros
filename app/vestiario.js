@@ -156,6 +156,60 @@ function plano(f, N, A, h2h) {
   return out.slice(0, 6);
 }
 
+// ---------- previsão (modelo de Poisson com força de ataque e defesa no semestre) ----------
+function previsao(N, A) {
+  const cat = B.D.C[N.c]?.[1], ms = fin.filter(m => m.season === SEM && m.cat === cat);
+  const media = ms.reduce((t, m) => t + m.hs + m.as, 0) / (2 * ms.length || 1);
+  const lamN = (N.gp / N.j) * (A.gc / A.j) / media, lamA = (A.gp / A.j) * (N.gc / N.j) / media;
+  const po = (l, k) => Math.exp(-l) * l ** k / [1, 1, 2, 6, 24, 120, 720, 5040][k];
+  let v = 0, e = 0, d = 0; const pl = [];
+  for (let i = 0; i <= 7; i++) for (let k = 0; k <= 7; k++) { const pr = po(lamN, i) * po(lamA, k); if (i > k) v += pr; else if (i === k) e += pr; else d += pr; pl.push([i, k, pr]); }
+  pl.sort((a, b) => b[2] - a[2]);
+  return { lamN, lamA, v, e, d, top: pl.slice(0, 4) };
+}
+// ---------- como eles perdem: o que muda nas derrotas ----------
+function comoPerdem(A) {
+  const der = A.ms.filter(m => gp(m, A.c) < gc(m, A.c)), vit = A.ms.filter(m => gp(m, A.c) > gc(m, A.c));
+  if (!der.length) return '<p class="muted small">Não perderam neste semestre.</p>';
+  const media = (l, f) => l.length ? l.reduce((t, m) => t + f(m), 0) / l.length : 0;
+  const falt = A.P.filter(p => p.j >= 6).map(p => ({ p, nas: der.filter(m => !p.ms.has(m.id)).length })).filter(x => x.nas >= Math.max(2, Math.ceil(der.length / 2))).sort((a, b) => b.nas - a.nas).slice(0, 3);
+  const quem = {}; for (const m of der) for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s !== lado(m, A.c) && p) quem[p] = (quem[p] || 0) + 1;
+  return `<p class="small">${der.length} derrota${der.length > 1 ? 's' : ''}: nelas o ${esc(nm(A.c))} marcou ${dec(media(der, m => gp(m, A.c)), 1)} e sofreu ${dec(media(der, m => gc(m, A.c)), 1)} por jogo (nas vitórias: ${dec(media(vit, m => gp(m, A.c)), 1)} × ${dec(media(vit, m => gc(m, A.c)), 1)}).</p>
+    ${falt.length ? `<p class="small">Ausências frequentes nas derrotas: ${falt.map(x => `<b>${esc(pn(x.p.p))}</b> (fora em ${x.nas} de ${der.length})`).join(', ')}.</p>` : ''}
+    ${der.map(m => B.matchRow(m)).join('')}`;
+}
+// ---------- goleiro deles ----------
+function goleiroDeles(A) {
+  const gks = A.P.filter(p => p.gkj).sort((a, b) => b.gkj - a.gkj);
+  if (!gks.length) return '<p class="muted small">Sem goleiro identificado nas escalações.</p>';
+  return gks.map(g => `<div class="pr__l">${plink(g.p)} <span class="muted small">${g.gkj} jogo${g.gkj === 1 ? '' : 's'} no gol</span> <b>${dec(g.gs, g.gkj)} sofridos/jogo</b></div>`).join('') + `<p class="muted small">Goleiro de bolsa só entra quando o site ou a súmula informa${A.c === 'arsenal-master' ? '. Na semifinal do Arsenal jogou o Cidão (bolsa); o Tico não foi' : ''}.</p>`;
+}
+// ---------- suspensos ----------
+function suspensos(N, A) {
+  const c = (B.cartoes ? B.cartoes(SEM) : []).flatMap(x => x.susp.map(s => ({ ...s, cat: x.cat })));
+  const nos = new Set([...N.P, ...A.P].map(p => p.p));
+  const rel = c.filter(s => nos.has(s.p) || s.club === N.c || s.club === A.c);
+  return rel.length ? rel.map(s => `<div class="pr__l">🟥 ${plink(s.p)} <span class="muted small">${esc(nm(s.club))} · ${esc(s.motivo)}${s.jul ? ' · aguarda julgamento' : ''}</span></div>`).join('') : '<p class="small">✅ Ninguém dos dois elencos está suspenso para a final, pelas contas do app (cartões publicados no site).</p>';
+}
+// ---------- quem do seu time faz gol neles ----------
+function nossosCarrascos(N, A) {
+  const c = {}; for (const m of N.ms) if (m.home === A.c || m.away === A.c) for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s === lado(m, N.c) && p) c[p] = (c[p] || 0) + 1;
+  const l = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  return l.length ? l.map(([p, n]) => `${plink(p)} <b>${n}</b>`).join(' · ') : '<span class="muted small">Ninguém marcou contra eles neste semestre.</span>';
+}
+// ---------- mensagem pronta para o grupo do time ----------
+function mensagem(f, N, A, h2h, pv) {
+  const an = nm(A.c), nn = nm(N.c), jogo = matches.find(m => !m.fin && [m.home, m.away].includes(f.nosso) && [m.home, m.away].includes(f.adv));
+  const art = A.P.filter(p => p.g).sort((a, b) => b.g - a.g).slice(0, 3).map(p => `${pn(p.p)} (${p.g})`).join(', ');
+  const v = h2h.filter(m => gp(m, N.c) > gc(m, N.c)).length, d = h2h.filter(m => gp(m, N.c) < gc(m, N.c)).length;
+  return `*${f.titulo.toUpperCase()} – ${nn} × ${an}*${jogo ? `\n📅 ${fmtDate(jogo.date)} às ${jogo.time} – Centro da Coroa` : ''}\n\n` +
+    `📊 Contra eles no semestre: ${v}V ${h2h.length - v - d}E ${d}D\n` +
+    `⚽ Quem faz gol do lado deles: ${art}\n` +
+    `🛡️ Eles sofrem ${dec(A.gc, A.j)} gols por jogo; nós, ${dec(N.gc, N.j)}\n` +
+    `🎯 Chave do jogo: ${N.gc / N.j >= 2 ? 'não tomar gol: linhas juntas, nada de contra-ataque' : 'paciência e aproveitar as chances'}\n` +
+    `⚽ Empate vai pros pênaltis: definir os batedores antes do jogo\n\nChegar cedo, aquecer bem e jogar junto. Vamos buscar essa taça! 🏆`;
+}
+
 function painel(f) {
   const N = raioX(f.nosso), A = raioX(f.adv);
   const h2h = N.ms.filter(m => m.home === f.adv || m.away === f.adv);
@@ -170,6 +224,11 @@ function painel(f) {
       <div class="vs-par">${resumo(N)}<div class="fin-x">×</div>${resumo(A)}</div>
       ${jogo ? `<p class="small">${esc(fmtDate(jogo.date))} às ${esc(jogo.time)} · <a href="#/jogo/${encodeURIComponent(jogo.id)}">página do jogo</a></p>` : ''}</div>
     <div class="card sec vs-plano"><h2>🧠 Plano de jogo</h2><ol>${plano(f, N, A, h2h).map(t => `<li>${t}</li>`).join('')}</ol></div>
+    ${(() => { const pv = previsao(N, A); return `<div class="card sec"><h2>🔮 O que os números esperam</h2>
+      <div class="vs-prob"><div style="flex:${pv.v.toFixed(3)}" class="v">${Math.round(100 * pv.v)}%</div><div style="flex:${pv.e.toFixed(3)}" class="e">${Math.round(100 * pv.e)}%</div><div style="flex:${pv.d.toFixed(3)}" class="d">${Math.round(100 * pv.d)}%</div></div>
+      <div class="muted small vs-prob__l"><span>vitória ${esc(nm(N.c))}</span><span>empate (pênaltis)</span><span>vitória ${esc(nm(A.c))}</span></div>
+      <p class="small">Gols esperados: ${esc(nm(N.c))} ${dec(pv.lamN, 1)} × ${dec(pv.lamA, 1)} ${esc(nm(A.c))}. Placares mais prováveis: ${pv.top.map(([a, b, p]) => `<b>${a}×${b}</b> (${Math.round(100 * p)}%)`).join(', ')}.</p>
+      <p class="muted small">Modelo simples (ataque de um contra a defesa do outro, no semestre). Serve para saber se vocês chegam como favoritos ou azarões, não para apostar.</p></div>`; })()}
     <div class="card sec"><h2>Lado a lado</h2><p class="muted small">Semestre inteiro. Em verde, quem leva vantagem em cada número.</p>${comparativo(N, A)}</div>
     <div class="card sec"><h2>Dicas pelos números</h2><ul class="vs-d">${dicas(f, N, A, h2h).map(([i, t]) => `<li><span>${i}</span><div>${t}</div></li>`).join('')}</ul></div>
     <div class="grid g2 sec">
@@ -184,6 +243,13 @@ function painel(f) {
       <div class="card"><h2>Você contra o ${esc(nm(A.c))}</h2>${vocêContra(f, N, A)}</div>
       <div class="card"><h2>Arbitragem da final</h2>${arbitragem(jogo)}</div>
     </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Como o ${esc(nm(A.c))} perde</h2>${comoPerdem(A)}</div>
+      <div class="card"><h2>Goleiro deles</h2>${goleiroDeles(A)}<h3 style="margin-top:14px">Quem do ${esc(nm(N.c))} já marcou neles</h3><p class="small">${nossosCarrascos(N, A)}</p>
+        <h3 style="margin-top:14px">Suspensos</h3>${suspensos(N, A)}</div>
+    </div>
+    <div class="card sec"><h2>📲 Mensagem para o grupo do time</h2><p class="muted small">Pronta para colar no WhatsApp do ${esc(nm(N.c))}. Só tem números que valem para o time todo.</p>
+      <pre class="vs-msg" id="vsMsg">${esc(mensagem(f, N, A, h2h))}</pre><button class="btn" id="vsCopiar">📋 Copiar / enviar</button></div>
     <div class="grid g2 sec">
       <div class="card"><h2>Campanha por fase: ${esc(nm(A.c))}</h2>${porFase(A).map(x => `<div class="pr__l">${esc(x.k)} <b>${x.v}V ${x.e}E ${x.d}D · ${x.gp}×${x.gc}</b></div>`).join('')}</div>
       <div class="card"><h2>Campanha por fase: ${esc(nm(N.c))}</h2>${porFase(N).map(x => `<div class="pr__l">${esc(x.k)} <b>${x.v}V ${x.e}E ${x.d}D · ${x.gp}×${x.gc}</b></div>`).join('')}</div>
@@ -228,5 +294,8 @@ PAGES.vestiario = q => {
     ${painel(sel)}
     <p class="muted small sec">Tudo calculado com os jogos publicados no site (gols sem autor e escalações incompletas ficam de fora). Números ajudam, mas quem conhece o adversário é quem jogou contra ele: use como ponto de partida.</p>`;
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => location.hash = '#/vestiario?f=' + b.dataset.f);
+  const bt = $('#vsCopiar'); if (bt) bt.onclick = async () => { const t = $('#vsMsg').textContent;
+    try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); bt.textContent = '✅ Copiado'; } catch { prompt('Copie o texto:', t); } };
 };
 })();

@@ -53,6 +53,7 @@ function cartoes(season) {
   }
   return out;
 }
+B.cartoes = cartoes;
 const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(c.cat)}${c.prox ? ' · próximo jogo ' + fmtDate(c.prox.date) : ''}</div>
   ${c.susp.length ? c.susp.map(x => `<div class="evt"><span class="cardR"></span> ${plink(x.p)} <span class="muted small">${esc(cname(x.club))} · ${x.motivo}${x.jul ? ' · aguarda julgamento, vale nas duas categorias' : ''}</span></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
   ${c.zeraNaProxima ? '<div class="muted small">Amarelos zerados para a semifinal.</div>' : c.pend.length ? `<div class="muted small" style="margin-top:4px">Pendurados (4 amarelos): ${c.pend.map(x => plink(x.p)).join(', ')}</div>` : ''}`).join('');
