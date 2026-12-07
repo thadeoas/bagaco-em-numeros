@@ -8,7 +8,7 @@ const POSDET = window.BAGACO_POSDET || {}, F = B.D.F || {}, ROSTO = window.BAGAC
 const fin = matches.filter(m => m.fin && m.hs != null);
 const FINALISTAS = [
   // goleiro e lado do Thadeo confirmados por ele em 07/12/2026
-  { c: 'manchester-city-senior', goleiro: 'jefferson-goleiro', direita: 'thadeo', fora: ['ph-goleiro'] },   // PH saiu do time (Thadeo, 07/12)
+  { c: 'manchester-city-senior', goleiro: 'jefferson-goleiro', direita: 'thadeo', fora: ['ph-goleiro'], form: '4-1-3-2' },   // formação do coordenador   // PH saiu do time (Thadeo, 07/12)
   { c: 'manchester-united-senior' },
   { c: 'tottenham-master', goleiro: 'tadeo-goleiro' },
   { c: 'arsenal-master' },
@@ -22,7 +22,17 @@ const NOTAS_COORD = {
 const POS_COORD = { 'guto-jose-augusto': 'Zagueiro' };   // Thadeo, 07/12/2026 (a Diretoria tem como Volante)
 const ehFinal = m => /\bfina(l|is)\b/i.test(m.comp || '') && !/semi|3º\s*lugar/i.test(m.comp || '') && FINALISTAS.some(f => f.c === m.home);
 const S = (r, x, y) => ({ r, x, y });
-const F442 = [S('GOL', 50, 93), S('LAT', 13, 64), S('ZAG', 36, 71), S('ZAG', 64, 71), S('LAT', 87, 64), S('MEI', 13, 40), S('VOL', 37, 47), S('VOL', 63, 47), S('MEI', 87, 40), S('ATA', 35, 19), S('ATA', 65, 19)];
+const DEF4 = [S('LAT', 13, 64), S('ZAG', 36, 71), S('ZAG', 64, 71), S('LAT', 87, 64)];
+const FORMS = {
+  '4-4-2': [S('GOL', 50, 93), ...DEF4, S('MEI', 13, 40), S('VOL', 37, 47), S('VOL', 63, 47), S('MEI', 87, 40), S('ATA', 35, 19), S('ATA', 65, 19)],
+  '4-1-3-2': [S('GOL', 50, 93), ...DEF4, S('VOL', 50, 52), S('MEI', 17, 37), S('MEI', 50, 35), S('MEI', 83, 37), S('ATA', 35, 17), S('ATA', 65, 17)],
+  '4-3-3': [S('GOL', 50, 93), ...DEF4, S('VOL', 50, 50), S('MEI', 27, 38), S('MEI', 73, 38), S('ATA', 15, 21), S('ATA', 50, 15), S('ATA', 85, 21)],
+  '4-2-3-1': [S('GOL', 50, 93), ...DEF4, S('VOL', 35, 50), S('VOL', 65, 50), S('MEI', 15, 33), S('MEI', 50, 32), S('MEI', 85, 33), S('ATA', 50, 14)],
+  '3-5-2': [S('GOL', 50, 93), S('ZAG', 24, 70), S('ZAG', 50, 72), S('ZAG', 76, 70), S('LAT', 12, 46), S('VOL', 35, 52), S('VOL', 65, 52), S('LAT', 88, 46), S('MEI', 50, 33), S('ATA', 35, 17), S('ATA', 65, 17)],
+  '4-5-1': [S('GOL', 50, 93), ...DEF4, S('MEI', 13, 38), S('VOL', 33, 49), S('MEI', 50, 35), S('VOL', 67, 49), S('MEI', 87, 38), S('ATA', 50, 15)],
+};
+const chaveF = c => 'bagaco-ffin-form-' + c;
+const formacao = cfg => { try { const f = localStorage.getItem(chaveF(cfg.c)); if (FORMS[f]) return f; } catch {} return cfg.form || '4-4-2'; };
 const PJ = (x, y) => { const sc = 0.7 + 0.3 * y / 100; return [50 + (x - 50) * sc, 7 + 0.87 * y]; };
 const idade = p => { const n = F[p]?.n; if (!n) return null; const [a, mm] = n.split('-').map(Number); return 2026 - a - (12 < mm ? 1 : 0); };
 const foto = p => { const f = ROSTO[p] ? 'rostos/' + ROSTO[p] : F[p]?.f, ini = B.pcurto(p).slice(0, 2).toUpperCase(); return f ? `<img class="av" src="${esc(f)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'av av--i\\'>${esc(ini)}</span>'">` : `<span class="av av--i">${esc(ini)}</span>`; };
@@ -67,16 +77,17 @@ const atributos = o => {
 };
 // escalação: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função
 function escalar(cfg) {
-  const el = elenco(cfg.c), jT = Math.max(...el.map(o => o.j), 1), base = el.filter(o => o.ult || o.j >= Math.ceil(jT * 0.5));
+  const slots = FORMS[formacao(cfg)], el = elenco(cfg.c), jT = Math.max(...el.map(o => o.j), 1), base = el.filter(o => o.ult || o.j >= Math.ceil(jT * 0.5));
   const gol = el.find(o => o.p === cfg.goleiro) || base.filter(o => o.gol).sort((a, b) => b.j - a.j)[0];
-  const linha = base.filter(o => !o.gol && o !== gol).sort((a, b) => nota(b) - nota(a)), usados = new Set(), pega = (f, n) => { const r = []; for (const o of linha) { if (r.length >= n) break; if (!usados.has(o.p) && f(o)) { usados.add(o.p); r.push(o); } } return r; };
-  const lat = pega(o => /lateral/i.test(o.det), 2), zag = pega(o => /zagueiro|defensor/i.test(o.det), 2);
-  lat.push(...pega(o => /zagueiro|lateral|defensor/i.test(o.det), 2 - lat.length)); zag.push(...pega(o => /zagueiro|lateral|defensor/i.test(o.det), 2 - zag.length));
-  const vol = pega(o => /volante/i.test(o.det), 2), mei = pega(o => /meia/i.test(o.det), 2), ata = pega(o => /atacante/i.test(o.det), 2);
-  for (const [arr, n] of [[vol, 2], [mei, 2], [ata, 2], [lat, 2], [zag, 2]]) arr.push(...pega(() => true, n - arr.length));
-  // lateral do Thadeo na direita
-  if (cfg.direita && lat[0]?.p === cfg.direita) lat.reverse();
-  return { xi: [gol, lat[0], zag[0], zag[1], lat[1], mei[0], vol[0], vol[1], mei[1], ata[0], ata[1]], banco: el.filter(o => !usados.has(o.p) && o !== gol).sort((a, b) => b.j - a.j).slice(0, 9) };
+  const xi = Array(slots.length).fill(null), usados = new Set(gol ? [gol.p] : []), ORD = ['GOL', 'ZAG', 'LAT', 'VOL', 'ATA', 'MEI'];
+  for (const i of slots.map((s, i) => i).sort((x, y) => ORD.indexOf(slots[x].r) - ORD.indexOf(slots[y].r))) {
+    if (slots[i].r === 'GOL') { xi[i] = gol || null; continue; }
+    const c = base.filter(o => !o.gol && !usados.has(o.p)).map(o => [o, encaixe(o, slots[i].r) * 10 + nota(o)]).sort((a, b) => b[1] - a[1])[0];
+    if (c) { xi[i] = c[0]; usados.add(c[0].p); }
+  }
+  // o Thadeo na lateral direita
+  if (cfg.direita) { const i = xi.findIndex(o => o && o.p === cfg.direita), k = slots.findIndex((s, n) => s.r === 'LAT' && s.x > 50); if (i >= 0 && k >= 0 && i !== k && slots[i].r === 'LAT') [xi[i], xi[k]] = [xi[k], xi[i]]; }
+  return { xi, banco: el.filter(o => !usados.has(o.p)).sort((a, b) => b.j - a.j) };
 }
 const carta = (o, papel, attrs = '', fora = false, extra = '') => !o ? `<span class="c27 c27--vazio"><span class="c27__pp">${papel}</span></span>`
   : `<button type="button" class="c27 c27--${nivel(nota(o))} ${extra || ''}" ${attrs} title="${esc(B.pname(o.p))}"><span class="c27__ov">${ov100(nota(o))}${NOTAS_COORD[o.p] != null ? '<i class="c27__coord" title="nota do coordenador">✍</i>' : ''}</span><span class="c27__pp ${fora ? 'c27__pp--fora' : ''}">${papel || (o.gol ? 'GOL' : o.det.slice(0, 3).toUpperCase())}</span><span class="c27__foto">${foto(o.p)}</span><span class="c27__nm">${esc(B.pcurto(o.p))}</span></button>`;
@@ -88,7 +99,7 @@ const JUNTOS = (() => { const o = {}, ult = B.seasons.slice(0, 4);
 const jj = (x, y) => JUNTOS[x < y ? x + '|' + y : y + '|' + x] || 0;
 const elo = n => Math.min(1, n / 8);   // 8+ jogos juntos = entrosamento cheio
 // cada posição liga com as 2–3 mais próximas
-const LIG = (() => { const lig = new Set(); F442.forEach((s, i) => F442.map((o, k) => [k, Math.hypot(s.x - o.x, (s.y - o.y) * 1.25)]).filter(([k, d]) => k !== i && d < 38).sort((x, y) => x[1] - y[1]).slice(0, 3).forEach(([k]) => lig.add(Math.min(i, k) + '-' + Math.max(i, k)))); return [...lig]; })();
+const ligacoes = SL => { const lig = new Set(); SL.forEach((s, i) => SL.map((o, k) => [k, Math.hypot(s.x - o.x, (s.y - o.y) * 1.25)]).filter(([k, d]) => k !== i && d < 38).sort((x, y) => x[1] - y[1]).slice(0, 3).forEach(([k]) => lig.add(Math.min(i, k) + '-' + Math.max(i, k)))); return [...lig]; };
 // quanto o jogador serve na função do campo
 const PAPEL = { GOL: /goleiro/i, LAT: /lateral/i, ZAG: /zagueiro|defensor/i, VOL: /volante/i, MEI: /meia/i, ATA: /atacante/i };
 const VIZ = { LAT: /zagueiro|defensor/i, ZAG: /lateral/i, VOL: /meia/i, MEI: /volante|atacante/i, ATA: /meia/i };
@@ -96,10 +107,10 @@ const encaixe = (o, r) => !o ? 0 : r === 'GOL' ? (o.gol ? 1 : 0) : o.gol ? 0 : P
 let SEL = null, TROCA = null;
 // escalação mexida pelo usuário fica no próprio celular (uma por time)
 const chaveXI = c => 'bagaco-ffin-' + c;
-const lerXI = c => { try { const v = JSON.parse(localStorage.getItem(chaveXI(c)) || 'null'); return Array.isArray(v) && v.length === 11 ? v : null; } catch { return null; } };
-const gravarXI = (c, xi) => { try { xi ? localStorage.setItem(chaveXI(c), JSON.stringify(xi)) : localStorage.removeItem(chaveXI(c)); } catch {} };
+const lerXI = (c, f) => { try { const v = JSON.parse(localStorage.getItem(chaveXI(c)) || 'null'); return v && v.f === f && Array.isArray(v.xi) && v.xi.length === 11 ? v.xi : null; } catch { return null; } };
+const gravarXI = (c, xi, f) => { try { xi ? localStorage.setItem(chaveXI(c), JSON.stringify({ f, xi })) : localStorage.removeItem(chaveXI(c)); } catch {} };
 function escalacaoAtual(cfg) {
-  const el = elenco(cfg.c), porP = Object.fromEntries(el.map(o => [o.p, o])), sug = escalar(cfg), salvo = lerXI(cfg.c);
+  const el = elenco(cfg.c), porP = Object.fromEntries(el.map(o => [o.p, o])), sug = escalar(cfg), salvo = lerXI(cfg.c, formacao(cfg));
   const xi = salvo ? salvo.map(p => porP[p] || null) : sug.xi;
   const noXI = new Set(xi.filter(Boolean).map(o => o.p));
   const banco = el.filter(o => !noXI.has(o.p)).sort((a, b) => b.j - a.j);
@@ -110,17 +121,18 @@ function trocar(cfg, a, b) {
   const { xi } = escalacaoAtual(cfg), ids = xi.map(o => o ? o.p : null), ia = ids.indexOf(a), ib = ids.indexOf(b);
   if (ia >= 0 && ib >= 0) [ids[ia], ids[ib]] = [ids[ib], ids[ia]];
   else if (ia >= 0) ids[ia] = b; else if (ib >= 0) ids[ib] = a; else return;
-  gravarXI(cfg.c, ids);
+  gravarXI(cfg.c, ids, formacao(cfg));
 }
 function campo(cfg) {
+  const fm = formacao(cfg), SL = FORMS[fm], LIG = ligacoes(SL);
   const { xi, banco, mexido } = escalacaoAtual(cfg), ovXI = xi.filter(Boolean).reduce((t, o) => t + nota(o), 0) / xi.filter(Boolean).length;
   const todos = [...xi, ...banco].filter(Boolean), sel = todos.find(o => o.p === SEL);
   let soma = 0, n = 0;
-  const linhas = LIG.map(k => { const [i, j] = k.split('-').map(Number), a = xi[i], b = xi[j], [x1, y1] = PJ(F442[i].x, F442[i].y), [x2, y2] = PJ(F442[j].x, F442[j].y);
+  const linhas = LIG.map(k => { const [i, j] = k.split('-').map(Number), a = xi[i], b = xi[j], [x1, y1] = PJ(SL[i].x, SL[i].y), [x2, y2] = PJ(SL[j].x, SL[j].y);
     if (!a || !b) return ''; const q = jj(a.p, b.p), e = elo(q); soma += e; n++;
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="f27__l f27__l--${e >= 1 ? 'forte' : e >= 0.375 ? 'media' : 'fraca'}"><title>${esc(B.pcurto(a.p))} e ${esc(B.pcurto(b.p))}: ${q} jogo(s) juntos</title></line>`; }).join('');
   const entros = n ? Math.round(100 * soma / n) : 0;
-  const naPos = xi.filter((o, i) => o && encaixe(o, F442[i].r) >= 0.6).length, impro = xi.filter(Boolean).length - naPos;
+  const naPos = xi.filter((o, i) => o && encaixe(o, SL[i].r) >= 0.6).length, impro = xi.filter(Boolean).length - naPos;
   const parceiros = sel ? todos.filter(o => o.p !== sel.p).map(o => [o, jj(sel.p, o.p)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const ficha = sel ? `<div class="f27__ficha"><div class="c27 c27--${nivel(nota(sel))} c27--grande"><span class="c27__ov">${ov100(nota(sel))}</span><span class="c27__pp">${sel.gol ? 'GOL' : sel.det.slice(0, 3).toUpperCase()}</span><span class="c27__foto">${foto(sel.p)}</span><span class="c27__nm">${esc(B.pcurto(sel.p))}</span><span class="c27__at">${atributos(sel).map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('')}</span></div>
       <div class="f27__fd"><b class="f27__fnm">${esc(B.pname(sel.p))}</b><div class="f27__fsub">${esc(sel.det)}${idade(sel.p) ? ` · ${idade(sel.p)} anos` : ''}</div>
@@ -130,12 +142,13 @@ function campo(cfg) {
       <div class="f27__acoes"><button type="button" class="f27__bt ${TROCA === sel.p ? 'on' : ''}" data-fftroca="${esc(sel.p)}">${TROCA === sel.p ? '✋ Agora toque em quem vai trocar' : '🔄 Trocar de lugar'}</button>
       <a href="#/jogador/${encodeURIComponent(sel.p)}">Ver perfil completo ›</a></div></div></div>`
     : '<div class="f27__dica">✋ Arraste uma carta e solte em cima de outra para trocar (no campo ou com o banco). Toque para abrir a carta.</div>';
-  return `<div class="f27__hud">
+  return `<div class="f27__top"><span class="f27__bt0">FORMAÇÃO</span>${Object.keys(FORMS).map(f => `<button type="button" class="f27__bt ${f === fm ? 'on' : ''}" data-ffform="${f}">${f}</button>`).join('')}</div>
+    <div class="f27__hud">
       <div class="f27__hb"><span>OVERALL</span><b>${ov100(ovXI)}</b></div>
       <div class="f27__hb f27__hb--larga"><span>ENTROSAMENTO <small>jogos juntos nos últimos 4 semestres</small></span><b>${entros}</b><span class="f27__barra"><i style="width:${entros}%"></i></span></div>
       <div class="f27__hb"><span>NA POSIÇÃO</span><b>${naPos}/11</b><em>${impro ? '⚠️ ' + impro + ' improvisado' + (impro > 1 ? 's' : '') : 'sem improviso'}</em></div>
       <div class="f27__hb"><span>ELENCO</span><b>${elenco(cfg.c).length}</b><em>no semestre</em></div></div>
-    <div class="f27__campo">${gram}<svg class="f27__svg f27__svg--l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linhas}</svg><div class="f27__form">4-4-2</div>${F442.map((s, i) => { const [x, y] = PJ(s.x, s.y); return `<div class="f27__pos" style="left:${x}%;top:${y}%;--s:${(0.82 + 0.2 * s.y / 100).toFixed(2)}">${carta(xi[i], s.r, xi[i] ? `data-ffc="${esc(xi[i].p)}"` : '', encaixe(xi[i], s.r) < 0.6, xi[i] && (xi[i].p === TROCA ? 'c27--sel c27--troca' : xi[i].p === SEL ? 'c27--sel' : ''))}</div>`; }).join('')}</div>
+    <div class="f27__campo">${gram}<svg class="f27__svg f27__svg--l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linhas}</svg><div class="f27__form">${fm}</div>${SL.map((s, i) => { const [x, y] = PJ(s.x, s.y); return `<div class="f27__pos" style="left:${x}%;top:${y}%;--s:${(0.82 + 0.2 * s.y / 100).toFixed(2)}">${carta(xi[i], s.r, xi[i] ? `data-ffc="${esc(xi[i].p)}"` : '', encaixe(xi[i], s.r) < 0.6, xi[i] && (xi[i].p === TROCA ? 'c27--sel c27--troca' : xi[i].p === SEL ? 'c27--sel' : ''))}</div>`; }).join('')}</div>
     <div class="f27__leg"><span><i class="forte"></i>8+ jogos juntos</span><span><i class="media"></i>3 a 7</span><span><i class="fraca"></i>0 a 2</span></div>
     ${mexido ? '<div class="f27__dica">✏️ Escalação mexida por você (fica salva neste celular). <button type="button" class="f27__bt" data-ffreset="1">↺ Voltar à sugestão dos números</button></div>' : ''}
     <div class="f27__banco"><div class="f27__bt2">BANCO</div><div class="f27__bl">${banco.map(o => carta(o, '', `data-ffc="${esc(o.p)}"`, false, o.p === TROCA ? 'c27--sel c27--troca' : o.p === SEL ? 'c27--sel' : '')).join('') || '<span class="f27__nada">—</span>'}</div></div>${ficha}`;
@@ -194,6 +207,7 @@ function blocoFinal(m) {
     ligarArrasto(el, (a, b) => { trocar(cfgs[atual], a, b); TROCA = null; SEL = null; desenha(); });
     el.querySelectorAll('[data-fftroca]').forEach(b => b.onclick = () => { TROCA = TROCA === b.dataset.fftroca ? null : b.dataset.fftroca; desenha(); });
     el.querySelectorAll('[data-ffreset]').forEach(b => b.onclick = () => { gravarXI(cfgs[atual].c, null); TROCA = null; SEL = null; desenha(); });
+    el.querySelectorAll('[data-ffform]').forEach(b => b.onclick = () => { try { localStorage.setItem(chaveF(cfgs[atual].c), b.dataset.ffform); } catch {} TROCA = null; SEL = null; desenha(); });
   };
   desenha(); return el;
 }
