@@ -127,7 +127,7 @@
 
 // ---------- Finais de 12/12/2026 (data do regulamento; o site ainda não publicou os jogos) ----------
 // Montados pelo app a partir das semifinais. Cada um some sozinho quando o site publicar
-// o jogo oficial (mesma categoria, mesma fase, mesmo semestre). Horários pela ordem de 2025 (a confirmar).
+// o jogo oficial (mesma categoria, mesma fase, mesmo semestre). Horários confirmados pelo Thadeo em 06/12.
 (function () {
   const D = window.BAGACO; if (!D) return;
   const S = '2026-2º sem', C = f => `Campeonato Inglês 2026 – ${f} – 2º Semestre`;
