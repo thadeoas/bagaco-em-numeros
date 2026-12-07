@@ -125,7 +125,7 @@
   }
 })();
 
-// ---------- Jogos previstos (ainda não publicados no site) ----------
+// ---------- Finais de 12/12/2026 (data do regulamento; o site ainda não publicou os jogos) ----------
 // Montados pelo app a partir das semifinais. Cada um some sozinho quando o site publicar
 // o jogo oficial (mesma categoria, mesma fase, mesmo semestre). Horários pela ordem de 2025 (a confirmar).
 (function () {

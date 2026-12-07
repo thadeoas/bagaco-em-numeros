@@ -45,7 +45,7 @@ const finalCorpo = () => {
   return `<a href="img/final-2026.png" download="Grande Final Bagaco 2026.png"><img src="img/final-2026.png" alt="Arte da Grande Final" class="fin-arte"></a>
     <div class="fin-bts"><a class="btn" href="img/final-2026.png" download="Grande Final Bagaco 2026.png">⬇️ Baixar a arte</a>
     <button class="btn" id="fin-share">📤 Compartilhar</button></div>
-    <dl class="av-dl"><dt>Data</dt><dd>Sábado, 12/12/2026 (horários a confirmar pela Diretoria)</dd><dt>Local</dt><dd>CDC Centro da Coroa – Rua José Bernardo Pinto, 1324, Vila Guilherme</dd>
+    <dl class="av-dl"><dt>Data</dt><dd>Sábado, 12/12/2026, último dia do campeonato pelo regulamento. Horários a confirmar (ordem de 2025: 10:30 final Master, 12:00 final Sênior, 13:30 3º Master, 15:00 3º Sênior)</dd><dt>Local</dt><dd>CDC Centro da Coroa – Rua José Bernardo Pinto, 1324, Vila Guilherme</dd>
     <dt>Regra</dt><dd>Final e 3º lugar sem vantagem: empate vai para os pênaltis.</dd></dl>
     ${FINAIS.map(bloco).join('')}
     <p class="muted small">Como chegaram: na Sênior, Man. United 3 × 1 Aston Villa e Man. City 3 × 0 Everton; na Master, Tottenham 1 × 1 Chelsea (passou pelo empate, como melhor colocado do 3º turno) e Arsenal 2 × 1 Burnley. Os gols das semifinais entram nos artilheiros quando o site publicar os autores. Veja também <a href="#/cartoes">Suspensos e pendurados</a>.</p>`;
