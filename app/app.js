@@ -75,6 +75,16 @@ const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 // gols de jogadores de bolsa, lidos dos comentários dos jogos (scraper/bolsa.py)
 for (const [j, l, p, n] of D.BG || []) if (byId[j]) for (let i = 0; i < n; i++) byId[j].ev.push(['G', l, p, 'bolsa']);
 const seasons = [...new Set(matches.map(m => m.season))].filter(Boolean).sort().reverse();
+// nome do campeonato de cada semestre (cada ano tem um tema; 1º e 2º semestre são campeonatos separados)
+// ex.: "2026-2º sem" -> "Inglês 2026 · 2º sem"
+const TEMA = {};
+for (const se of seasons) {
+  const c = matches.find(m => m.season === se && m.comp)?.comp || '';
+  let n = c.split(/\s+[–-]\s+/)[0].replace(/^Campeonato\s+/i, '').replace(/Premiere/i, 'Premier').trim();
+  const ano = se.slice(0, 4); if (n && !n.includes(ano)) n += ' ' + ano;
+  TEMA[se] = n ? `${n} · ${se.slice(5)}` : se;
+}
+const semLabel = se => TEMA[se] || se;
 const resultFor = (m, side) => !m.fin || m.hs == null ? null : m.hs === m.as ? 'E' : ((side === 'h') === (m.hs > m.as) ? 'V' : 'D');
 
 // índice: jogador -> participações
@@ -179,7 +189,7 @@ function barChart(items, { a, b, la, lb }) {
 
 const filtersHTML = (cat, season, extra = '') => `<div class="filters">
   <select id="fcat"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
-  <select id="fsea"><option value="">Todas as temporadas</option>${seasons.map(s => `<option ${s === season ? 'selected' : ''}>${s}</option>`).join('')}</select>${extra}</div>`;
+  <select id="fsea"><option value="">Todas as temporadas</option>${seasons.map(s => `<option value="${esc(s)}" ${s === season ? 'selected' : ''}>${esc(semLabel(s))}</option>`).join('')}</select>${extra}</div>`;
 const bindFilters = (base) => {
   const go = () => { const p = new URLSearchParams(); if ($('#fcat').value) p.set('cat', $('#fcat').value); if ($('#fsea').value) p.set('t', $('#fsea').value); location.hash = base + (p.toString() ? '?' + p : ''); };
   $('#fcat').onchange = go; $('#fsea').onchange = go;
@@ -343,12 +353,12 @@ function pagePlayer(p) {
 
   const gCol = isGK ? { k: 'gs', h: 'Sofridos', n: 1 } : { k: 'g', h: 'Gols', n: 1 };
   table([
-    { k: 'label', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, gCol,
+    { k: 'label', h: 'Temporada', f: r => esc(semLabel(r.label)), sv: r => r.label }, { k: 'j', h: 'J', n: 1 }, gCol,
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
     { k: 'aprov', h: 'Aprov.', n: 1, f: r => pct(r.pts, 3 * r.j) }, { k: 'y', h: '<span class="cardY"></span>', n: 1 },
   ], bySeason.slice().reverse(), { rank: false })($('#tsea'));
   table([
-    { k: 'c', h: 'Clube', f: r => esc(cname(r.c)) }, { k: 'se', h: 'Temporada' }, { k: 'j', h: 'J', n: 1 }, gCol,
+    { k: 'c', h: 'Clube', f: r => esc(cname(r.c)) }, { k: 'se', h: 'Temporada', f: r => esc(semLabel(r.se)), sv: r => r.se }, { k: 'j', h: 'J', n: 1 }, gCol,
   ], Object.values(clubs).sort((a, b) => b.se.localeCompare(a.se)), { rank: false })($('#tclub'));
   table([
     { k: 'p', h: 'Jogador', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'Juntos', n: 1 },
@@ -472,7 +482,7 @@ function route() {
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
   const parts = (path || '/').split('/').filter(Boolean).map(dec);
   const name = parts[0] || 'home';
-  const navOf = { avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
+  const navOf = { premios: 'mais', conferir: 'mais', avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);
@@ -483,7 +493,7 @@ function route() {
 let ultimaRota = null;
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
-window.BG = { badge, D, $, esc, pname, pcurto, curto, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.BG = { badge, D, $, esc, pname, pcurto, curto, semLabel, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
 window.addEventListener('hashchange', route);
 $('#upd').textContent = fmtDate(D.updated);
 window.addEventListener('DOMContentLoaded', route);

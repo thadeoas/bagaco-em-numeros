@@ -906,3 +906,15 @@ span.tab__f { cursor: default; }
 .camisa__i small{color:var(--muted,#5b6577)}
 .camisa__i.ouro{border-color:#efbf39;background:rgba(239,191,57,.12)}
 a[href^="#/clube/"]{white-space:nowrap}
+
+/* Experiência em finais (página do jogo) */
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.exp__t{display:flex;align-items:center;gap:6px}.exp__n{font-size:15px;margin:6px 0 2px}.exp__l{margin-top:8px;font-size:13px;line-height:1.7}
+/* Prêmios e seleção */
+.pr h3{margin:0 0 6px;font-size:16px}.pr__l{padding:4px 0;font-size:14px}.pr__l b{float:right}
+.sel{background:linear-gradient(#1f6b3a,#17552e);border-radius:14px;padding:14px 6px;display:grid;gap:14px}
+.sel__r{display:flex;justify-content:space-around;gap:4px}
+.sel__p{display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;text-decoration:none;font-size:12px;width:25%;min-width:0}
+.sel__p b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sel__p small{opacity:.8;font-size:10.5px;line-height:1.2}
+.sel__p .club-crest{width:30px;background:#fff;border-radius:50%;padding:3px;margin-bottom:3px}

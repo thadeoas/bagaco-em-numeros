@@ -94,7 +94,7 @@ PAGES.home = () => {
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
     ${placar(prox.length ? prox : ult, !!prox.length)}
-    <div class="hero sec"><div><h1>${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}</h1><div class="muted">Temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
+    <div class="hero sec"><div><h1>${esc(B.semLabel(atual).replace(/ · (\dº) sem$/, ''))}</h1><div class="muted">${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}, temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
     ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">
       ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}

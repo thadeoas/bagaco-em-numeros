@@ -115,7 +115,7 @@ PAGES.tabelas = q => {
     : r.type === 'finalistas' ? `Finalistas: ${r.finalists.map(c => clink(c, season)).join(' e ')}`
     : `${officialTitle(r) ? 'Campeão' : 'Melhor campanha'}: ${clink(r.champ, season)}${r.vice ? `. Vice: ${clink(r.vice, season)}` : ''}`;
   $('#app').innerHTML = `<div class="tab__topo"><h1>Tabelas</h1>
-      <label class="tab__sel">Temporada <select id="tabT">${seasons.map(t => `<option ${t === season ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+      <label class="tab__sel">Temporada <select id="tabT">${seasons.map(t => `<option value="${esc(t)}" ${t === season ? 'selected' : ''}>${esc(B.semLabel(t))}</option>`).join('')}</select></label></div>
     <div class="seg tab__seg" role="tablist" aria-label="Categoria">${catsSem.map(c => `<a class="segl ${c === cat ? 'on' : ''}" href="${link({ cat: c, fase: 'geral' })}">${esc(c)}</a>`).join('')}</div>
     <div class="tab__fases" role="tablist" aria-label="Fase">${fases.map(([k, n]) => `<a class="tab__f ${k === fase ? 'on' : ''}" href="${link({ fase: k })}">${esc(n)}</a>`).join('')}</div>
     ${situacao ? `<p class="tab__sit">${situacao}</p>` : ''}
@@ -192,7 +192,7 @@ function historiaCamisa(c) {
   const nFinal = linhas.some(l => l.fase[1] === 'Na final') ? `Chega à ${fin}ª final da camisa nos jogos publicados no site (desde 2020).` : '';
   return `<div class="card sec"><h2>História da camisa: ${esc(nome)} ${esc(cat || '')}</h2>
     <div class="muted small">${linhas.length} semestres · ${tit} ${tit === 1 ? 'título' : 'títulos'} · ${vic} ${vic === 1 ? 'vice' : 'vices'} · ${fin} ${fin === 1 ? 'final' : 'finais'} · ${semi} ${semi === 1 ? 'semifinal' : 'semifinais'} · ${t.v}V ${t.e}E ${t.d}D na fase de grupos. ${nFinal}</div>
-    <div class="camisa">${linhas.map(l => `<a class="camisa__i ${l.fase[2]}" href="#/clube/${encodeURIComponent(l.id)}?t=${encodeURIComponent(l.se)}"><b>${esc(l.se)}</b><span>${l.fase[0]} ${l.fase[1]}</span><small>${l.st.j ? `${l.st.v}V ${l.st.e}E ${l.st.d}D` : ''}</small></a>`).join('')}</div>
+    <div class="camisa">${linhas.map(l => `<a class="camisa__i ${l.fase[2]}" href="#/clube/${encodeURIComponent(l.id)}?t=${encodeURIComponent(l.se)}"><b>${esc(B.semLabel(l.se))}</b><span>${l.fase[0]} ${l.fase[1]}</span><small>${l.st.j ? `${l.st.v}V ${l.st.e}E ${l.st.d}D` : ''}</small></a>`).join('')}</div>
     <div class="muted small" style="margin-top:6px">Cada semestre é um campeonato com elenco novo; o site cadastra o clube de novo a cada vez, então aqui juntamos pelo nome.</div></div>`;
 }
 PAGES.clube = (q, parts) => {
@@ -213,8 +213,8 @@ PAGES.clube = (q, parts) => {
   }
   const cat = ms[0].cat;
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(sel)}">Tabelas</a> ›</div>
-    <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(sel)}</div></div>
-    ${seasonsC.length > 1 ? `<div class="filters">${seasonsC.map(t => `<a class="btn ${t === sel ? 'on' : ''}" href="#/clube/${encodeURIComponent(c)}?t=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}</div>
+    <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(B.semLabel(sel))}</div></div>
+    ${seasonsC.length > 1 ? `<div class="filters">${seasonsC.map(t => `<a class="btn ${t === sel ? 'on' : ''}" href="#/clube/${encodeURIComponent(c)}?t=${encodeURIComponent(t)}">${esc(B.semLabel(t))}</a>`).join('')}</div>` : ''}</div>
     ${ch.length ? `<div class="grid g3 sec">${ch.map(r => `<div class="card ${officialTitle(r) && r.champ === c ? 'champ gold' : ''}"><div class="muted small">${esc(r.season)}</div><h3 style="margin:4px 0">${r.champ === c ? (officialTitle(r) ? '🏆 Campeão' : '⭐ Melhor campanha') : r.vice === c ? '🥈 Vice' : '🥇 Finalista'}</h3><div class="muted small">${howLabel(r)}</div></div>`).join('')}</div>` : ''}
     ${historiaCamisa(c)}
     <div class="kpis">
