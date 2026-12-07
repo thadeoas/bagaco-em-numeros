@@ -210,6 +210,63 @@ function mensagem(f, N, A, h2h, pv) {
     `⚽ Empate vai pros pênaltis: definir os batedores antes do jogo\n\nChegar cedo, aquecer bem e jogar junto. Vamos buscar essa taça! 🏆`;
 }
 
+// ---------- conhecer os adversários: fichas, mata-mata, ex-companheiros, idade, horário ----------
+const F = B.D.F || {}, ROSTO = window.BAGACO_ROSTO || {};
+const idade = p => { const n = F[p]?.n; if (!n) return null; const [a, mm] = n.split('-').map(Number); return 2026 - a - (12 < mm ? 1 : 0); };
+const foto = p => { const src = ROSTO[p] ? 'rostos/' + ROSTO[p] : F[p]?.f; return src ? `<img class="vs-foto" src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="vs-foto vs-foto--x">${esc(pn(p).slice(0, 1))}</span>`; };
+const KO = c => /semif|fina[il]|lugar/i.test(c || '');
+// carreira inteira de um jogador (todas as temporadas)
+const carreira = {};
+for (const m of fin) for (const [side, l, c] of [['h', m.hl, m.home], ['a', m.al, m.away]]) {
+  for (const [p] of l) { const o = carreira[p] ||= { j: 0, g: 0, ko: 0, gko: 0, sems: new Set(), times: [] }; o.j++; o.sems.add(m.season); if (KO(m.comp)) o.ko++; if (!o.times.some(t => t.c === c && t.se === m.season)) o.times.push({ c, se: m.season }); }
+  for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s === side && p && carreira[p]) { carreira[p].g++; if (KO(m.comp)) carreira[p].gko++; }
+}
+function fichas(N, A, f) {
+  const h2h = N.ms.filter(m => m.home === A.c || m.away === A.c);
+  const golsEmNos = p => h2h.reduce((t, m) => t + m.ev.filter(e => (e[0] === 'G' || e[0] === 'P') && e[1] === lado(m, A.c) && e[2] === p).length, 0);
+  const dest = p => A.ms.filter(m => SU[m.id] && SU[m.id][2] === p).length;
+  const perigosos = A.P.filter(p => p.j >= 3).map(p => ({ ...p, peso: p.g * 2 + golsEmNos(p.p) * 3 + dest(p.p) + (p.com - (p.sem ?? p.com)) })).sort((a, b) => b.peso - a.peso).slice(0, 6);
+  return perigosos.map(p => { const c = carreira[p.p] || {}, id = idade(p.p);
+    return `<div class="vs-ficha">${foto(p.p)}<div><b>${plink(p.p)}</b> <span class="muted small">${esc(p.det)}${id ? ` · ${id} anos` : ''}</span>
+      <div class="small">Semestre: ${p.j} jogos, ${p.g} gol${p.g === 1 ? '' : 's'}${golsEmNos(p.p) ? `, <b>${golsEmNos(p.p)} contra vocês</b>` : ''}${dest(p.p) ? `, destaque ${dest(p.p)}×` : ''}${p.y || p.r ? `, ${p.y}🟨${p.r ? ' ' + p.r + '🟥' : ''}` : ''}</div>
+      <div class="muted small">Carreira: ${c.j || 0} jogos e ${c.g || 0} gols em ${c.sems ? c.sems.size : 0} semestres · mata-mata: ${c.gko || 0} gol${c.gko === 1 ? '' : 's'} em ${c.ko || 0} jogo${c.ko === 1 ? '' : 's'}${((B.titles || {})[p.p] || []).length ? ` · 🏆 ${(B.titles || {})[p.p].length}` : ''}</div></div></div>`; }).join('');
+}
+function mataMata(R) {
+  const l = R.P.map(p => ({ p: p.p, ...(carreira[p.p] || {}) })).filter(x => x.ko).sort((a, b) => b.gko - a.gko || b.ko - a.ko).slice(0, 6);
+  return l.length ? l.map(x => `<div class="pr__l">${plink(x.p)} <span class="muted small">${x.ko} jogo${x.ko === 1 ? '' : 's'} de mata-mata</span> <b>${x.gko} gol${x.gko === 1 ? '' : 's'}</b></div>`).join('') : '<p class="muted small">Ninguém do elenco tem jogo de mata-mata registrado.</p>';
+}
+// quem do seu time já jogou junto com os perigosos deles: dá para perguntar como eles jogam
+function exCompanheiros(N, A) {
+  const meus = new Set(N.P.map(p => p.p)), out = [];
+  for (const a of A.P.filter(p => p.j >= 5).sort((x, y) => y.g - x.g).slice(0, 8)) {
+    const tA = (carreira[a.p]?.times || []).filter(t => t.se !== SEM);
+    const juntos = [];
+    for (const t of tA) for (const m of fin) if (m.season === t.se && (m.home === t.c || m.away === t.c)) { for (const [p] of lista(m, t.c)) if (meus.has(p) && p !== a.p && !juntos.includes(p)) juntos.push(p); }
+    if (juntos.length) out.push(`<div class="pr__l"><b>${esc(pn(a.p))}</b> <span class="muted small">já jogou com</span> ${juntos.slice(0, 4).map(p => esc(pn(p))).join(', ')}${juntos.length > 4 ? ` e mais ${juntos.length - 4}` : ''}</div>`);
+  }
+  return out.length ? out.join('') + '<p class="muted small">Pergunte a eles: onde o cara gosta de receber, qual perna, se volta para marcar, se perde a cabeça.</p>' : '<p class="muted small">Ninguém do seu time jogou com os principais deles em outros semestres.</p>';
+}
+function idades(N, A) {
+  const med = R => { const l = R.P.filter(p => p.j >= 3).map(p => idade(p.p)).filter(x => x != null); return l.length ? { m: l.reduce((a, b) => a + b, 0) / l.length, n: l.length, max: Math.max(...l), min: Math.min(...l) } : null; };
+  const n = med(N), a = med(A); if (!n || !a) return '<p class="muted small">Faltam datas de nascimento no site.</p>';
+  const dif = n.m - a.m;
+  return `<p class="small">Idade média de quem joga: <b>${esc(nm(N.c))} ${n.m.toFixed(1).replace('.', ',')}</b> × <b>${esc(nm(A.c))} ${a.m.toFixed(1).replace('.', ',')}</b> anos (de ${n.min} a ${n.max} × de ${a.min} a ${a.max}).</p>
+    <p class="small">${Math.abs(dif) < 1.5 ? 'Times da mesma faixa de idade: o fôlego não deve decidir.' : dif < 0 ? `Vocês são ${(-dif).toFixed(1).replace('.', ',')} anos mais novos em média: acelerem o jogo no fim, quando o cansaço pesa mais para eles.` : `Eles são ${dif.toFixed(1).replace('.', ',')} anos mais novos em média: guardem energia e não aceitem correria no fim; tirem o ritmo com posse de bola.`}</p>`;
+}
+function porHorario(R, hora) {
+  const ms = R.ms.filter(m => m.time === hora); if (!ms.length) return `nunca jogou às ${hora}`;
+  const v = ms.filter(m => gp(m, R.c) > gc(m, R.c)).length, e = ms.filter(m => gp(m, R.c) === gc(m, R.c)).length;
+  return `${v}V ${e}E ${ms.length - v - e}D às ${hora} (${ms.length} jogo${ms.length > 1 ? 's' : ''})`;
+}
+function eles(A) {
+  const coords = {}; for (const m of A.ms) { const c = m.coord?.[lado(m, A.c) === 'h' ? 0 : 1]; if (c) coords[c] = (coords[c] || 0) + 1; }
+  const co = Object.entries(coords).sort((a, b) => b[1] - a[1])[0];
+  const ds = {}; for (const m of A.ms) { const su = SU[m.id]; if (su && su[1] === lado(m, A.c) && su[2]) ds[su[2]] = (ds[su[2]] || 0) + 1; }
+  const dl = Object.entries(ds).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return `${co ? `<p class="small">Coordenador: <b>${plink(co[0])}</b> (${co[1]} jogos). É quem decide substituição e batedores.</p>` : ''}
+    <p class="small">Destaques deles nas súmulas: ${dl.length ? dl.map(([p, n]) => `${esc(pn(p))} ${n}×`).join(', ') : '—'}.</p>`;
+}
+
 function painel(f) {
   const N = raioX(f.nosso), A = raioX(f.adv);
   const h2h = N.ms.filter(m => m.home === f.adv || m.away === f.adv);
@@ -247,6 +304,16 @@ function painel(f) {
       <div class="card"><h2>Como o ${esc(nm(A.c))} perde</h2>${comoPerdem(A)}</div>
       <div class="card"><h2>Goleiro deles</h2>${goleiroDeles(A)}<h3 style="margin-top:14px">Quem do ${esc(nm(N.c))} já marcou neles</h3><p class="small">${nossosCarrascos(N, A)}</p>
         <h3 style="margin-top:14px">Suspensos</h3>${suspensos(N, A)}</div>
+    </div>
+    <div class="card sec"><h2>🕵️ Os mais perigosos do ${esc(nm(A.c))}</h2><p class="muted small">Pesa gols no semestre, gols contra vocês, destaques e o quanto o time muda com ele em campo.</p>${fichas(N, A, f)}</div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Quem cresce em mata-mata: ${esc(nm(A.c))}</h2>${mataMata(A)}</div>
+      <div class="card"><h2>Quem cresce em mata-mata: ${esc(nm(N.c))}</h2>${mataMata(N)}${(() => { const c = carreira[f.meu]; return c ? `<p class="small" style="margin-top:8px">Você: ${c.ko} jogo${c.ko === 1 ? '' : 's'} de mata-mata${f.papel === 'lateral' ? `, ${c.gko} gol${c.gko === 1 ? '' : 's'}` : ''}${((B.titles || {})[f.meu] || []).length ? ` · 🏆 ${(B.titles || {})[f.meu].length}` : ''}.</p>` : ''; })()}</div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Quem do seu time conhece eles</h2>${exCompanheiros(N, A)}</div>
+      <div class="card"><h2>Idade, horário e comando</h2>${idades(N, A)}
+        <p class="small">Horário da final (${esc(jogo?.time || '')}): ${esc(nm(N.c))} ${porHorario(N, jogo?.time)}; ${esc(nm(A.c))} ${porHorario(A, jogo?.time)}.</p>${eles(A)}</div>
     </div>
     <div class="card sec"><h2>📲 Mensagem para o grupo do time</h2><p class="muted small">Pronta para colar no WhatsApp do ${esc(nm(N.c))}. Só tem números que valem para o time todo.</p>
       <pre class="vs-msg" id="vsMsg">${esc(mensagem(f, N, A, h2h))}</pre><button class="btn" id="vsCopiar">📋 Copiar / enviar</button></div>
