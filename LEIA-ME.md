@@ -80,7 +80,7 @@ Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anter
 
 `scraper/rostos.py` (robô "Recortar rostos" no GitHub Actions, roda depois de cada atualização de dados) baixa as fotos do site, acha o rosto com o OpenCV e salva `app/rostos/r<hash>.jpg` (160×160, rosto sempre do mesmo tamanho). `app/rostos.js` liga atleta → arquivo. Fotos em que o rosto não foi achado ficam listadas em `scraper/rostos_revisar.md`.
 
-**07/12/2026:** o detector antigo (Haar) confundia o escudo da camisa verde de goleiro com rosto e recortava o corpo (Brisa, Carlinhos Lavino, Daphnis, Marcinho Fernandes, Nene, Neneu, Robertinho, Robson Cassemiro, Serginho Ogibowski, Alan Cabeça, Nunes - Goleiro). Trocado pelo YuNet (rede neural do OpenCV, modelo em `scraper/modelos/`), e o rosto é conferido de novo no recorte: se não aparecer, o app mostra a foto original. Para reprocessar todas as fotos, aumentar `VERSAO` em `rostos.py`.
+**07/12/2026:** o detector antigo (Haar) confundia o escudo da camisa verde de goleiro com rosto e recortava o corpo (Brisa, Carlinhos Lavino, Daphnis, Marcinho Fernandes, Nene, Neneu, Robertinho, Robson Cassemiro, Serginho Ogibowski, Alan Cabeça, Nunes - Goleiro). Trocado pelo YuNet (rede neural do OpenCV, modelo em `scraper/modelos/`), e o rosto é conferido de novo no recorte (tem de estar no centro; se não estiver, tenta o próximo candidato e, por fim, o app mostra a foto original). Na escolha entre candidatos a confiança pesa mais (o alambrado atrás do Miguel virava "rosto"). Para reprocessar todas as fotos, aumentar `VERSAO` em `rostos.py`.
 
 ## Mesa de montagem (Diretoria, 04/12/2026)
 

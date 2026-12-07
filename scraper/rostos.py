@@ -9,7 +9,7 @@ cima da foto e lista o atleta em scraper/rostos_revisar.md.
 
 Detector: YuNet (rede neural do OpenCV, modelo em scraper/modelos/). Até 07/12/2026 era o Haar
 cascade, que confundia o escudo da camisa verde de goleiro com rosto e recortava o corpo.
-Depois de recortar, o rosto é procurado de novo no recorte; se não aparecer, o atleta vai para
+Depois de recortar, o rosto é procurado de novo no recorte e tem de estar no centro; se não estiver, o atleta vai para
 a lista de revisão e o app mostra a foto original.
 """
 import hashlib
@@ -29,7 +29,7 @@ CACHE = RAIZ / "scraper" / "rostos_cache.json"
 REVISAR = RAIZ / "scraper" / "rostos_revisar.md"
 LADO = 160          # tamanho final (px)
 MARGEM = 2.6        # o quadrado tem 2,6x a largura do rosto (caixa do YuNet): rosto sempre do mesmo tamanho
-VERSAO = 2          # mude para reprocessar todas as fotos
+VERSAO = 3          # mude para reprocessar todas as fotos
 MODELO = RAIZ / "scraper" / "modelos" / "face_detection_yunet_2023mar.onnx"
 
 texto = DATA.read_text(encoding="utf8")
@@ -57,14 +57,22 @@ def detecta(img, confianca=0.8):
     return [(f[0] / escala, f[1] / escala, f[2] / escala, f[3] / escala, float(f[14])) for f in r]
 
 
-def acha_rosto(img):
-    """Devolve (x, y, w, h) do rosto mais provável, ou None."""
+def candidatos(img):
+    """Rostos achados, do mais provável para o menos: (x, y, w, h)."""
     h = img.shape[0]
     achados = [f for f in detecta(img) if f[2] >= 12]
-    if not achados:
-        return None
-    # mais de um rosto: prefere o mais confiável, grande e alto na imagem
-    return max(achados, key=lambda f: f[4] * f[2] * f[3] * (1.5 - f[1] / h))[:4]
+    # a confiança pesa mais (alambrado e janela podem virar "rosto" com nota ~0,8; rosto real ~0,9+);
+    # depois, prefere o rosto grande e alto na imagem
+    return [f[:4] for f in sorted(achados, key=lambda f: -(f[4] ** 8) * f[2] * f[3] * (1.5 - f[1] / h))]
+
+
+def confere(q):
+    """O recorte tem um rosto no centro, do tamanho esperado?"""
+    for x, y, w, h, _ in detecta(q, 0.6):
+        cx, cy = x + w / 2, y + h / 2
+        if abs(cx - LADO / 2) < LADO * 0.18 and abs(cy - LADO / 2) < LADO * 0.22 and w > LADO * 0.22:
+            return True
+    return False
 
 
 def recorta(img, rosto):
@@ -104,10 +112,13 @@ for pid, info in F.items():
     except Exception as e:  # noqa: BLE001
         erros.append(f"{pid}: {e}")
         continue
-    rosto = acha_rosto(img)
-    q = recorta(img, rosto)
-    if rosto is not None and not detecta(q, 0.6):  # conferência: o rosto tem de aparecer no recorte
-        rosto = None
+    rosto, q = None, None
+    for f in candidatos(img)[:4]:  # o primeiro candidato cujo recorte passa na conferência
+        q = recorta(img, f)
+        if confere(q):
+            rosto = f
+            break
+    if rosto is None:
         q = recorta(img, None)
     cv2.imwrite(str(PASTA / nome), q, [cv2.IMWRITE_JPEG_QUALITY, 84])
     cache[pid] = {"url": url, "rosto": rosto is not None, "v": VERSAO}
