@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem internet.
 // Sempre tenta a rede primeiro, assim os dados novos aparecem assim que publicados.
-const CACHE = 'bagaco-v85';
-const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manual.js', './conteudo.js', './site.js', './posicoes.js', './diretoria.js', './simulador.js', './sumulas.js', './avisos.js', './extras.js', './rostos.js', './manual.js', './img/logo.png', './manifest.json', './icon-192.png'];
+const CACHE = 'bagaco-v86';
+const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manual.js', './conteudo.js', './site.js', './posicoes.js', './diretoria.js', './simulador.js', './sumulas.js', './avisos.js', './extras.js', './vestiario.js', './rostos.js', './manual.js', './img/logo.png', './manifest.json', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

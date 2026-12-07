@@ -918,3 +918,9 @@ a[href^="#/clube/"]{white-space:nowrap}
 .sel__p b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sel__p small{opacity:.8;font-size:10.5px;line-height:1.2}
 .sel__p .club-crest{width:30px;background:#fff;border-radius:50%;padding:3px;margin-bottom:3px}
+
+/* Vestiário (página pessoal escondida) */
+.vs-par{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.vs-k .club-crest{width:28px}
+.vs-d{list-style:none;margin:0;padding:0}.vs-d li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.vs-d li:last-child{border:0}.vs-d li>span{font-size:18px}
+.vs-t{width:100%;border-collapse:collapse;font-size:13px}.vs-t th{text-align:left;color:var(--muted,#5b6577);font-weight:600;padding:4px}.vs-t td{padding:5px 4px;border-bottom:1px solid var(--line)}.vs-t .num{text-align:right;white-space:nowrap}
