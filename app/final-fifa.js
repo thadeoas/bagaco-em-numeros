@@ -13,6 +13,11 @@ const FINALISTAS = [
   { c: 'tottenham-master', goleiro: 'tadeo-goleiro' },
   { c: 'arsenal-master' },
 ];
+// notas do coordenador (Thadeo, City, 07/12/2026), na escala 40–99 da carta. Valem só aqui no modo FIFA da final.
+const NOTAS_COORD = {
+  'jefferson-goleiro': 99, 'ricardo-salles': 78, 'thadeo': 80, 'jeeh': 79, 'rodrigo-gaspar': 80,
+  'bolinha-marcello-morelli': 89, 'caqui-lucas': 90, 'teco': 66, 'gaucho-mauricio-dorr': 70, 'bruno-henrique': 89,
+};
 const ehFinal = m => /\bfina(l|is)\b/i.test(m.comp || '') && !/semi|3º\s*lugar/i.test(m.comp || '') && FINALISTAS.some(f => f.c === m.home);
 const S = (r, x, y) => ({ r, x, y });
 const F442 = [S('GOL', 50, 93), S('LAT', 13, 64), S('ZAG', 36, 71), S('ZAG', 64, 71), S('LAT', 87, 64), S('MEI', 13, 40), S('VOL', 37, 47), S('VOL', 63, 47), S('MEI', 87, 40), S('ATA', 35, 19), S('ATA', 65, 19)];
@@ -50,7 +55,8 @@ const TODOS = (() => { const l = []; for (const c of new Set(fin.filter(m => m.s
 const pct = (v, arr) => arr.length ? arr.filter(x => x < v).length / arr.length : 0.5;
 const linhaV = TODOS.filter(o => !o.gol && o.j >= 3 && IMP[o.p]).map(o => IMP[o.p].v);
 const golV = TODOS.filter(o => o.gkj >= 3).map(o => -o.gs / o.gkj);
-const nota = o => o.gol ? (o.gkj >= 2 ? 1 + 4 * pct(-o.gs / o.gkj, golV) : 2.5) : IMP[o.p] && o.j >= 2 ? 1 + 4 * pct(IMP[o.p].v, linhaV) : 2;
+const notaNumeros = o => o.gol ? (o.gkj >= 2 ? 1 + 4 * pct(-o.gs / o.gkj, golV) : 2.5) : IMP[o.p] && o.j >= 2 ? 1 + 4 * pct(IMP[o.p].v, linhaV) : 2;
+const nota = o => NOTAS_COORD[o.p] != null ? 1 + (NOTAS_COORD[o.p] - 40) / 14.75 : notaNumeros(o);
 const atributos = o => {
   const p99 = (v, arr) => Math.max(1, Math.min(99, Math.round(99 * pct(v, arr))));
   if (o.gol) return [['DEF', o.gkj ? p99(-o.gs / o.gkj, golV) : 50], ['JOG', p99(o.j, TODOS.map(x => x.j))]];
@@ -71,7 +77,7 @@ function escalar(cfg) {
   return { xi: [gol, lat[0], zag[0], zag[1], lat[1], mei[0], vol[0], vol[1], mei[1], ata[0], ata[1]], banco: el.filter(o => !usados.has(o.p) && o !== gol).sort((a, b) => b.j - a.j).slice(0, 9) };
 }
 const carta = (o, papel, attrs = '', fora = false, extra = '') => !o ? `<span class="c27 c27--vazio"><span class="c27__pp">${papel}</span></span>`
-  : `<button type="button" class="c27 c27--${nivel(nota(o))} ${extra || ''}" ${attrs} title="${esc(B.pname(o.p))}"><span class="c27__ov">${ov100(nota(o))}</span><span class="c27__pp ${fora ? 'c27__pp--fora' : ''}">${papel || (o.gol ? 'GOL' : o.det.slice(0, 3).toUpperCase())}</span><span class="c27__foto">${foto(o.p)}</span><span class="c27__nm">${esc(B.pcurto(o.p))}</span></button>`;
+  : `<button type="button" class="c27 c27--${nivel(nota(o))} ${extra || ''}" ${attrs} title="${esc(B.pname(o.p))}"><span class="c27__ov">${ov100(nota(o))}${NOTAS_COORD[o.p] != null ? '<i class="c27__coord" title="nota do coordenador">✍</i>' : ''}</span><span class="c27__pp ${fora ? 'c27__pp--fora' : ''}">${papel || (o.gol ? 'GOL' : o.det.slice(0, 3).toUpperCase())}</span><span class="c27__foto">${foto(o.p)}</span><span class="c27__nm">${esc(B.pcurto(o.p))}</span></button>`;
 // entrosamento: jogos que cada dupla jogou junta no mesmo time (últimos 4 semestres), igual ao modo FIFA da Diretoria
 const JUNTOS = (() => { const o = {}, ult = B.seasons.slice(0, 4);
   for (const m of fin) if (ult.includes(m.season)) for (const l of [m.hl, m.al]) { const ps = l.map(x => x[0]).sort();
@@ -116,6 +122,7 @@ function campo(cfg) {
   const parceiros = sel ? todos.filter(o => o.p !== sel.p).map(o => [o, jj(sel.p, o.p)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const ficha = sel ? `<div class="f27__ficha"><div class="c27 c27--${nivel(nota(sel))} c27--grande"><span class="c27__ov">${ov100(nota(sel))}</span><span class="c27__pp">${sel.gol ? 'GOL' : sel.det.slice(0, 3).toUpperCase()}</span><span class="c27__foto">${foto(sel.p)}</span><span class="c27__nm">${esc(B.pcurto(sel.p))}</span><span class="c27__at">${atributos(sel).map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('')}</span></div>
       <div class="f27__fd"><b class="f27__fnm">${esc(B.pname(sel.p))}</b><div class="f27__fsub">${esc(sel.det)}${idade(sel.p) ? ` · ${idade(sel.p)} anos` : ''}</div>
+      ${NOTAS_COORD[sel.p] != null ? `<div class="f27__fsub">✍️ Nota do coordenador: <b>${NOTAS_COORD[sel.p]}</b> · pelos números: ${ov100(notaNumeros(sel))}</div>` : ''}
       <div class="f27__num">${sel.gol ? `${sel.gkj} jogos no gol · ${sel.gkj ? dec(sel.gs, sel.gkj) : '–'} gols sofridos por jogo` : `${sel.j} jogos · ${sel.g} gol${sel.g === 1 ? '' : 's'}${sel.dest ? ` · destaque ${sel.dest}×` : ''}`} no semestre</div>
       ${parceiros.length ? `<div class="f27__fsub" style="margin-top:6px">Mais jogou junto: ${parceiros.map(([o, q]) => `${esc(B.pcurto(o.p))} (${q})`).join(', ')}</div>` : ''}
       <div class="f27__acoes"><button type="button" class="f27__bt ${TROCA === sel.p ? 'on' : ''}" data-fftroca="${esc(sel.p)}">${TROCA === sel.p ? '✋ Agora toque em quem vai trocar' : '🔄 Trocar de lugar'}</button>
@@ -175,7 +182,7 @@ function blocoFinal(m) {
   const desenha = () => {
     el.innerHTML = `<h2>⚽ Modo FIFA</h2><div class="seg">${cfgs.map((f, i) => `<button class="${i === atual ? 'on' : ''}" data-fft="${i}">${badge(f.c)} ${esc(B.curto(cname(f.c)))}</button>`).join('')}</div>
       <div class="f27__estadio" style="margin-top:10px">${campo(cfgs[atual])}</div>
-      <p class="muted small">Linhas = entrosamento entre posições vizinhas (jogos juntos no mesmo time nos últimos 4 semestres). Posição em vermelho = improvisado. Time provável pelos números: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função. Nota de 40 a 99 = posição na liga neste semestre pelo impacto individual (goleiro: gols sofridos por jogo). Bronze, prata, ouro e azul, como no modo FIFA da Diretoria.</p>`;
+      <p class="muted small">✍ = nota dada pelo coordenador (vale só neste modo FIFA). Linhas = entrosamento entre posições vizinhas (jogos juntos no mesmo time nos últimos 4 semestres). Posição em vermelho = improvisado. Time provável pelos números: quem jogou os últimos 4 jogos ou metade do semestre, o melhor de cada função. Nota de 40 a 99 = posição na liga neste semestre pelo impacto individual (goleiro: gols sofridos por jogo). Bronze, prata, ouro e azul, como no modo FIFA da Diretoria.</p>`;
     el.querySelectorAll('[data-fft]').forEach(b => b.onclick = () => { atual = +b.dataset.fft; SEL = null; TROCA = null; desenha(); });
     el.querySelectorAll('[data-ffc]').forEach(b => b.onclick = () => {
       if (b._arrastou) return;

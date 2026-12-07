@@ -949,3 +949,4 @@ a[href^="#/clube/"]{white-space:nowrap}
 .ffin .f27__estadio{padding:10px;border-radius:14px}.f27__bt0{font:700 10px Montserrat,sans-serif;letter-spacing:1px;color:var(--f27m);align-self:center;margin-right:6px}.ffin .f27__ficha a{color:#efbf39}
 .f27__acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.f27__bt.on{background:#efbf39;color:#0f254c}.ffin .f27__dica .f27__bt{margin-left:6px}
 .c27--alvo{outline:3px solid #2ecc71;outline-offset:2px;transform:scale(1.08)}.c27--fant{filter:drop-shadow(0 12px 16px rgba(0,0,0,.6))}
+.c27__coord{font-style:normal;font-size:9px;margin-left:1px;vertical-align:super}
