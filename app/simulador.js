@@ -35,10 +35,8 @@ PAGES.simulador = q => {
   // "a partir de": trata como não jogados os jogos desta data em diante (para simular um turno que já acabou)
   const desde = q.get('desde') || (jogosT.some(m => !m.fin) ? jogosT.find(m => !m.fin).date : datas[datas.length - 1]);
   const abertos = jogosT.filter(m => !m.fin || m.date >= desde), fechados = jogosT.filter(m => !abertos.includes(m));
-  // bônus: 1º e 2º do turno anterior começam com 1 ponto
-  const tn = +turno(comp || ''), bonus = {};
-  const ant = comps.find(c => +turno(c) === tn - 1);
-  if (ant) { const st = tabela(matches.filter(m => m.comp === ant), {}); st.slice(0, 2).forEach(x => bonus[x.c] = 1); }
+  // bônus: 1 ponto por turno anterior terminado em 1º ou 2º (acumula), igual à tabela oficial
+  const tn = +turno(comp || ''), bonus = B.bonusTurno ? B.bonusTurno(season, cat, comp) : {};
   const vagas = tn === 3 ? 4 : 2, oQue = tn === 3 ? 'semifinal' : 'bônus de 1 ponto no próximo turno';
   const ab = new Set(abertos.map(m => m.id)), res = {};
   for (const m of abertos) if (escolha[m.id]) res[m.id] = escolha[m.id];
@@ -68,7 +66,7 @@ PAGES.simulador = q => {
         ${Object.keys(escolha).length ? '<button class="btn" id="simLimpa" style="margin-top:10px">Limpar resultados marcados</button>' : ''}
         <p class="muted small">Toque no time que vence ou em Empate; toque de novo para desmarcar. Jogos sem marcação entram em todas as combinações possíveis.</p></div>
       <div class="card"><h2>Classificação simulada</h2><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Time</th><th class="n">Pts</th><th class="n sim__x">J</th><th class="n sim__x">V</th><th class="n">SG</th><th class="n">${tn === 3 ? 'Semi' : 'Top 2'}</th><th class="n">Pode ficar</th></tr></thead><tbody>
-        ${atualT.map((o, i) => `<tr class="${i === vagas - 1 ? 'sim__corte' : ''}"><td class="rk">${i + 1}</td><td class="sim__t">${B.badge(o.c)} ${esc(cname(o.c))}${o.bonus ? ' <span class="muted small" title="bônus do turno anterior">+1</span>' : ''}</td><td class="n"><b>${o.pts}</b></td><td class="n sim__x">${o.j}</td><td class="n sim__x">${o.v}</td><td class="n">${o.sg}</td><td class="n">${status(o.c)}</td><td class="n">${conta[o.c].min === conta[o.c].max ? conta[o.c].min + 'º' : conta[o.c].min + 'º a ' + conta[o.c].max + 'º'}</td></tr>`).join('')}
+        ${atualT.map((o, i) => `<tr class="${i === vagas - 1 ? 'sim__corte' : ''}"><td class="rk">${i + 1}</td><td class="sim__t">${B.badge(o.c)} ${esc(cname(o.c))}${o.bonus ? ' <span class="muted small" title="bônus de turnos anteriores">+${o.bonus}</span>' : ''}</td><td class="n"><b>${o.pts}</b></td><td class="n sim__x">${o.j}</td><td class="n sim__x">${o.v}</td><td class="n">${o.sg}</td><td class="n">${status(o.c)}</td><td class="n">${conta[o.c].min === conta[o.c].max ? conta[o.c].min + 'º' : conta[o.c].min + 'º a ' + conta[o.c].max + 'º'}</td></tr>`).join('')}
         </tbody></table></div>
         <p class="muted small">${livres.length ? (exato ? `Testadas todas as ${total.toLocaleString('pt-BR')} combinações dos ${livres.length} jogos sem marcação, cada resultado igualmente provável.` : `${livres.length} jogos sem marcação: ${n.toLocaleString('pt-BR')} sorteios.`) : 'Todos os resultados estão definidos.'} Desempate: pontos, vitórias, saldo e gols (na simulação as vitórias contam como 1 × 0, então saldo e gols podem mudar o desempate de verdade). ${tn > 1 ? 'O +1 é o bônus do 1º e do 2º do turno anterior.' : ''} ${tn === 3 ? 'Os 4 primeiros vão à semifinal (1º e 2º jogam pelo empate).' : ''}</p></div>
     </div>`}`;

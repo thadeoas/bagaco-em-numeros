@@ -21,6 +21,26 @@ function standings(ms) {
   return Object.values(t).map(o => ({ ...o, sg: o.gp - o.gc }))
     .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
 }
+// Bônus de turno (Regulamento do 2º sem 2026, conferido com a tabela oficial do site em 07/12/2026):
+// quem termina em 1º ou 2º num turno ganha 1 ponto em cada turno seguinte, e o bônus acumula
+// (ex.: 1º no 1º turno e 2º no 2º turno = começa o 3º turno com 2 pontos). Empate total: confronto direto no turno.
+// Só aplicado aos semestres cujo regulamento foi conferido.
+const BONUS_SEMESTRES = new Set(['2026-2º sem']);
+const turnoN = c => +(((c || '').match(/(\d)º\s*Turno/i) || [])[1] || 0);
+function tabelaTurno(ms, bonus = {}) {
+  const st = standings(ms).map(o => ({ ...o, bonus: bonus[o.c] || 0, pts: o.pts + (bonus[o.c] || 0) }));
+  for (const c of Object.keys(bonus)) if (!st.some(o => o.c === c)) st.push({ c, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0, pts: bonus[c], bonus: bonus[c] });
+  const h2h = (a, b) => { let x = 0; for (const m of ms) if (m.fin && [m.home, m.away].includes(a.c) && [m.home, m.away].includes(b.c)) { const ga = m.home === a.c ? m.hs : m.as, gb = m.home === a.c ? m.as : m.hs; x += Math.sign(gb - ga); } return x; };
+  return st.sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || h2h(a, b));
+}
+function bonusTurno(season, cat, comp) {
+  const bonus = {}; if (!BONUS_SEMESTRES.has(season)) return bonus;
+  const n = turnoN(comp), comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turnoN(m.comp)).map(m => m.comp))].sort((a, b) => turnoN(a) - turnoN(b));
+  for (const c of comps) { if (turnoN(c) >= n) break;
+    tabelaTurno(matches.filter(m => m.comp === c), { ...bonus }).slice(0, 2).forEach(o => bonus[o.c] = (bonus[o.c] || 0) + 1); }
+  return bonus;
+}
+B.bonusTurno = bonusTurno; B.tabelaTurno = tabelaTurno;
 const campaign = (season, cat) => standings(fin.filter(m => m.season === season && m.cat === cat && !isKO(m.comp)));
 const rankOf = (st, c) => st.findIndex(x => x.c === c);
 
@@ -33,7 +53,8 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const st = campaign(season, cat);
   const isFinal = c => /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c);
   const semis = ms.filter(m => /semif/i.test(m.comp) && m.fin && m.hs != null);
-  const t3 = standings(fin.filter(m => m.season === season && m.cat === cat && /3º\s*turno|terceiro turno/i.test(m.comp)));
+  const ms3 = fin.filter(m => m.season === season && m.cat === cat && /3º\s*turno|terceiro turno/i.test(m.comp));
+  const t3 = ms3.length ? tabelaTurno(ms3, bonusTurno(season, cat, ms3[0].comp)) : [];
   const ref = t3.length ? t3 : st;
   const byPen = m => m.pen ? (m.pen[0] > m.pen[1] ? m.home : m.pen[1] > m.pen[0] ? m.away : null) : null;
   const winnerOf = m => m.hs > m.as ? m.home : m.as > m.hs ? m.away : (byPen(m) || (rankOf(ref, m.home) <= rankOf(ref, m.away) ? m.home : m.away));
@@ -136,7 +157,9 @@ PAGES.tabelas = q => {
     alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
   } else {
     const c = turnos[+fase.slice(1)];
-    table(cols, standings(ms.filter(m => m.comp === c)), { sortKey: null })(alvo);
+    const bon = bonusTurno(season, cat, c);
+    table(cols.map(x => x.k === 'c' ? { ...x, f: r => clink(r.c, season) + (r.bonus ? ` <span class="muted small" title="bônus por 1º/2º lugar em turno anterior">+${r.bonus}</span>` : '') } : x), tabelaTurno(ms.filter(m => m.comp === c), bon), { sortKey: null })(alvo);
+    if (Object.keys(bon).length) alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">+N = pontos de bônus do regulamento: 1 ponto por cada turno anterior terminado em 1º ou 2º. Os pontos já incluem o bônus, como na tabela oficial.</p>');
     const jogos = ms.filter(m => m.comp === c).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     alvo.insertAdjacentHTML('beforeend', `<details class="tab__jogos"><summary>Jogos do ${esc(curto(c).toLowerCase())} (${jogos.length})</summary>${jogos.map(matchRow).join('')}</details>`);
   }

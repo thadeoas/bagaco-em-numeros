@@ -1,0 +1,80 @@
+S;Edu - Eduardo Siqueira;18
+S;Le Rodrigues;11
+S;Lui;7
+S;Bolinha - Marcello Morelli;6
+S;Diego Leite;6
+S;Andre Oliveira;6
+S;Jorginho;6
+S;Nino - Wesley;6
+S;Du Teodoro;5
+S;Samambaia;5
+S;Preto - Anderson;4
+S;Fabiano Schwarz;3
+S;Pistolinha;3
+S;Bolivia - Carlos Soto;3
+S;Hulk;3
+S;Fabio Martini;3
+S;Bebeto - David Elias;3
+S;Kbelo;3
+S;Charles;3
+S;Gaucho II - Maurício Dorr;2
+S;Teco;2
+S;Peixe - Fabbio Luis;2
+S;Felipe Otica;2
+S;Barata;2
+S;Bruno Henrique;2
+S;Mario Silva;2
+S;Anderson Hipolito;2
+S;Juliano;2
+S;Dourado;2
+S;PC;2
+S;Nelson Miori;1
+S;Fernando Nunes;1
+S;Eduardo Neri;1
+S;Jeeh;1
+S;Deba;1
+S;Thadeo;1
+S;Jaja;1
+S;MBZ - Marcelo;1
+S;Sander;1
+S;Coelho;1
+S;Caqui - Lucas;1
+M;Junior - Ivaldo;12
+M;Saqueto;7
+M;Nonô;6
+M;David Broetto;6
+M;Ivair Aparecido;5
+M;Mauri Ressurreição;5
+M;Bovi;4
+M;Robertinho;4
+M;Ricardinho - R7;4
+M;Luis Pity;4
+M;Rodolfo;4
+M;Fernando Sobreira;4
+M;Silvio Yunes;3
+M;Paulinho Love;3
+M;Brisa;3
+M;Marcos Bovi;3
+M;Arthur Paranhos;2
+M;Paulinho Zonzini;2
+M;Risada;2
+M;Paulao Louzada;2
+M;Edson Claro;2
+M;Dennis Brocador;1
+M;Helinho;1
+M;Greco - Jose Carlos;1
+M;Humberto;1
+M;Domecq;1
+M;Alex Migliorin;1
+M;Reinaldo Santos;1
+M;Kurata;1
+M;Neneu;1
+M;Guerino - Coronel;1
+M;Je - Jeferson Faria;1
+M;Grau;1
+M;Tadeuzinho;1
+M;Levino;1
+M;Teru;1
+M;Nene;1
+M;Brinco;1
+M;Edilson Azenha;1

@@ -82,12 +82,12 @@ function numeros(season, cat) {
     const gp = side === 'h' ? m.hs : m.as, gc = side === 'h' ? m.as : m.hs; T[c].sg += gp - gc;
     const gks = list.filter(x => x[2] === 'g'), expl = gks.some(x => x[4] != null);
     for (const [p, , pos, , gs] of list) {
-      const o = P[p] ||= { p, c, j: 0, g: 0, pm: 0, dest: 0, pos: {}, gkj: 0, gs: 0, cs: 0 };
+      const o = P[p] ||= { p, c, j: 0, g: 0, gb: 0, pm: 0, dest: 0, pos: {}, gkj: 0, gs: 0, cs: 0 };
       o.j++; o.c = c; o.pm += gp - gc; o.pos[pos] = (o.pos[pos] || 0) + 1;
       if (pos === 'g' && (expl ? gs != null : gks.length === 1)) { const v = expl ? gs : gc; o.gkj++; o.gs += v; if (!v) o.cs++; }
     }
-    for (const [k, l, p] of m.ev) if (l === side) {
-      if ((k === 'G' || k === 'P') && p && P[p]) P[p].g++;
+    for (const [k, l, p, tag] of m.ev) if (l === side) {
+      if ((k === 'G' || k === 'P') && p && P[p]) { P[p].g++; if (tag === 'bolsa') P[p].gb++; }
       if (k === 'Y') T[c].y++; if (k === 'R' || k === 'Y2') T[c].r++;
     }
   }
@@ -138,7 +138,7 @@ PAGES.premios = q => {
       <div class="filters"><select id="prT">${seasons.map(t => `<option value="${esc(t)}" ${t === season ? 'selected' : ''}>${esc(B.semLabel(t))}</option>`).join('')}</select>
       <div class="seg">${cats.map(c => `<button class="${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div></div></div>
     <div class="grid g3 sec">
-      ${card('⚽', 'Artilheiro', top(P.filter(p => p.g), (a, b) => b.g - a.g || a.j - b.j, p => `${p.g} gols`))}
+      ${card('⚽', 'Artilheiro', top(P.filter(p => p.g - p.gb), (a, b) => (b.g - b.gb) - (a.g - a.gb) || a.j - b.j, p => `${p.g - p.gb} gols`), 'como na artilharia oficial: gols de bolsa por outro time não contam')}
       ${card('🧤', 'Goleiro menos vazado', top(P.filter(p => p.gkj >= minGk), (a, b) => a.gs / a.gkj - b.gs / b.gkj || b.gkj - a.gkj, p => `${dec(p.gs, p.gkj)} por jogo`), `mínimo de ${minGk} jogos no gol`)}
       ${card('⭐', 'Mais vezes destaque', top(P.filter(p => p.dest), (a, b) => b.dest - a.dest || a.j - b.j, p => `${p.dest}×`), 'nas súmulas lidas')}
       ${card('🏃', 'Mais jogos', top(P, (a, b) => b.j - a.j || b.g - a.g, p => `${p.j} jogos`))}

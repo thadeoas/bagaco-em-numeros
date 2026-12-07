@@ -10,7 +10,7 @@ const SEM = '2026-2º sem';
 // Link no menu Mais. Antes de apresentar para a Diretoria: trocar para false (a página continua abrindo por #/vestiario).
 const MOSTRAR_NO_MENU = true;
 const FINAIS = [
-  { id: 'senior', titulo: 'Final Sênior', meu: 'thadeo', papel: 'lateral', nosso: 'manchester-city-senior', adv: 'manchester-united-senior' },
+  { id: 'senior', titulo: 'Final Sênior', meu: 'thadeo', papel: 'lateral', lado: 'direita', goleiro: 'jefferson-goleiro', nosso: 'manchester-city-senior', adv: 'manchester-united-senior' },   // goleiro e lado confirmados pelo Thadeo em 07/12
   { id: 'master', titulo: 'Final Master', meu: 'tadeo-goleiro', papel: 'goleiro', nosso: 'tottenham-master', adv: 'arsenal-master' },
 ];
 const nm = c => B.curto(cname(c));
@@ -74,7 +74,7 @@ function dicas(f, N, A, h2h) {
   const eu = N.P.find(p => p.p === f.meu);
   if (f.papel === 'lateral') {
     const ata = A.P.filter(p => /atacante|meia|ponta/i.test(p.det) && p.j >= 4).sort((a, b) => b.g - a.g).slice(0, 3);
-    if (ata.length) out.push(['🏃', `Do seu lado (lateral), os mais perigosos deles são ${ata.map(p => `<b>${esc(pn(p.p))}</b> (${esc(p.det)}, ${p.g} gols)`).join(', ')}. Na dúvida, segure a subida e feche por dentro: final se perde em contra-ataque.`]);
+    if (ata.length) out.push(['🏃', `Você joga na lateral ${f.lado ? esc(f.lado) : ''}: quem cair pela ponta esquerda deles vai ser seu. Os atacantes e meias mais perigosos do ${esc(an)} são ${ata.map(p => `<b>${esc(pn(p.p))}</b> (${esc(p.det)}, ${p.g} gols)`).join(', ')}. Na dúvida, segure a subida e feche por dentro: final se perde em contra-ataque.`]);
     if (eu) out.push(['🙋', `Você no semestre: ${eu.j} jogos, ${eu.g} gol${eu.g === 1 ? '' : 's'}, e o City com saldo de ${eu.pm > 0 ? '+' : ''}${eu.pm} com você em campo${eu.nSem ? ` (sem você: ${eu.sem * eu.nSem > 0 ? '+' : ''}${Math.round(eu.sem * eu.nSem)} em ${eu.nSem} jogo${eu.nSem === 1 ? '' : 's'})` : ''}.`]);
   } else {
     const fin2 = A.P.filter(p => p.g).sort((a, b) => b.g - a.g).slice(0, 5);
@@ -292,7 +292,7 @@ const linhaDe = det => /goleiro/i.test(det) ? 'G' : /zagueiro|lateral|defensor/i
 // ---------- escalação sugerida pelos números ----------
 function escalacao(f, N) {
   const ul = provavel(N, 4).map(p => p.p), base = N.P.filter(p => ul.includes(p.p) || p.j >= Math.ceil(N.j * 0.5));
-  const gol = base.filter(p => linhaDe(p.det) === 'G').sort((a, b) => (b.p === f.meu && f.papel === 'goleiro') - (a.p === f.meu && f.papel === 'goleiro') || b.j - a.j)[0];
+  const gol = (f.goleiro && N.P.find(p => p.p === f.goleiro)) || base.filter(p => linhaDe(p.det) === 'G').sort((a, b) => (b.p === f.meu && f.papel === 'goleiro') - (a.p === f.meu && f.papel === 'goleiro') || b.j - a.j)[0];
   const linha = base.filter(p => linhaDe(p.det) !== 'G').sort((a, b) => imp(b.p) - imp(a.p));
   const vagas = { D: 4, M: 4, A: 2 }, tit = { D: [], M: [], A: [] }, usados = new Set(), poe = (l, p) => { tit[l].push(p); usados.add(p.p); };
   // defesa: 2 zagueiros e 2 laterais quando a posição é conhecida
@@ -302,6 +302,8 @@ function escalacao(f, N) {
   for (const l of ['D', 'M', 'A']) for (const p of linha) { if (tit[l].length >= vagas[l]) break; if (!usados.has(p.p)) poe(l, p); }
   tit.D.sort((a, b) => (/lateral/i.test(b.det) - /lateral/i.test(a.det)));   // laterais nas pontas
   if (tit.D.length === 4 && /lateral/i.test(tit.D[1].det)) tit.D = [tit.D[0], tit.D[2], tit.D[3], tit.D[1]];
+  // o Thadeo na lateral do lado dele (a linha vai da esquerda para a direita na tela)
+  if (f.lado) { const i = tit.D.findIndex(p => p.p === f.meu); if (i >= 0) { const [eu] = tit.D.splice(i, 1); f.lado === 'direita' ? tit.D.push(eu) : tit.D.unshift(eu); } }
   const banco = linha.filter(p => !usados.has(p.p));
   const chip = p => `<div class="vs-esc__p ${p.p === f.meu ? 'eu' : ''}"><b>${esc(pn(p.p))}</b><small>${esc(p.det)} · ${sinal(imp(p.p))}</small></div>`;
   return `<div class="vs-esc"><div class="vs-esc__r">${tit.A.map(chip).join('')}</div><div class="vs-esc__r">${tit.M.map(chip).join('')}</div><div class="vs-esc__r">${tit.D.map(chip).join('')}</div><div class="vs-esc__r">${gol ? chip(gol) : ''}</div></div>

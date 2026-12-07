@@ -1,0 +1,12 @@
+S;Aston Villa;3;2;1;0;9
+S;Manchester City;3;2;0;1;6
+S;Everton;3;1;2;0;5
+S;Manchester United;3;1;0;2;5
+S;Liverpool;3;0;2;1;2
+S;Fulham;3;0;1;2;1
+M;Tottenham;3;2;0;1;7
+M;Burnley;3;1;2;0;5
+M;Arsenal;3;1;1;1;5
+M;Chelsea;3;1;1;1;4
+M;Newcastle;3;0;2;1;4
+M;West Ham;3;0;2;1;2

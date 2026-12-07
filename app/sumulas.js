@@ -204,14 +204,17 @@ PAGES.conferir = () => {
   const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
   const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
   const semGol = []; for (const m of doSem) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  // em qualquer semestre: mais gols lançados do que o placar (erro no site)
+  const aMais = fin.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s).length; return g('h') > m.hs || g('a') > m.as; });
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;
-  const total = DUVIDAS.length + raros.length + dSem.length + dFora.length + semAutor.length + semGol.length;
+  const total = DUVIDAS.length + raros.length + dSem.length + dFora.length + semAutor.length + semGol.length + aMais.length;
   $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🔎 Conferir</h1>
     <div class="muted">${total} pontos em dúvida nas súmulas e nos dados do site. Quem souber a resposta manda para o Thadeo, que corrige no app.</div></div></div>
     ${bloco('Nomes em dúvida', 'Casos que só quem conhece a turma resolve.', DUVIDAS.map(([t, n, q]) => `<li><b>${esc(n)}</b> <span class="pill">${t === 'arb' ? 'arbitragem' : 'atleta'}</span><br><span class="small">${esc(q)}</span></li>`))}
     ${bloco('Árbitros que só aparecem uma vez', 'Pode ser nome lido errado na foto ou apelido diferente de alguém que já apita.', raros.map(a => `<li><b>${esc(a.n)}</b><br>${mlink(a.ms[0])}</li>`))}
     ${bloco('Destaque fora da escalação', 'O destaque escrito na súmula não aparece na escalação publicada no site.', dFora.map(([m, p]) => `<li>${plink(p)}<br>${mlink(m)}</li>`))}
     ${bloco('Destaque sem atleta identificado', 'O nome escrito na súmula não bateu com ninguém do time.', dSem.map(([m, n]) => `<li><b>${esc(n)}</b><br>${mlink(m)}</li>`))}
+    ${bloco('Mais gols lançados do que o placar', 'O site registrou mais gols do que o placar do jogo. Um dos dois está errado.', aMais.map(m => `<li>${mlink(m)}</li>`))}
     ${bloco(`Gols sem autor (${esc(atual)})`, 'O placar tem mais gols do que os autores publicados no site.', semAutor.map(m => `<li>${mlink(m)}</li>`))}
     ${bloco(`Time sem goleiro na escalação (${esc(atual)})`, 'Sem goleiro listado, os gols sofridos desse jogo não entram para ninguém.', semGol.map(([m, c]) => `<li><b>${esc(B.cname(c))}</b><br>${mlink(m)}</li>`))}
     <p class="muted small sec">${semLeitura.length ? `Súmulas em foto ainda não lidas: ${semLeitura.length} (a mais recente de ${fmtDate(semLeitura[0].date)}).` : 'Todas as súmulas em foto do site (desde fev/2024) estão lidas.'}</p>`;
