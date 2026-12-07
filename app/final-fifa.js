@@ -18,6 +18,8 @@ const NOTAS_COORD = {
   'jefferson-goleiro': 99, 'ricardo-salles': 78, 'thadeo': 80, 'jeeh': 79, 'rodrigo-gaspar': 80,
   'bolinha-marcello-morelli': 89, 'caqui-lucas': 90, 'teco': 66, 'gaucho-mauricio-dorr': 70, 'bruno-henrique': 89,
 };
+// posições corrigidas pelo coordenador (valem só aqui; a lista da Diretoria em posicoes.js fica como está)
+const POS_COORD = { 'guto-jose-augusto': 'Zagueiro' };   // Thadeo, 07/12/2026 (a Diretoria tem como Volante)
 const ehFinal = m => /\bfina(l|is)\b/i.test(m.comp || '') && !/semi|3º\s*lugar/i.test(m.comp || '') && FINALISTAS.some(f => f.c === m.home);
 const S = (r, x, y) => ({ r, x, y });
 const F442 = [S('GOL', 50, 93), S('LAT', 13, 64), S('ZAG', 36, 71), S('ZAG', 64, 71), S('LAT', 87, 64), S('MEI', 13, 40), S('VOL', 37, 47), S('VOL', 63, 47), S('MEI', 87, 40), S('ATA', 35, 19), S('ATA', 65, 19)];
@@ -45,7 +47,7 @@ function elenco(c) {
   }
   return Object.values(P).filter(o => !fora.has(o.p) && (B.impacto.TIME_ATUAL[o.p] || c) === c).map(o => {
     const top = Object.entries(o.pos).sort((a, b) => b[1] - a[1])[0]?.[0];
-    o.det = POSDET[o.p] || { g: 'Goleiro', d: 'Zagueiro', m: 'Meia', a: 'Atacante' }[top] || 'Meia';
+    o.det = POS_COORD[o.p] || POSDET[o.p] || { g: 'Goleiro', d: 'Zagueiro', m: 'Meia', a: 'Atacante' }[top] || 'Meia';
     o.gol = /goleiro/i.test(o.det) || (top === 'g' && o.pos.g > o.j / 2);
     return o;
   });
