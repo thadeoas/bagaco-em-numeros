@@ -900,3 +900,4 @@ span.tab__f { cursor: default; }
 .fin-esc .badge{font-size:16px;padding:12px}
 .fin-l{margin-top:8px;font-size:13px;line-height:1.5}
 .fin-esc .club-crest{width:60px}
+.conf{list-style:none;margin:0;padding:0}.conf li{padding:8px 0;border-bottom:1px solid var(--line)}.conf li:last-child{border:0}

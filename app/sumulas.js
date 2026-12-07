@@ -167,4 +167,48 @@ PAGES.resumo = q => {
   };
 };
 B.textoRodada = textoRodada;
+
+// ---------- Conferir: o que ficou em dúvida nas súmulas e nos dados, para a Diretoria resolver ----------
+// Dúvidas escritas à mão (nomes que só quem conhece a turma resolve). Ao resolver, apagar daqui.
+const DUVIDAS = [
+  ['arb', 'Maurinho', 'Assistente nas súmulas. É o Mauricinho ou o Mauro? Hoje conta separado dos dois.'],
+  ['arb', 'Augusto', 'Apareceu pela primeira vez na arbitragem em 05/12/2026. Já trabalhou com outro nome nas súmulas?'],
+  ['arb', 'Rodrigo × Rodrigão', 'Árbitros contados separados. São a mesma pessoa?'],
+  ['jog', 'Bolinha - Goleiro × Bolinha - Marcello Morelli', 'Cadastros diferentes no site. São a mesma pessoa (uma vez no gol, outra na linha)?'],
+  ['jog', 'Nene × Neneu', 'Nomes parecidos no site. Mesma pessoa?'],
+  ['jog', 'Ricardinho - Lateral × Ricardinho - R7', 'Mesma pessoa ou dois atletas?'],
+  ['jog', 'Du Hiroyuki', 'Aparece nos dois times em Celta × Barcelona (Sênior, 15/03/2025). Em qual time jogou?'],
+  ['jog', 'Thadeo - Goleiro', 'Cadastro de goleiro sem data de nascimento no site.'],
+];
+PAGES.conferir = () => {
+  const norm2 = x => norm(x);
+  const fin = matches.filter(m => m.fin);
+  const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(fmtDate(m.date))} · ${esc(B.cname(m.home))} ${m.hs} × ${m.as} ${esc(B.cname(m.away))}</a> <span class="muted small">${esc(m.cat)}</span>`;
+  // árbitros e assistentes que só aparecem uma vez: pode ser erro de leitura ou apelido diferente
+  const arbs = {};
+  for (const m of fin) { const su = SU[m.id]; if (!su) continue; for (const n of [su[3], ...(su[4] || [])]) if (/[a-z]/.test(norm2(n))) (arbs[norm2(n)] ||= { n: nomeArb(n), ms: [] }).ms.push(m); }
+  const raros = Object.values(arbs).filter(a => a.ms.length === 1);
+  // destaque da súmula sem jogador identificado, ou que não está na escalação do jogo
+  const dSem = [], dFora = [];
+  for (const m of fin) { const su = SU[m.id]; if (!su || !su[0]) continue;
+    if (!su[2]) dSem.push([m, su[0]]);
+    else if (![...m.hl, ...m.al].some(x => x[0] === su[2])) dFora.push([m, su[2]]); }
+  // jogos com foto de súmula (desde fev/2024) ainda não lidos
+  const semLeitura = fin.filter(m => m.date >= '2024-02-01' && !SU[m.id]).sort((a, b) => b.date.localeCompare(a.date));
+  // temporada atual: gols sem autor e times sem goleiro na escalação
+  const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
+  const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
+  const semGol = []; for (const m of doSem) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;
+  const total = DUVIDAS.length + raros.length + dSem.length + dFora.length + semAutor.length + semGol.length;
+  $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🔎 Conferir</h1>
+    <div class="muted">${total} pontos em dúvida nas súmulas e nos dados do site. Quem souber a resposta manda para o Thadeo, que corrige no app.</div></div></div>
+    ${bloco('Nomes em dúvida', 'Casos que só quem conhece a turma resolve.', DUVIDAS.map(([t, n, q]) => `<li><b>${esc(n)}</b> <span class="pill">${t === 'arb' ? 'arbitragem' : 'atleta'}</span><br><span class="small">${esc(q)}</span></li>`))}
+    ${bloco('Árbitros que só aparecem uma vez', 'Pode ser nome lido errado na foto ou apelido diferente de alguém que já apita.', raros.map(a => `<li><b>${esc(a.n)}</b><br>${mlink(a.ms[0])}</li>`))}
+    ${bloco('Destaque fora da escalação', 'O destaque escrito na súmula não aparece na escalação publicada no site.', dFora.map(([m, p]) => `<li>${plink(p)}<br>${mlink(m)}</li>`))}
+    ${bloco('Destaque sem atleta identificado', 'O nome escrito na súmula não bateu com ninguém do time.', dSem.map(([m, n]) => `<li><b>${esc(n)}</b><br>${mlink(m)}</li>`))}
+    ${bloco(`Gols sem autor (${esc(atual)})`, 'O placar tem mais gols do que os autores publicados no site.', semAutor.map(m => `<li>${mlink(m)}</li>`))}
+    ${bloco(`Time sem goleiro na escalação (${esc(atual)})`, 'Sem goleiro listado, os gols sofridos desse jogo não entram para ninguém.', semGol.map(([m, c]) => `<li><b>${esc(B.cname(c))}</b><br>${mlink(m)}</li>`))}
+    <p class="muted small sec">${semLeitura.length ? `Súmulas em foto ainda não lidas: ${semLeitura.length} (a mais recente de ${fmtDate(semLeitura[0].date)}).` : 'Todas as súmulas em foto do site (desde fev/2024) estão lidas.'}</p>`;
+};
 })();
