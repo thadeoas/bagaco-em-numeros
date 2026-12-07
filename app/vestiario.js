@@ -85,6 +85,77 @@ function dicas(f, N, A, h2h) {
   return out;
 }
 
+// ---------- análises extras ----------
+const fase = m => (m.comp.match(/(\dº Turno|Semifinais|Finais|3º Lugar)/i) || [])[1] || '';
+function porFase(R) {
+  const o = {};
+  for (const m of R.ms) { const k = fase(m); const x = o[k] ||= { k, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }; const a = gp(m, R.c), b = gc(m, R.c); x.j++; x.gp += a; x.gc += b; a > b ? x.v++ : a === b ? x.e++ : x.d++; }
+  return Object.values(o);
+}
+const ultimos = (R, n) => R.ms.slice(-n);
+// quem jogou os últimos jogos: base mais provável da final
+function provavel(R, n = 3) {
+  const ul = ultimos(R, n), cnt = {};
+  for (const m of ul) for (const [p] of lista(m, R.c)) cnt[p] = (cnt[p] || 0) + 1;
+  return R.P.map(p => ({ ...p, rec: cnt[p.p] || 0 })).filter(p => p.rec).sort((a, b) => b.rec - a.rec || b.j - a.j);
+}
+// artilharia recente
+function golsRecentes(R, n = 5) { const c = {}; for (const m of ultimos(R, n)) for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s === lado(m, R.c) && p) c[p] = (c[p] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+// duplas do nosso time: jogos juntos e saldo por jogo
+function duplas(R, minJ = 4) {
+  const d = {};
+  for (const m of R.ms) { const l = lista(m, R.c).map(x => x[0]), sg = gp(m, R.c) - gc(m, R.c), r = gp(m, R.c) > gc(m, R.c);
+    for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) { const key = [l[i], l[k]].sort().join('|'); const o = d[key] ||= { a: l[i], b: l[k], j: 0, sg: 0, v: 0 }; o.j++; o.sg += sg; if (r) o.v++; } }
+  return Object.values(d).filter(o => o.j >= minJ).sort((a, b) => b.sg / b.j - a.sg / a.j || b.j - a.j);
+}
+// você contra esse adversário (qualquer semestre em que enfrentou um time com esse nome nesta temporada)
+function vocêContra(f, N, A) {
+  const meus = N.ms.filter(m => (m.home === f.adv || m.away === f.adv) && lista(m, f.nosso).some(x => x[0] === f.meu));
+  if (!meus.length) return '<p class="muted small">Você ainda não enfrentou esse time neste semestre.</p>';
+  return meus.map(m => {
+    const eu = lista(m, f.nosso).find(x => x[0] === f.meu), gks = lista(m, f.nosso).filter(x => x[2] === 'g');
+    const sofri = f.papel === 'goleiro' ? (eu[4] != null ? eu[4] : gks.length === 1 ? gc(m, f.nosso) : null) : null;
+    const quem = m.ev.filter(e => (e[0] === 'G' || e[0] === 'P') && e[1] === lado(m, f.adv) && e[2]).map(e => pn(e[2]));
+    return `<div class="vs-j">${B.matchRow(m)}<div class="muted small">${f.papel === 'goleiro' ? (sofri == null ? 'gols sofridos sem confirmação' : `você sofreu ${sofri}`) : `resultado: ${resultFor(m, lado(m, f.nosso))}`}${quem.length ? ` · gols deles: ${esc(quem.join(', '))}` : ''}</div></div>`;
+  }).join('');
+}
+function arbitragem(jogo) {
+  const e = jogo && (B.D.ESC || {})[jogo.id];
+  if (!e) return '<p class="muted small">A liga ainda não divulgou quem apita. Assim que sair a arte da arbitragem, me manda que eu coloco aqui com os números do árbitro (cartões e pênaltis por jogo).</p>';
+  const nome = e[0], k = s => String(s || '').trim().toLowerCase();
+  const ms = fin.filter(m => SU[m.id] && k(SU[m.id][3]) === k(nome));
+  const y = ms.reduce((t, m) => t + m.ev.filter(x => x[0] === 'Y').length, 0), r = ms.reduce((t, m) => t + m.ev.filter(x => x[0] === 'R' || x[0] === 'Y2').length, 0), pen = ms.reduce((t, m) => t + m.ev.filter(x => x[0] === 'P').length, 0);
+  return `<p><b>${esc(nome)}</b> apita; assistentes ${esc(e.slice(1).join(' e '))}.</p>${ms.length ? `<p class="small">Em ${ms.length} jogos lidos nas súmulas: ${dec(y, ms.length)} amarelos, ${dec(r, ms.length)} vermelhos e ${dec(pen, ms.length)} pênaltis convertidos por jogo.</p>` : ''}`;
+}
+function comparativo(N, A) {
+  const l = (R) => { const ap = (3 * R.v + R.e) / (3 * R.j), f = porFase(R), t3 = f.find(x => /3º Turno/i.test(x.k)), ult = R.ult.map(m => resultFor(m, lado(m, R.c))), pu = ult.reduce((t, r) => t + (r === 'V' ? 3 : r === 'E' ? 1 : 0), 0);
+    const cart = R.P.reduce((t, p) => t + p.y + 3 * p.r, 0);
+    return [pct(3 * R.v + R.e, 3 * R.j), dec(R.gp, R.j), dec(R.gc, R.j), `${R.semSofrer}`, `${R.semMarcar}`, t3 ? `${t3.v}V ${t3.e}E ${t3.d}D` : '–', `${pu} de 15`, dec(cart, R.j)]; };
+  const n = l(N), a = l(A), rot = ['Aproveitamento', 'Gols marcados por jogo', 'Gols sofridos por jogo', 'Jogos sem sofrer gol', 'Jogos sem marcar', '3º turno', 'Pontos nos últimos 5', 'Cartões por jogo (vermelho = 3)'];
+  const melhor = [1, 1, -1, 1, -1, 0, 1, -1];
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  return `<table class="vs-t vs-cmp"><thead><tr><th></th><th>${badge(N.c)}</th><th>${badge(A.c)}</th></tr></thead><tbody>${rot.map((r, i) => { const x = num(n[i]), y = num(a[i]), bn = melhor[i] && !isNaN(x) && x !== y && (melhor[i] > 0 ? x > y : x < y), ba = melhor[i] && !isNaN(x) && x !== y && !bn;
+    return `<tr><td>${r}</td><td class="num ${bn ? 'vs-bom' : ''}">${n[i]}</td><td class="num ${ba ? 'vs-bom' : ''}">${a[i]}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function plano(f, N, A, h2h) {
+  // as 5 ideias mais fortes, em ordem, para ler no vestiário
+  const out = [], an = nm(A.c);
+  const prov = provavel(A), art = A.P.filter(p => p.g).sort((a, b) => b.g - a.g), rec = golsRecentes(A);
+  const quente = rec[0] && rec[0][1] >= 2 ? rec[0] : null;
+  if (quente) out.push(`Marcação forte no <b>${esc(pn(quente[0]))}</b>: ${quente[1]} gols nos últimos 5 jogos do ${esc(an)}.`);
+  else if (art[0]) out.push(`O artilheiro deles é o <b>${esc(pn(art[0].p))}</b> (${art[0].g} gols), mas os gols estão espalhados: marcação por zona, todo mundo atento.`);
+  const chave = A.P.filter(p => p.j >= 5 && p.nSem >= 2).sort((a, b) => (b.com - (b.sem ?? 0)) - (a.com - (a.sem ?? 0)))[0];
+  if (chave) out.push(`Tire o jogo do <b>${esc(pn(chave.p))}</b>: com ele o ${esc(an)} tem saldo ${chave.com > 0 ? '+' : ''}${dec(chave.pm, chave.j)} por jogo; sem ele, ${dec((chave.sem ?? 0) * chave.nSem, chave.nSem)}.`);
+  const gca = A.gc / A.j, gcn = N.gc / N.j;
+  if (gca >= 1.6) out.push(`A defesa do ${esc(an)} sofre ${dec(A.gc, A.j)} por jogo: finalize sempre que puder, de fora da área também.`);
+  else if (gca <= 1.2) out.push(`A defesa do ${esc(an)} é firme (${dec(A.gc, A.j)} por jogo): a chance vai ser pouca; bola parada pode decidir.`);
+  if (gcn >= 2) out.push(`O ponto fraco é atrás: vocês sofrem ${dec(N.gc, N.j)} por jogo. Final se ganha não tomando gol: linhas juntas e nada de contra-ataque.`);
+  else if (gcn <= 1.2) out.push(`A defesa de vocês é a força (${dec(N.gc, N.j)} por jogo). Jogo travado favorece vocês; não precisa se expor.`);
+  if (h2h.length) { const ul = h2h[h2h.length - 1], r = resultFor(ul, lado(ul, N.c)); out.push(`Último jogo contra eles: ${r === 'V' ? 'vitória' : r === 'E' ? 'empate' : 'derrota'} por ${gp(ul, N.c)} × ${gc(ul, N.c)} em ${fmtDate(ul.date)}. ${r === 'D' ? 'Eles vão chegar confiantes; revejam o que deu errado.' : 'Eles vão querer revanche: começo de jogo ligado.'}`); }
+  out.push(f.papel === 'goleiro' ? 'Empate vai para os pênaltis: combine com o time a ordem dos batedores antes do jogo e estude os batedores deles (abaixo).' : 'Empate vai para os pênaltis: saiba antes se você bate e de que lado.');
+  return out.slice(0, 6);
+}
+
 function painel(f) {
   const N = raioX(f.nosso), A = raioX(f.adv);
   const h2h = N.ms.filter(m => m.home === f.adv || m.away === f.adv);
@@ -98,16 +169,49 @@ function painel(f) {
     <div class="card sec"><h2>${esc(f.titulo)} · você de ${esc(f.papel)}</h2>
       <div class="vs-par">${resumo(N)}<div class="fin-x">×</div>${resumo(A)}</div>
       ${jogo ? `<p class="small">${esc(fmtDate(jogo.date))} às ${esc(jogo.time)} · <a href="#/jogo/${encodeURIComponent(jogo.id)}">página do jogo</a></p>` : ''}</div>
+    <div class="card sec vs-plano"><h2>🧠 Plano de jogo</h2><ol>${plano(f, N, A, h2h).map(t => `<li>${t}</li>`).join('')}</ol></div>
+    <div class="card sec"><h2>Lado a lado</h2><p class="muted small">Semestre inteiro. Em verde, quem leva vantagem em cada número.</p>${comparativo(N, A)}</div>
     <div class="card sec"><h2>Dicas pelos números</h2><ul class="vs-d">${dicas(f, N, A, h2h).map(([i, t]) => `<li><span>${i}</span><div>${t}</div></li>`).join('')}</ul></div>
     <div class="grid g2 sec">
-      <div class="card"><h2>Provável time do ${esc(nm(A.c))}</h2><p class="muted small">Quem mais jogou no semestre. Saldo = gols pró menos contra do time com ele em campo.</p>${tab(A)}</div>
-      <div class="card"><h2>Seu time: ${esc(nm(N.c))}</h2><p class="muted small">Mesma conta. Quem tem saldo alto está ajudando o time a vencer.</p>${tab(N)}</div>
+      <div class="card"><h2>Base recente do ${esc(nm(A.c))}</h2><p class="muted small">Quem jogou os últimos 3 jogos (inclusive a semifinal): é o time mais provável da final.</p>
+        <table class="vs-t"><thead><tr><th>Jogador</th><th title="jogos entre os últimos 3">Últ. 3</th><th>G</th><th>Saldo</th></tr></thead><tbody>${provavel(A).slice(0, 14).map(p => `<tr><td>${plink(p.p)}<div class="muted small">${esc(p.det)}</div></td><td class="num">${p.rec}/3</td><td class="num">${p.g}</td><td class="num">${p.pm > 0 ? '+' : ''}${p.pm}</td></tr>`).join('')}</tbody></table>
+        <p class="small" style="margin-top:8px"><b>Gols nos últimos 5 jogos:</b> ${golsRecentes(A).map(([p, n]) => `${esc(pn(p))} ${n}`).join(', ') || '—'}</p></div>
+      <div class="card"><h2>Duplas que funcionam no ${esc(nm(N.c))}</h2><p class="muted small">Pares que jogaram juntos 4+ vezes, pelo saldo do time com os dois em campo. Bom argumento para quem começa jogando.</p>
+        <table class="vs-t"><tbody>${duplas(N).slice(0, 8).map(d => `<tr><td>${esc(pn(d.a))} + ${esc(pn(d.b))}</td><td class="num">${d.j} j</td><td class="num">${d.sg > 0 ? '+' : ''}${d.sg}</td><td class="num">${d.v}V</td></tr>`).join('')}</tbody></table>
+        <p class="muted small" style="margin-top:6px">Piores duplas: ${duplas(N).slice(-3).reverse().map(d => `${esc(pn(d.a))} + ${esc(pn(d.b))} (${d.sg > 0 ? '+' : ''}${d.sg} em ${d.j})`).join('; ')}.</p></div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Você contra o ${esc(nm(A.c))}</h2>${vocêContra(f, N, A)}</div>
+      <div class="card"><h2>Arbitragem da final</h2>${arbitragem(jogo)}</div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Campanha por fase: ${esc(nm(A.c))}</h2>${porFase(A).map(x => `<div class="pr__l">${esc(x.k)} <b>${x.v}V ${x.e}E ${x.d}D · ${x.gp}×${x.gc}</b></div>`).join('')}</div>
+      <div class="card"><h2>Campanha por fase: ${esc(nm(N.c))}</h2>${porFase(N).map(x => `<div class="pr__l">${esc(x.k)} <b>${x.v}V ${x.e}E ${x.d}D · ${x.gp}×${x.gc}</b></div>`).join('')}</div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>Semestre inteiro: ${esc(nm(A.c))}</h2><p class="muted small">Quem mais jogou. Saldo = gols pró menos contra do time com ele em campo.</p>${tab(A)}</div>
+      <div class="card"><h2>Semestre inteiro: ${esc(nm(N.c))}</h2><p class="muted small">Mesma conta. Quem tem saldo alto está ajudando o time a vencer.</p>${tab(N)}</div>
     </div>
     <div class="card sec"><h2>Jogos contra eles neste semestre</h2>${h2h.length ? h2h.map(m => B.matchRow(m)).join('') : '<p class="muted">Ainda não se enfrentaram.</p>'}</div>
     <div class="grid g2 sec">
       <div class="card"><h2>Pênaltis: ${esc(nm(A.c))}</h2>${pens(A)}</div>
       <div class="card"><h2>Pênaltis: ${esc(nm(N.c))}</h2>${pens(N)}</div>
     </div>
+    <div class="card sec"><h2>✅ Checklist do dia (${esc(f.papel)})</h2><ul class="vs-ck">${(f.papel === 'goleiro' ? [
+      'Chegue cedo para aquecer com chutes de verdade, não só bola na mão.',
+      'Combine com os zagueiros quem marca cada atacante deles nas bolas paradas (veja a base recente acima).',
+      'Na saída de bola, jogue simples: final não é dia de arriscar passe curto pressionado.',
+      'Fale o jogo inteiro: goleiro que comanda a defesa evita gol de desatenção.',
+      'Pênaltis: decida antes, para cada batedor conhecido, se espera ou escolhe canto; nos desconhecidos, espere o máximo.',
+      'Depois de sofrer gol, reorganize a linha na hora: é quando o time mais toma o segundo.',
+    ] : [
+      'Na saída do adversário, feche a linha de passe para o ponta do seu lado.',
+      'Só suba quando o meia do seu lado puder cobrir; em final, contra-ataque decide.',
+      'Cruzamento: prefira a bola na segunda trave ou o passe para trás, não chuveirinho.',
+      'Cartão: chegue firme sem carrinho por trás; um amarelo cedo tira sua agressividade o jogo todo.',
+      'Pênaltis: diga ao coordenador antes do jogo se você bate e em qual ordem.',
+      'Hidrate no intervalo e guarde fôlego para os últimos 10 minutos, quando os jogos de final costumam se decidir.',
+    ]).map(t => `<li>${t}</li>`).join('')}</ul></div>
   </section>`;
 }
 

@@ -924,3 +924,7 @@ a[href^="#/clube/"]{white-space:nowrap}
 .vs-k .club-crest{width:28px}
 .vs-d{list-style:none;margin:0;padding:0}.vs-d li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.vs-d li:last-child{border:0}.vs-d li>span{font-size:18px}
 .vs-t{width:100%;border-collapse:collapse;font-size:13px}.vs-t th{text-align:left;color:var(--muted,#5b6577);font-weight:600;padding:4px}.vs-t td{padding:5px 4px;border-bottom:1px solid var(--line)}.vs-t .num{text-align:right;white-space:nowrap}
+.vs-plano ol{margin:0;padding-left:20px;line-height:1.5}.vs-plano li{margin:6px 0}
+.vs-cmp td:first-child{color:var(--muted,#5b6577)}.vs-cmp th{text-align:right}.vs-bom{color:#1a7f37;font-weight:700}
+.vs-j{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.vs-ck{margin:0;padding-left:18px;line-height:1.5}.vs-ck li{margin:5px 0}

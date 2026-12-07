@@ -19,8 +19,9 @@
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0]],
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1]],
     // Semifinais 05/12/2026: goleiros de bolsa que o site citou só nos comentários (Robson, 06/12) e estão na súmula
-    // Tottenham: Julio (G) e Tadeo (Gol) na súmula; sem saber quem levou o gol, nenhum dos dois conta gol sofrido nesse jogo
-    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1]],
+    // Tottenham: Thadeo jogou o jogo todo no gol (confirmado por ele em 06/12); o Julio estava presente, mas no banco
+    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1, 1]],
+    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['julio-leony-goleiro', '1', 'g', 0]],
     ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0]],
     ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3]],
     ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1]],
