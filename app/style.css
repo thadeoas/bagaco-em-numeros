@@ -931,3 +931,11 @@ a[href^="#/clube/"]{white-space:nowrap}
 .vs-ficha{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.vs-ficha:last-child{border:0}
 .vs-foto{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:#dfe6f2}
 .vs-foto--x{display:grid;place-items:center;font-weight:700;color:#173c80}
+.vs-mau{color:#b3261e;font-weight:700}
+.vs-esc{background:linear-gradient(#1f6b3a,#17552e);border-radius:14px;padding:12px 4px;display:grid;gap:12px;margin-bottom:10px}
+.vs-esc__r{display:flex;justify-content:space-around;gap:4px}
+.vs-esc__p{display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;font-size:12px;min-width:0;flex:1}
+.vs-esc__p b{background:rgba(255,255,255,.15);border-radius:8px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vs-esc__p.eu b{background:#efbf39;color:#0f254c}
+.vs-esc__p small{opacity:.85;font-size:10.5px;margin-top:2px}
+.vs-tend{width:100%;height:auto;max-height:160px}

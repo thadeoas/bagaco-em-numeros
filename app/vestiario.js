@@ -267,6 +267,115 @@ function eles(A) {
     <p class="small">Destaques deles nas súmulas: ${dl.length ? dl.map(([p, n]) => `${esc(pn(p))} ${n}×`).join(', ') : '—'}.</p>`;
 }
 
+// ======================= ANÁLISE PROFUNDA =======================
+// Impacto individual: saldo ajustado (o mesmo método da aba Testes, que é a medida que mais acerta vencedor).
+// Cada jogo diz "o time A fez X gols a mais que o B"; a regressão divide esse saldo entre os jogadores em campo,
+// descontando a força dos companheiros e dos adversários. Usa este semestre e os 3 anteriores (o jogador leva o nível dele de um time para o outro).
+const SEMS = [...new Set(matches.map(m => m.season))].sort().reverse().slice(0, 4);
+const IMP = (() => {
+  const ms = fin.filter(m => SEMS.includes(m.season) && m.hl.length >= 7 && m.al.length >= 7);
+  const ids = [...new Set(ms.flatMap(m => [...m.hl, ...m.al].map(x => x[0])))], ix = Object.fromEntries(ids.map((p, i) => [p, i]));
+  const J = ms.map(m => [m.hl.map(x => ix[x[0]]), m.al.map(x => ix[x[0]]), m.hs - m.as, m.season === SEM ? 1.5 : 1]);
+  const w = new Float64Array(ids.length), g = new Float64Array(ids.length), n = new Float64Array(ids.length);
+  for (const [h, a] of J) { for (const i of h) n[i]++; for (const i of a) n[i]++; }
+  for (let it = 0; it < 300; it++) { g.fill(0);
+    for (const [h, a, d, pe] of J) { let sh = 0, sa = 0; for (const i of h) sh += w[i]; for (const i of a) sa += w[i];
+      const e = ((sh / h.length - sa / a.length) * 11 - d) * pe, kh = e * 11 / h.length, ka = e * 11 / a.length;
+      for (const i of h) g[i] += kh; for (const i of a) g[i] -= ka; }
+    for (let i = 0; i < w.length; i++) w[i] -= 0.002 * (g[i] + 20 * w[i]); }
+  const o = {}; ids.forEach((p, i) => o[p] = { v: w[i], n: n[i] }); return o;   // gols de saldo por jogo que ele acrescenta ao time (o modelo prevê saldo = média dos w de um time − do outro, × 11)
+})();
+const imp = p => IMP[p]?.v ?? 0, impN = p => IMP[p]?.n ?? 0;
+const sinal = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',');
+const linhaDe = det => /goleiro/i.test(det) ? 'G' : /zagueiro|lateral|defensor/i.test(det) ? 'D' : /volante|meia|meio/i.test(det) ? 'M' : /atacante/i.test(det) ? 'A' : 'M';
+
+// ---------- escalação sugerida pelos números ----------
+function escalacao(f, N) {
+  const ul = provavel(N, 4).map(p => p.p), base = N.P.filter(p => ul.includes(p.p) || p.j >= Math.ceil(N.j * 0.5));
+  const gol = base.filter(p => linhaDe(p.det) === 'G').sort((a, b) => (b.p === f.meu && f.papel === 'goleiro') - (a.p === f.meu && f.papel === 'goleiro') || b.j - a.j)[0];
+  const linha = base.filter(p => linhaDe(p.det) !== 'G').sort((a, b) => imp(b.p) - imp(a.p));
+  const vagas = { D: 4, M: 4, A: 2 }, tit = { D: [], M: [], A: [] }, usados = new Set(), poe = (l, p) => { tit[l].push(p); usados.add(p.p); };
+  // defesa: 2 zagueiros e 2 laterais quando a posição é conhecida
+  const sub = { Z: p => /zagueiro/i.test(p.det), L: p => /lateral/i.test(p.det) };
+  for (const k of ['Z', 'L']) for (const p of linha.filter(sub[k]).slice(0, 2)) poe('D', p);
+  for (const p of linha) { const l = linhaDe(p.det); if (!usados.has(p.p) && tit[l].length < vagas[l]) poe(l, p); }
+  for (const l of ['D', 'M', 'A']) for (const p of linha) { if (tit[l].length >= vagas[l]) break; if (!usados.has(p.p)) poe(l, p); }
+  tit.D.sort((a, b) => (/lateral/i.test(b.det) - /lateral/i.test(a.det)));   // laterais nas pontas
+  if (tit.D.length === 4 && /lateral/i.test(tit.D[1].det)) tit.D = [tit.D[0], tit.D[2], tit.D[3], tit.D[1]];
+  const banco = linha.filter(p => !usados.has(p.p));
+  const chip = p => `<div class="vs-esc__p ${p.p === f.meu ? 'eu' : ''}"><b>${esc(pn(p.p))}</b><small>${esc(p.det)} · ${sinal(imp(p.p))}</small></div>`;
+  return `<div class="vs-esc"><div class="vs-esc__r">${tit.A.map(chip).join('')}</div><div class="vs-esc__r">${tit.M.map(chip).join('')}</div><div class="vs-esc__r">${tit.D.map(chip).join('')}</div><div class="vs-esc__r">${gol ? chip(gol) : ''}</div></div>
+    <p class="small"><b>Entram no 2º tempo:</b> ${banco.slice(0, 6).map(p => `${esc(pn(p.p))} (${sinal(imp(p.p))})`).join(', ') || '—'}.</p>
+    <p class="muted small">4-4-2 só com quem jogou os últimos 4 jogos ou metade do semestre. O número é o impacto individual: gols de saldo por jogo que o jogador acrescenta ao time, descontando companheiros e adversários (últimos 4 semestres). É sugestão de números para conversar com o coordenador; posição e entrosamento valem mais na hora.</p>`;
+}
+// ---------- elo fraco e força deles, pelo impacto individual ----------
+function eloFraco(A) {
+  const reg = A.P.filter(p => p.j >= Math.ceil(A.j * 0.4) && linhaDe(p.det) !== 'G' && impN(p.p) >= 8);
+  const por = l => reg.filter(p => linhaDe(p.det) === l).sort((a, b) => imp(a.p) - imp(b.p));
+  const lin = { D: 'defesa', M: 'meio', A: 'ataque' };
+  const fracos = ['D', 'M'].map(l => por(l)[0]).filter(Boolean), fortes = reg.slice().sort((a, b) => imp(b.p) - imp(a.p)).slice(0, 3);
+  return `<p class="small"><b>Onde atacar:</b> ${fracos.map(p => `${esc(pn(p.p))} (${esc(lin[linhaDe(p.det)])}, ${sinal(imp(p.p))})`).join(' e ') || '—'}. São os titulares deles com pior impacto: quando a bola passa por eles, o time sofre.</p>
+    <p class="small"><b>Quem carrega o time:</b> ${fortes.map(p => `${esc(pn(p.p))} (${esc(p.det)}, ${sinal(imp(p.p))})`).join(', ')}. Tirar a bola desses é tirar o time deles do jogo.</p>
+    <table class="vs-t"><thead><tr><th>Titulares deles</th><th>Impacto</th></tr></thead><tbody>${reg.sort((a, b) => imp(b.p) - imp(a.p)).map(p => `<tr><td>${plink(p.p)} <span class="muted small">${esc(p.det)}</span></td><td class="num ${imp(p.p) > 0.1 ? 'vs-bom' : imp(p.p) < -0.1 ? 'vs-mau' : ''}">${sinal(imp(p.p))}</td></tr>`).join('')}</tbody></table>`;
+}
+// ---------- adversários em comum ----------
+function emComum(N, A) {
+  const nome = c => nm(c);
+  const rivais = [...new Set([...N.ms, ...A.ms].flatMap(m => [m.home, m.away]))].filter(c => c !== N.c && c !== A.c);
+  const res = (R, c) => { const l = R.ms.filter(m => m.home === c || m.away === c); if (!l.length) return null; const v = l.filter(m => gp(m, R.c) > gc(m, R.c)).length, e = l.filter(m => gp(m, R.c) === gc(m, R.c)).length; return { v, e, d: l.length - v - e, gp: l.reduce((t, m) => t + gp(m, R.c), 0), gc: l.reduce((t, m) => t + gc(m, R.c), 0), pts: 3 * v + e, j: l.length }; };
+  const linhas = rivais.map(c => ({ c, n: res(N, c), a: res(A, c) })).filter(x => x.n && x.a);
+  const tn = linhas.reduce((t, x) => t + x.n.pts, 0), ta = linhas.reduce((t, x) => t + x.a.pts, 0), tj = linhas.reduce((t, x) => t + x.n.j, 0), tja = linhas.reduce((t, x) => t + x.a.j, 0);
+  const fmt = r => `${r.v}V ${r.e}E ${r.d}D · ${r.gp}×${r.gc}`;
+  return `<table class="vs-t"><thead><tr><th>Contra</th><th>${esc(nm(N.c))}</th><th>${esc(nm(A.c))}</th></tr></thead><tbody>${linhas.map(x => `<tr><td>${badge(x.c)} ${esc(nome(x.c))}</td><td class="num ${x.n.pts / x.n.j > x.a.pts / x.a.j ? 'vs-bom' : ''}">${fmt(x.n)}</td><td class="num ${x.a.pts / x.a.j > x.n.pts / x.n.j ? 'vs-bom' : ''}">${fmt(x.a)}</td></tr>`).join('')}</tbody></table>
+    <p class="small">Contra os mesmos adversários: ${esc(nm(N.c))} fez ${pct(tn, 3 * tj)} dos pontos; ${esc(nm(A.c))}, ${pct(ta, 3 * tja)}. ${Math.abs(tn / tj - ta / tja) < 0.2 ? 'Equilíbrio.' : tn / tj > ta / tja ? 'Vocês foram melhores contra os mesmos rivais.' : 'Eles foram melhores contra os mesmos rivais.'}</p>`;
+}
+// ---------- tendência: saldo acumulado jogo a jogo ----------
+function tendencia(N, A) {
+  const serie = R => { let t = 0; return R.ms.map(m => (t += gp(m, R.c) - gc(m, R.c))); };
+  const sn = serie(N), sa = serie(A), all = [...sn, ...sa, 0], mn = Math.min(...all), mx = Math.max(...all), W = 320, H = 110, n = Math.max(sn.length, sa.length);
+  const xy = (s, i) => `${(i / Math.max(1, n - 1)) * W},${H - ((s - mn) / (mx - mn || 1)) * H}`;
+  const pl = (s, cor) => `<polyline fill="none" stroke="${cor}" stroke-width="3" points="${s.map((v, i) => xy(v, i)).join(' ')}"/>`;
+  const ult = (R, k) => { const l = R.ms.slice(-k); return l.reduce((t, m) => t + gp(m, R.c) - gc(m, R.c), 0); };
+  return `<svg viewBox="-6 -6 ${W + 12} ${H + 12}" class="vs-tend"><line x1="0" x2="${W}" y1="${H - ((0 - mn) / (mx - mn || 1)) * H}" y2="${H - ((0 - mn) / (mx - mn || 1)) * H}" stroke="#bbb" stroke-dasharray="4 4"/>${pl(sa, '#b3261e')}${pl(sn, '#173c80')}</svg>
+    <div class="muted small"><span style="color:#173c80">■</span> ${esc(nm(N.c))} · <span style="color:#b3261e">■</span> ${esc(nm(A.c))} · saldo de gols somado jogo a jogo</div>
+    <p class="small">Últimos 5 jogos: ${esc(nm(N.c))} saldo ${ult(N, 5) > 0 ? '+' : ''}${ult(N, 5)}; ${esc(nm(A.c))} ${ult(A, 5) > 0 ? '+' : ''}${ult(A, 5)}. ${ult(N, 5) - ult(A, 5) >= 3 ? 'Vocês chegam em fase muito melhor.' : ult(A, 5) - ult(N, 5) >= 3 ? 'Eles chegam em fase melhor.' : 'Fases parecidas.'}</p>`;
+}
+// ---------- ranking na liga e jogos apertados ----------
+function ranking(N, A) {
+  const cat = B.D.C[N.c]?.[1], times = [...new Set(fin.filter(m => m.season === SEM && m.cat === cat).flatMap(m => [m.home, m.away]))].map(raioX);
+  const pos = (R, k, asc) => 1 + times.filter(t => asc ? t[k] / t.j < R[k] / R.j : t[k] / t.j > R[k] / R.j).length;
+  const ap = R => { const l = R.ms.filter(m => Math.abs(gp(m, R.c) - gc(m, R.c)) <= 1); const v = l.filter(m => gp(m, R.c) > gc(m, R.c)).length, e = l.filter(m => gp(m, R.c) === gc(m, R.c)).length; return `${v}V ${e}E ${l.length - v - e}D em ${l.length} jogos decididos por 1 gol ou empatados`; };
+  const gol = R => { const l = R.ms.filter(m => gp(m, R.c) + gc(m, R.c) >= 4).length; return `${l} de ${R.j} jogos com 4+ gols`; };
+  return `<table class="vs-t"><thead><tr><th>Entre os ${times.length} da ${esc(cat)}</th><th>${esc(nm(N.c))}</th><th>${esc(nm(A.c))}</th></tr></thead><tbody>
+    <tr><td>Ataque (gols por jogo)</td><td class="num">${pos(N, 'gp')}º</td><td class="num">${pos(A, 'gp')}º</td></tr>
+    <tr><td>Defesa (sofridos por jogo)</td><td class="num">${pos(N, 'gc', true)}º</td><td class="num">${pos(A, 'gc', true)}º</td></tr></tbody></table>
+    <p class="small"><b>Jogo apertado:</b> ${esc(nm(N.c))} ${ap(N)}; ${esc(nm(A.c))} ${ap(A)}.</p>
+    <p class="small"><b>Jogo aberto:</b> ${esc(nm(N.c))} ${gol(N)}; ${esc(nm(A.c))} ${gol(A)}. ${(N.gp + N.gc) / N.j + (A.gp + A.gc) / A.j > 7 ? 'A tendência é de jogo com muitos gols: não se desesperem se tomarem o primeiro.' : 'A tendência é de jogo de poucos gols: o primeiro gol pesa muito.'}</p>`;
+}
+// ---------- quem está em forma no seu time (últimos 5 jogos) ----------
+function emForma(N) {
+  const ul = N.ms.slice(-5), o = {};
+  for (const m of ul) { const sg = gp(m, N.c) - gc(m, N.c); for (const [p] of lista(m, N.c)) { const x = o[p] ||= { p, j: 0, sg: 0, g: 0 }; x.j++; x.sg += sg; }
+    for (const [k, s, p] of m.ev) if ((k === 'G' || k === 'P') && s === lado(m, N.c) && o[p]) o[p].g++; }
+  const l = Object.values(o).filter(x => x.j >= 3).sort((a, b) => b.sg / b.j - a.sg / a.j || b.g - a.g);
+  return `<table class="vs-t"><thead><tr><th>Últimos 5 jogos</th><th>J</th><th>G</th><th>Saldo</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(pn(x.p))}</td><td class="num">${x.j}</td><td class="num">${x.g}</td><td class="num">${x.sg > 0 ? '+' : ''}${x.sg}</td></tr>`).join('')}</tbody></table>`;
+}
+// ---------- guia de pênaltis ----------
+const guiaPenaltis = papel => `<ul class="vs-ck">${(papel === 'goleiro' ? [
+  'Espere o máximo antes de cair. Estudos com pênaltis profissionais mostram que o goleiro quase sempre pula antes da batida, e o batedor experiente bate no lado contrário.',
+  'Batedor destro que bate de chapa tende a mandar no canto esquerdo do goleiro (o natural dele); canhoto, no direito. Na dúvida, esse é o lado mais provável.',
+  'Batedor que corre reto e rápido costuma bater forte e no alto; quem corre devagar e de lado costuma colocar no canto.',
+  'Ficar parado no meio defende a bola "cavada" e a chutada no meio, que são comuns quando o batedor está nervoso.',
+  'Demore para se posicionar e olhe nos olhos do batedor: quanto mais tempo ele pensa, maior a chance de erro.',
+  'Anote (ou combine com alguém do banco) o canto de cada batedor durante a disputa: batedor costuma repetir.',
+] : [
+  'Escolha o canto antes de pegar a bola e não mude: indecisão é o maior motivo de erro.',
+  'Bola rasteira e no canto é a mais segura. No alto rende mais, mas erra mais.',
+  'Corrida curta e firme. Olhe para a bola na hora da batida, não para o goleiro.',
+  'Os batedores que mais confiam vão primeiro: em disputa curta, errar as duas primeiras pesa demais.',
+  'Quem não está bem no dia não deve bater, mesmo que seja o bom batedor do time.',
+]).map(t => `<li>${t}</li>`).join('')}</ul><p class="muted small">Dicas gerais de futebol, não são números da turma.</p>`;
+
 function painel(f) {
   const N = raioX(f.nosso), A = raioX(f.adv);
   const h2h = N.ms.filter(m => m.home === f.adv || m.away === f.adv);
@@ -305,6 +414,15 @@ function painel(f) {
       <div class="card"><h2>Goleiro deles</h2>${goleiroDeles(A)}<h3 style="margin-top:14px">Quem do ${esc(nm(N.c))} já marcou neles</h3><p class="small">${nossosCarrascos(N, A)}</p>
         <h3 style="margin-top:14px">Suspensos</h3>${suspensos(N, A)}</div>
     </div>
+    <div class="card sec"><h2>📋 Escalação sugerida pelos números: ${esc(nm(N.c))}</h2>${escalacao(f, N)}</div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>🎯 Onde o ${esc(nm(A.c))} é fraco</h2>${eloFraco(A)}</div>
+      <div class="card"><h2>📈 Tendência no semestre</h2>${tendencia(N, A)}<h3 style="margin-top:14px">Quem está em forma no ${esc(nm(N.c))}</h3>${emForma(N)}</div>
+    </div>
+    <div class="grid g2 sec">
+      <div class="card"><h2>🤝 Contra os mesmos adversários</h2>${emComum(N, A)}</div>
+      <div class="card"><h2>🏅 Lugar na liga e tipo de jogo</h2>${ranking(N, A)}</div>
+    </div>
     <div class="card sec"><h2>🕵️ Os mais perigosos do ${esc(nm(A.c))}</h2><p class="muted small">Pesa gols no semestre, gols contra vocês, destaques e o quanto o time muda com ele em campo.</p>${fichas(N, A, f)}</div>
     <div class="grid g2 sec">
       <div class="card"><h2>Quem cresce em mata-mata: ${esc(nm(A.c))}</h2>${mataMata(A)}</div>
@@ -330,6 +448,7 @@ function painel(f) {
       <div class="card"><h2>Pênaltis: ${esc(nm(A.c))}</h2>${pens(A)}</div>
       <div class="card"><h2>Pênaltis: ${esc(nm(N.c))}</h2>${pens(N)}</div>
     </div>
+    <div class="card sec"><h2>🥅 Guia de pênaltis (${f.papel === 'goleiro' ? 'para você no gol' : 'para quem vai bater'})</h2>${guiaPenaltis(f.papel)}</div>
     <div class="card sec"><h2>✅ Checklist do dia (${esc(f.papel)})</h2><ul class="vs-ck">${(f.papel === 'goleiro' ? [
       'Chegue cedo para aquecer com chutes de verdade, não só bola na mão.',
       'Combine com os zagueiros quem marca cada atacante deles nas bolas paradas (veja a base recente acima).',
