@@ -4,7 +4,7 @@
    Quando algum goleiro do jogo tem gols sofridos informados, só esses goleiros contam aquele jogo. */
 (function () {
   const D = window.BAGACO; if (!D) return;
-  const JOGADORES = { 'tadeo-goleiro': 'Tadeo - Goleiro' };
+  const JOGADORES = { 'tadeo-goleiro': 'Tadeo - Goleiro', 'jefferson-goleiro': 'Jefferson - Goleiro', 'diego-goleiro': 'Diego - Goleiro' };
   const ESCALACOES = [
     // Tadeo (Tadeu/Thadeo) no Tottenham Master, 2º semestre de 2026, conferido nas súmulas
     ['tottenham-master-arsenal-master-2026-07-25', 'h', ['tadeo-goleiro', '01', 'g', 1, 0]],
@@ -18,6 +18,12 @@
     // Chelsea 2 x 1 Arsenal (26/09): Tadeo e Cacu dividiram o gol, cada um meio tempo; o gol sofrido foi com o Cacu
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0]],
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1]],
+    // Semifinais 05/12/2026: goleiros de bolsa que o site citou só nos comentários (Robson, 06/12) e estão na súmula
+    // Tottenham: Julio (G) e Tadeo (Gol) na súmula; sem saber quem levou o gol, nenhum dos dois conta gol sofrido nesse jogo
+    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1]],
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0]],
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3]],
+    ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1]],
   ];
   // Destaque do jogo e arbitragem lidos das fotos das súmulas (escritos à mão: pode haver erro de leitura)
   // jogo: [nome escrito, lado do time (h/a), jogador, árbitro, [assistentes]]
