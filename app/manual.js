@@ -117,6 +117,11 @@
     'tottenham-master-chelsea-master-2026-12-05': ['Renan', 'Damaceno', 'Douglas'],
     'manchester-city-sênior-everton-sênior-2026-12-05': ['Tots', 'Maurinho', 'Augusto'],
     'burnley-master-arsenal-master-2026-12-05': ['Tots', 'Augusto', 'Maurinho'],
+    // Finais 12/12/2026 (arte da arbitragem da liga)
+    'tottenham-master-arsenal-master-2026-12-12': ['Tots', 'Douglas', 'Damaceno'],
+    'manchester-united-sênior-manchester-city-sênior-2026-12-12': ['Tots', 'Douglas', 'Damaceno'],
+    // Chelsea x Burnley Master (disputa de 3º lugar, 12/12 13h30): jogo ainda não apareceu no site oficial em 13/12; id a confirmar quando o scraper pegar
+    'chelsea-master-burnley-master-2026-12-12': ['Douglas', 'Alexandre', 'Tots'],
   });
   Object.assign(D.P, JOGADORES);
   D.P['tadeo-goleiro'] = 'Thadeo - Goleiro';
