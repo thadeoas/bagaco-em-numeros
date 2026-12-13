@@ -25,6 +25,9 @@
     ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0]],
     ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3]],
     ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1]],
+    // Final 12/12/2026: Thadeo jogou o jogo todo no gol (confirmado por ele); Julio ficou no banco
+    ['tottenham-master-arsenal-master-2026-12-12', 'h', ['tadeo-goleiro', '01', 'g', 1, 1]],
+    ['tottenham-master-arsenal-master-2026-12-12', 'h', ['julio-leony-goleiro', '1', 'g', 0]],
   ];
   // Destaque do jogo e arbitragem lidos das fotos das súmulas (escritos à mão: pode haver erro de leitura)
   // jogo: [nome escrito, lado do time (h/a), jogador, árbitro, [assistentes]]
