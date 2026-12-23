@@ -82,6 +82,15 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - Saíram: Distribuição 2027 (`diretoria.js` agora só mostra um aviso), Vestiário, Preleção, `impacto.js`, a resposta de quem joga em 2027 e as notas do "Modo FIFA", que virou "Time em campo".
 - A ferramenta completa continua existindo fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta: o repositório é público e o `conferir.mjs` reprova.
 
+## Atleta que pede para sair do app (23/12/2026)
+
+- **Como usar**: no GitHub, Settings → Secrets and variables → Actions → New repository secret, nome `OCULTAR_ATLETAS`, valor com os ids separados por vírgula ou espaço (o id é o fim do endereço da página do atleta, `#/jogador/<id>`). Depois, em Actions, rodar "Publicar app". O segredo guardado não pode ser lido de volta: anotar a lista fora do repositório, porque para mudar é preciso escrever a lista inteira de novo. Para voltar atrás, tirar o id e publicar.
+- **Como funciona**: `ferramentas/ocultar.mjs` roda só na publicação e troca os dados na cópia que vai ao ar. O repositório não muda, o robô atualiza à vontade e o atleta não volta. Quem tem cadastro de linha e de goleiro (`D.MESMA`) sai dos dois. Se um id não existe ou se sobra o nome em algum arquivo, a publicação para e o app fica como estava.
+- **O que fica**: placar, gols, cartões e tabelas não mudam. No jogo aparece "Atleta reservado", sem link; nas listas, na busca e nos recordes ele não aparece.
+- **LIMITE: não é sigilo.** Isso tira do app. O nome continua nos dados deste repositório público e no histórico dele, continua no site oficial, e quem comparar o app com o repositório descobre quem foi.
+- **O que conferir com os olhos**: as fotos (súmula, artes de destaques, álbuns) vêm do site e podem mostrar o nome. Texto com o nome civil que o cadastro não tem, apelido solto ou só o primeiro nome (Avisos, Quem faz parte, notícias, comentários) também pode ficar.
+- Teste: `node ferramentas/testar-ocultar.mjs` (aceita ids para testar outros atletas).
+
 ## Presença por link (23/12/2026)
 
 - `app/presenca.js`: `#/presenca` (minhas listas e criar), `#/presenca/<time>` (jogador, sem login), o mesmo com `?chave=` (coordenador; a chave sai do endereço e fica no aparelho) e `#/presenca/exemplo` (só no aparelho, para demonstrar).
