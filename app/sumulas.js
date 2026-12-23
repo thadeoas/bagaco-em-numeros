@@ -112,7 +112,7 @@ function arbitro(q, lidos, k) {
 // ---------- Resumo da rodada para o WhatsApp ----------
 const gols = (m, side) => {
   const c = {};
-  for (const [k, l, p, x] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = p ? B.pcurto(p) + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
+  for (const [k, l, p, , res] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = res ? 'Atleta reservado' : p ? B.pcurto(p) + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
   return Object.entries(c).map(([n, q]) => n + (q > 1 ? ` ${q}x` : '')).join(', ');
 };
 const textoRodada = data => {
@@ -129,7 +129,7 @@ const textoRodada = data => {
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
       if (ga) s += `  ⚽ ${cname(m.away)}: ${ga}\n`;
-      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? B.pcurto(e[2]) : '?');
+      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? B.pcurto(e[2]) : e[4] ? 'Atleta reservado' : '?');
       if (verm.length) s += `  🟥 ${verm.join(', ')}\n`;
       const su = SU[m.id]; if (su?.[0]) s += `  ⭐ Destaque: ${su[2] ? B.pcurto(su[2]) : su[0]}\n`;
     }
@@ -205,8 +205,8 @@ PAGES.conferir = () => {
   const semLeitura = fin.filter(m => m.date >= '2024-02-01' && !SU[m.id]).sort((a, b) => b.date.localeCompare(a.date));
   // temporada atual: gols sem autor e times sem goleiro na escalação
   const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
-  const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
-  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && (e[2] || e[4])).length; return g('h') < m.hs || g('a') < m.as; });
+  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.todos?.[0] || m.hl], ['a', m.todos?.[1] || m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
   // em qualquer semestre: mais gols lançados do que o placar (erro no site)
   const aMais = fin.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s).length; return g('h') > m.hs || g('a') > m.as; });
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;

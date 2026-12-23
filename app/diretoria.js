@@ -8,7 +8,7 @@ const guardado = () => { const o = {}; try { for (const k of CHAVES) { const v =
 const aviso = titulo => {
   const tem = Object.keys(guardado()).length;
   $('#app').innerHTML = `<div class="hero"><div><h1>${titulo}</h1></div></div>
-    <div class="card sec"><p>Esta área saiu do app público, porque o endereço abria sem senha.</p>
+    <div class="card sec"><p>Esta área não está disponível no app.</p>
     ${tem ? `<p>O que você fez neste aparelho continua guardado. Salve o arquivo e mande para o Thadeo, só para ele: o arquivo tem as notas que você deu.</p>
     <div class="filters"><button class="btn on" id="dirSalvar">Salvar meu arquivo</button><a class="btn" href="#/">Ir para o Início</a></div>` : '<div class="filters"><a class="btn" href="#/">Ir para o Início</a></div>'}</div>`;
   if (tem) $('#dirSalvar').onclick = () => {
