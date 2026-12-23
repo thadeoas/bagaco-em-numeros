@@ -149,3 +149,12 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Letras**: mínimo de 12px no app; nas cartas do modo FIFA, 10,5px no celular e 11px no computador. O Modo reunião tem tamanhos próprios, maiores a partir de 1800px de largura (TV).
 - **Título por jogador** (confirmado pelo Thadeo em 23/12/2026): só conta para quem terminou o semestre no time campeão, ou seja, o time do último jogo dele naquele semestre e categoria. Jogo de bolsa não conta como time (marca `1` no fim da linha em `ESCALACOES`, `manual.js`). Para voltar à regra antiga (todos que jogaram pelo campeão), trocar `CRITERIO_TITULO` em `features.js` para `'qualquer'`.
 - **Suspensos** (`cartoes` em `site.js`, 23/12/2026): refeito pelo art. 36 do Regulamento e art. 27 do Código. Conta por jogos do time do atleta, 5º amarelo mais vermelho = 2 jogos, o que sobra passa para o campeonato seguinte, e o expulso fica na lista "a confirmar" até voltar a uma escalação. As penas da Comissão não estão nos dados.
+
+## Conferência completa com o site e as súmulas (23/12/2026)
+- As 945 páginas de jogo do site foram relidas e batem com o app em placar, data, gols, cartões, escalações e pênaltis. A exceção é Chelsea 3 x 0 Burnley Master (3º lugar, 12/12/2026), que o site publicou sem data nem hora.
+- As 67 tabelas de classificação do site batem com o app, agora também nos pontos. Dois casos ficam diferentes por causa do site: na 1ª fase da Sênior de 2023 ele conta um Alemanha 2 x 0 França a mais, e o 3º turno Master do 1º semestre de 2026 está incompleto.
+- **Bônus de turno:** o valor oficial de cada tabela está em `D.BONUS` (`manual.js`). Turno que não está ali segue o art. 34: 1º e 2º do 1º e do 2º turno levam 1 ponto cada, só para o 3º turno. O 2º turno começa do zero.
+- **2º semestre de 2020:** a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota (`pontosDe` em `features.js`).
+- **Gols de bolsa:** 4 que o robô não reconhecia estão em `manual.js`. A artilharia do Início não conta gol de bolsa, igual à oficial.
+- **Goleiro de bolsa citado só no comentário** aparece na página do jogo, sem entrar na conta de jogos do atleta (`goleiroBolsa` em `app.js`).
+- As diferenças entre a foto da súmula e o site não mudam o app sem o ok do Thadeo. A lista fica fora do repositório, com ele.

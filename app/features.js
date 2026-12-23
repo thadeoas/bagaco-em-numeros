@@ -8,23 +8,25 @@ const clink = (s, t, showBadge = true) => `<a href="#/clube/${encodeURIComponent
 const fin = matches.filter(m => m.fin && m.hs != null);
 
 // ---------- Classificação ----------
+// No 2º semestre de 2020 a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota (tabelas oficiais do site).
+const pontosDe = season => season === '2020-2º sem' ? [3, 2, 1] : [3, 1, 0];
 function standings(ms) {
-  const t = {};
+  const t = {}, [pv, pe, pd] = pontosDe(ms[0]?.season);
   for (const m of ms) {
     if (!m.fin || m.hs == null) continue;
     for (const [c, g, s] of [[m.home, m.hs, m.as], [m.away, m.as, m.hs]]) {
       const o = t[c] ||= { c, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0 };
       o.j++; o.gp += g; o.gc += s;
-      if (g > s) { o.v++; o.pts += 3; } else if (g === s) { o.e++; o.pts++; } else o.d++;
+      if (g > s) { o.v++; o.pts += pv; } else if (g === s) { o.e++; o.pts += pe; } else { o.d++; o.pts += pd; }
     }
   }
   return Object.values(t).map(o => ({ ...o, sg: o.gp - o.gc }))
     .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
 }
-// Bônus de turno (Regulamento do 2º sem 2026, conferido com a tabela oficial do site em 07/12/2026):
-// quem termina em 1º ou 2º num turno ganha 1 ponto em cada turno seguinte, e o bônus acumula
-// (ex.: 1º no 1º turno e 2º no 2º turno = começa o 3º turno com 2 pontos). Empate total: confronto direto no turno.
-// Vale para todos os semestres (confirmado pelo Thadeo em 07/12/2026: o bônus sempre existiu).
+// Bônus de turno (Regulamento do 2º sem 2026, art. 34): 1º e 2º do 1º e do 2º turno ganham 1 ponto cada,
+// só para o 3º turno, e o bônus acumula (1º no 1º turno e 2º no 2º = começa o 3º com 2 pontos).
+// O 2º turno começa do zero. Empate total: confronto direto no turno.
+// Semestres antigos tiveram outras contas: nesses vale o bônus da tabela oficial, gravado em D.BONUS (manual.js).
 const turnoN = c => +(((c || '').match(/(\d)º\s*Turno/i) || [])[1] || 0);
 function tabelaTurno(ms, bonus = {}) {
   const st = standings(ms).map(o => ({ ...o, bonus: bonus[o.c] || 0, pts: o.pts + (bonus[o.c] || 0) }));
@@ -33,10 +35,13 @@ function tabelaTurno(ms, bonus = {}) {
   return st.sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || h2h(a, b));
 }
 function bonusTurno(season, cat, comp) {
-  const bonus = {};
-  const n = turnoN(comp), comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turnoN(m.comp)).map(m => m.comp))].sort((a, b) => turnoN(a) - turnoN(b));
+  const oficial = (B.D.BONUS || {})[comp];
+  if (oficial) return { ...oficial };
+  const bonus = {}, n = turnoN(comp);
+  if (n !== 3) return bonus;
+  const comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turnoN(m.comp)).map(m => m.comp))].sort((a, b) => turnoN(a) - turnoN(b));
   for (const c of comps) { if (turnoN(c) >= n) break;
-    tabelaTurno(matches.filter(m => m.comp === c), { ...bonus }).slice(0, 2).forEach(o => bonus[o.c] = (bonus[o.c] || 0) + 1); }
+    tabelaTurno(matches.filter(m => m.comp === c), bonusTurno(season, cat, c)).slice(0, 2).forEach(o => bonus[o.c] = (bonus[o.c] || 0) + 1); }
   return bonus;
 }
 B.bonusTurno = bonusTurno; B.tabelaTurno = tabelaTurno;
@@ -159,20 +164,20 @@ PAGES.tabelas = q => {
   const cols = [
     { k: 'c', h: 'Clube', f: r => clink(r.c, season), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
-    { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts - (r.bonus || 0), 3 * r.j), sort: false },
+    { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j), sort: false },
   ];
   const alvo = $('#tabC');
   if (fase === 'geral') {
     alvo.insertAdjacentHTML('beforebegin', '');
     table(cols, zero(campaign(season, cat)), { sortKey: null })(alvo);
-    alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.</p>');
+    alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.' + (season === '2020-2º sem' ? ' Neste semestre a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota.' : '') + '</p>');
   } else if (fase === 'mm') {
     alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
   } else {
     const c = turnos[+fase.slice(1)];
     const bon = bonusTurno(season, cat, c);
-    table(cols.map(x => x.k === 'c' ? { ...x, f: r => clink(r.c, season) + (r.bonus ? ` <span class="muted small" title="bônus por 1º/2º lugar em turno anterior">+${r.bonus}</span>` : '') } : x), tabelaTurno(ms.filter(m => m.comp === c), bon), { sortKey: null })(alvo);
-    if (Object.keys(bon).length) alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">+N = pontos de bônus do regulamento: 1 ponto por cada turno anterior terminado em 1º ou 2º. Os pontos já incluem o bônus, como na tabela oficial.</p>');
+    table(cols.map(x => x.k === 'c' ? { ...x, f: r => clink(r.c, season) + (r.bonus ? ` <span class="muted small" title="bônus por 1º ou 2º lugar em turno anterior">+${r.bonus}</span>` : '') } : x), tabelaTurno(ms.filter(m => m.comp === c), bon), { sortKey: null })(alvo);
+    if (Object.keys(bon).length) alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">+N = pontos de bônus de turnos anteriores (1º e 2º lugares). Os pontos já incluem o bônus, como na tabela oficial.</p>');
     const jogos = ms.filter(m => m.comp === c).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     alvo.insertAdjacentHTML('beforeend', `<details class="tab__jogos"><summary>Jogos do ${esc(curto(c).toLowerCase())} (${jogos.length})</summary>${jogos.map(matchRow).join('')}</details>`);
   }
