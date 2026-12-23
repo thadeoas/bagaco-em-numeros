@@ -1048,3 +1048,6 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .camp-t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 16px Montserrat, sans-serif; margin: 3px 0; }
 .camp-t a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 @media (max-width: 760px) { #tch { display: none; } .camp-l { display: block; } }
+
+/* Time em campo: sem o quadro da nota, os três quadros dividem a linha */
+@media (min-width: 761px) { .ffin .f27__hud { grid-template-columns: 2fr 1fr 1fr; } }

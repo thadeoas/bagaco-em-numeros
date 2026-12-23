@@ -59,22 +59,11 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 ## Estado em 04/12/2026 (para quem abrir uma sessão nova)
 
 - **Repositório**: github.com/thadeoas/bagaco-em-numeros, publicado em https://thadeoas.github.io/bagaco-em-numeros/ (GitHub Pages). A cada mudança, trocar o nome do cache em `app/sw.js` (`bagaco-vNN`).
-- **Arquivos do app**: `app.js`, `features.js`, `site.js`, `conteudo.js`, `diretoria.js` (Distribuição 2027), `simulador.js`, `sumulas.js` (destaques, árbitros, resumo da rodada), `avisos.js` (Avisos da liga), `manual.js` (correções e leituras das súmulas), `posicoes.js`.
+- **Arquivos do app**: `app.js`, `features.js`, `site.js`, `conteudo.js`, `diretoria.js` (aviso de que a área saiu), `simulador.js`, `sumulas.js` (destaques, árbitros, resumo da rodada), `avisos.js` (Avisos da liga), `manual.js` (correções e leituras das súmulas), `posicoes.js`.
 - **Súmulas**: as leituras ficam em `app/manual.js`, em `D.SU` (jogo → [destaque escrito, lado h/a, id do jogador, árbitro, [assistentes]]). **Todas as súmulas em foto do site estão lidas** (489 jogos, de fev/2024 até 28/11/2026). Antes de fev/2024 o site não tem foto de súmula (só bandeiras e escudos), então não há o que ler. Daqui para frente, só as rodadas novas: ler a foto de cada jogo e acrescentar em `D.SU` (bloco do 2º sem 2026 ou um bloco novo). Sempre `git pull --rebase` antes de publicar.
 - **Arbitragem escalada**: `D.ESC` em `manual.js` (preencher a cada rodada a partir da arte da liga).
 - **Pendências de nomes**: "Maurinho" (árbitro) ainda sem saber se é Mauricinho ou Mauro; "Rodrigo" e "Rodrigão" separados.
-- **Distribuição 2027**: notas, espinhas, regras, versões e versão final sincronizam pela planilha "Bagaço – Diretoria 2027" (Apps Script). Endereço e código da planilha **não** vão para o repositório.
 - **Próximos passos combinados**: inscrições 2027 por link (alimenta o Montador), piloto automático semanal (testes + súmulas novas), divulgação do app (QR code), conversa com a nova Diretoria sobre tornar o app oficial, lista "Conferir" das leituras.
-
-## Modo FIFA (aba 3. Times → ⚽ Campo), 04/12/2026
-
-Campo com formação (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 4-5-1), 11 titulares como cartas (nota = média dos avaliadores ou sugestão pelos números), banco, carta do atleta ao tocar e troca pelo botão 🔄 Trocar de lugar. "Escalar automático" põe o melhor de cada posição. Posição em vermelho = improvisado. A escalação fica em `st.campo` (chave `campo`, sincroniza pela planilha). Pensado para reaproveitar na Fase 2 (coordenador escala o time do sábado).
-
-Visual de videogame (classes `f27__*` e `c27*` no style.css): campo escuro em perspectiva, cartas em escudo por nível (bronze < 2,4 ≤ prata < 3,2 ≤ ouro < 4 ≤ especial azul), espinha com brilho. **Entrosamento** = jogos que cada dupla de posições vizinhas jogou junta nos últimos 4 semestres (8+ = verde). **Atributos 1–99** na carta aberta = percentil do atleta na categoria (ATQ gols/jogo, APR aproveitamento, IMP impacto, PRE presença, EXP jogos, NOT nota; goleiro tem DEF = gols sofridos). Tocar em outro jogador só abre a carta dele; trocar de lugar é pelo botão 🔄 (evita troca sem querer, como o Deba no gol).
-
-## Aba Testes: qual nota acerta mais (04/12/2026)
-
-Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anteriores: nota atual (`score`), **saldo ajustado** (`saldoAjustado()` em diretoria.js: plus-minus ajustado por regressão com λ=20, em gols de saldo por jogo) e a mistura. Resultado em 04/12 (3 últimos semestres, Sênior + Master, 198 jogos com vencedor): nota atual 54% / correlação 0,07 / 14 de 37 times no lugar; **saldo ajustado 58% / 0,22 / 21 de 37**; mistura 57% / 0,18 / 19 de 37. Nota sem presença (só gols/aproveitamento): 54% / 0,12 / 15 de 37, ou seja, a presença não ajuda a medir qualidade. **Desde 04/12 a nota sugerida do montador é a média padronizada de saldo ajustado + gols por jogo + destaques das súmulas** (goleiro: gols sofridos no lugar de gols), em percentil 1–5 dentro da categoria; presença e total de jogos não entram. **Gols por jogo são comparados só com quem joga na mesma posição** (correção de 04/12: antes um lateral era comparado com atacantes e ficava lá embaixo). **Destaques também são comparados dentro da mesma posição**, com destaques por jogo = (destaques + 0,5) / (jogos com súmula + 15), para não punir quem joga muito. A comparação é com o grupo da categoria 2027 (por idade), não só com a mesma posição: ex. Thadeo (lateral, Sênior) fica 57: saldo ajustado abaixo da média da Sênior, gols acima da média dos defensores, destaques abaixo da média dos defensores. Na aba Testes: nova 57% / 0,22 / 19 de 37; antiga 54% / 0,07 / 14 de 37; só saldo 58% / 0,22 / 21 de 37 (empate técnico com a nova; em 6 semestres testados fora do app a combinação foi melhor: 58% / 0,20 contra 56% / 0,13). No radar da carta, "Jogos" foi trocado por SAL (saldo ajustado) e a presença diz que não é nota.
 
 ## Fotos das cartas (04/12/2026)
 
@@ -82,21 +71,16 @@ Compara 3 candidatos nos jogos reais, cada semestre calculado só com os 4 anter
 
 **07/12/2026:** o detector antigo (Haar) confundia o escudo da camisa verde de goleiro com rosto e recortava o corpo (Brisa, Carlinhos Lavino, Daphnis, Marcinho Fernandes, Nene, Neneu, Robertinho, Robson Cassemiro, Serginho Ogibowski, Alan Cabeça, Nunes - Goleiro). Trocado pelo YuNet (rede neural do OpenCV, modelo em `scraper/modelos/`), e o rosto é conferido de novo no recorte (tem de estar no centro; se não estiver, tenta o próximo candidato e, por fim, o app mostra a foto original). Na escolha entre candidatos a confiança pesa mais (o alambrado atrás do Miguel virava "rosto"). Para reprocessar todas as fotos, aumentar `VERSAO` em `rostos.py`.
 
-## Mesa de montagem (Diretoria, 04/12/2026)
-
-Contexto (Thadeo): hoje a Diretoria monta uma prévia dos times numa planilha Excel (mover jogador = copiar e colar célula), depois reúne os coordenadores para concordar. A reclamação é falta de equilíbrio na Sênior: alguns diretores montam time mais forte. A Diretoria usa no PC e na TV (reunião); os atletas, no celular. **Sem atrito**: o app não aponta o "time do diretor"; mostra equilíbrio de forma neutra e guarda o histórico.
-
-Aba `mesa` (agora a primeira e padrão da Diretoria): os times da liga lado a lado + "Sem time"; no PC, arrastar e soltar **em cima de outro jogador troca os dois**, soltar no espaço livre do time só move; no celular, tocar no jogador e depois "Mover para cá" ou no ⇄ de quem vai trocar; quem é movido fica fixado (📌). Força de cada time (40–99) = média das notas dos avaliadores ou sugestão pelos números; régua com o ponto acima/abaixo da média da liga (faixa verde ±0,12 na escala 1–5). Faixa de estado: Equilibrado / Quase lá / Desequilibrado pela diferença entre o mais forte e o mais fraco. "Trocas que equilibram": até 3 trocas de mesma função, sem mexer em fixados, que mais aproximam os times da média. Histórico neutro de alterações (`st.hist`, sincroniza pela planilha). Modo reunião: tela cheia com letra grande. `garantirTimes(L)` é usado pela Mesa e pela aba Times.
-
-**Draft** (Mesa → Draft): "Começar draft" deixa só os fixados (📌) nos times, põe o resto na lista e **sorteia a ordem dos times** (`st.draft[cat] = {ordem, base}`; dá para sortear de novo antes da 1ª escolha). **Um time por vez, em cobrinha** (1-2-3-4-5, 5-4-3-2-1...), mostrando de quem é a vez (e o coordenador, se definido na aba 2027); só o time da vez recebe, e só jogador da rodada atual; no draft, soltar em cima de alguém só adiciona (não troca). A vez é calculada pelo número de escolhas feitas, então o Desfazer devolve a vez. rodadas Espinhas (qualquer posição) → Goleiros → Zagueiros → Laterais → Volantes → Meias → Atacantes; em cada rodada a lista vem do mais forte para o mais fraco; ordem livre, com o time sugerido destacado: o que tem menos daquele grupo; empate, o que tem **menos jogadores no total**; empate, a **menor soma de força** (correção de 04/12: antes usava a média, que engana com times de tamanhos diferentes). Espinha conta pela posição dele nas rodadas seguintes. Durante o draft cada time mostra a **soma** da força dos escolhidos, a régua fica escondida e a comparação de equilíbrio só aparece quando todos tiverem time.
-
-Falta (combinado): página "Times 2027" só de consulta para os atletas, depois de aprovado.
-
 ## Preparação da apresentação (23/12/2026)
 
 - **Comparar**: escolhe os jogadores digitando o nome (`PAGES.comparar` em `perfil.js`); quem já usa o Meu perfil entra como primeiro jogador.
-- **Distribuição 2027**: a primeira sugestão de times é igual em todos os aparelhos (`sorteFixa` em `diretoria.js`); "Sortear de novo" continua sorteando de verdade.
 - **sw.js**: confere cada arquivo com o servidor (antes, até 10 minutos depois de publicar, o navegador podia misturar arquivo velho e novo) e, com sinal ruim, abre com o que está guardado depois de 6 segundos.
+
+## Notas de atletas fora do app público (23/12/2026)
+
+- Decisão do Thadeo: nenhuma nota de atleta no app publicado até existir uma senha. O endereço `#/diretoria` abria para qualquer pessoa.
+- Saíram: Distribuição 2027 (`diretoria.js` agora só mostra um aviso), Vestiário, Preleção, `impacto.js`, a resposta de quem joga em 2027 e as notas do "Modo FIFA", que virou "Time em campo".
+- A ferramenta completa continua existindo fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta: o repositório é público e o `conferir.mjs` reprova.
 
 ## Ideias guardadas para depois (04/12/2026)
 
@@ -106,8 +90,6 @@ Em ordem de impacto:
 3. **"Meu perfil" fixo** (feito em 23/12/2026, `app/perfil.js`): o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
 4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
 5. **Craque da rodada por voto**: mesmo esquema de link sem login da presença.
-
-Coordenadores 2026-2º sem como avaliadores: `COORD_2026` em `app/diretoria.js`, preenchido a partir das súmulas (campo coordenador de cada jogo); nota para o próprio time com peso ½, inclusive para diretores que coordenaram (Zé Rodrigo, Boca, Lino). Notas de 1 a 5 com meio ponto; cartas mostram 40–99.
 
 ## Tabelas com seletores (04/12/2026)
 
@@ -123,15 +105,12 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 
 - Recálculo independente em Python (fora do app, a partir dos dados brutos): jogos, gols, jogos no gol, gols sofridos, destaques, saldo ajustado e nota sugerida batem para os 213 de 213 atletas.
 - Diferenças de gols do perfil × súmula: explicadas pelos 19 "gols de bolsa" (D.BG). O app está certo.
-- Correções feitas na nota sugerida: quem tem poucos jogos é puxado para o meio (fator n/(n+8)); goleiro com poucos jogos no gol começa de 1,8 gol sofrido por jogo; nos grupos pequenos (goleiros, 6 a 7 por faixa) a nota vem do tamanho da diferença para a média, não da colocação (antes um goleiro com 2 jogos ficava acima de titulares). Teste: 59% de acerto, correlação 0,25.
-- Mesa e Dar notas mostram "por que essa nota" (cada medida em palavras, colocação na faixa e avisos de poucos jogos, posição não confirmada e jogos sem goleiro).
 - Pendências nos dados, para a Diretoria resolver: 193 de 676 jogos-time sem goleiro listado no site; posição da súmula confere com a da Diretoria só em 69% (111 atletas sem posição confirmada); nomes parecidos (Bolinha - Goleiro × Bolinha - Marcello Morelli; Nene × Neneu; Ricardinho - Lateral × Ricardinho - R7; Thadeo - Goleiro × Thadeo); Du Hiroyuki aparece nos dois times em Celta × Barcelona Sênior de 15/03/2025; 4 destaques de súmula de quem não está na escalação; Thadeo - Goleiro sem data de nascimento.
 
 ## Revisão antes da apresentação (22/12/2026)
 
 - **Modo sem internet**: nunca guardava nada na primeira visita, porque `manual.js` estava repetido na lista do `sw.js` (`addAll` falha inteiro com item repetido). Nunca repetir arquivo em `FILES`.
 - **Fim de semestre**: com as finais decididas e sem jogos marcados, o Início mostra os campeões e o link dos prêmios, e esconde suspensos e pendurados (continuam em Mais).
-- **Menu Mais**: Vestiário e Preleção saíram do menu (`MOSTRAR_NO_MENU` em `vestiario.js`). "Distribuição dos times 2027" só aparece no aparelho que já abriu `#/diretoria` pelo link ou ligou a planilha (`B.ehDiretoria`). Não é senha.
 - **Hoje**: usar sempre `B.hoje()` (horário de Brasília), nunca `toISOString()` direto.
 - **Campeões do 1º sem 2026** (`D.CAMP` em `manual.js`): Fulham (Sênior) e Burnley (Master). O site não publicou as finais como jogo; os campeões estão nas artes da galeria `/galeria/2026-1o-semestre-campeonato-ingles/`. O app mostrava Newcastle na Master pela melhor campanha, e estava errado. Ao fim de cada semestre, conferir a galeria e a página Classificação.
 - **3º lugar de 12/12/2026**: Master, Chelsea 3 × 0 Burnley (súmula em foto). Sênior: sem súmula nem colocação no site em 22/12.

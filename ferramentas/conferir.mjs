@@ -65,6 +65,9 @@ const SEGREDOS = [[/script\.google\.com\/macros\/s\/[\w-]{20,}/, 'endereço da p
   [/\b(ghp|gho|github_pat)_\w{20,}/, 'chave do GitHub'], [/\bsk-ant-[\w-]{20,}/, 'chave da Anthropic'], [/\bAIza[\w-]{30,}/, 'chave do Google'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'chave privada']];
 for (const f of arquivos) { const c = path.join(RAIZ, f); if (!fs.existsSync(c)) continue; const t = fs.readFileSync(c, 'utf8'); for (const [re, nome] of SEGREDOS) if (re.test(t)) erro(`${nome} dentro de ${f}`); }
 
+// nota de atleta não pode voltar ao app público (decisão do Thadeo, 23/12/2026); a ferramenta da Diretoria fica fora do repositório
+for (const f of fs.readdirSync(APP).filter(f => f.endsWith('.js'))) if (/NOTAS_COORD|saldoAjustado|notaAuto|notaNumeros|B\.impacto|BAGACO_PART/.test(ler(f))) erro(`nota de atleta dentro de app/${f}: não publicar`);
+
 // ---- Arquivos do app ----
 const html = ler('index.html'), sw = ler('sw.js');
 const usados = [...html.matchAll(/<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map(x => x[1] || x[2]).filter(u => !/^https?:/.test(u)).map(u => u.split('?')[0]);
