@@ -329,7 +329,12 @@ const desfLer = () => { try { return JSON.parse(localStorage.getItem(DESF_K)) ||
 const desfGuardar = (st, rotulo) => { const h = desfLer(); h.push({ rotulo, quando: Date.now(), times: st.times, fix: st.fix || {}, aj: st.aj, regras: st.regras || [] }); try { localStorage.setItem(DESF_K, JSON.stringify(h.slice(-15))); } catch {} };
 
 // ---------- Página ----------
+// O item do menu Mais só aparece no aparelho que já abriu a Diretoria pelo link ou ligou a planilha.
+// Não é senha: quem tiver o endereço #/diretoria entra.
+const DIR_K = 'bagaco-diretoria-menu';
+B.ehDiretoria = () => { try { return !!(nuvem.url || localStorage.getItem(DIR_K)); } catch { return !!nuvem.url; } };
 PAGES.diretoria = q => {
+  try { localStorage.setItem(DIR_K, '1'); } catch {}
   const aba = q.get('aba') || 'mesa', fcat = q.get('cat') || '';
   const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
   if (nuvem.url && Date.now() - ultimoPuxar > 15000) puxar(() => { if (location.hash.startsWith('#/diretoria')) PAGES.diretoria(q); });

@@ -124,7 +124,7 @@ const textoRodada = data => {
     const l = ms.filter(m => m.cat === c); if (!l.length) continue;
     s += `\n*${c}*\n`;
     for (const m of l) {
-      if (!m.fin || m.hs == null) { s += `${m.time} ${cname(m.home)} × ${cname(m.away)}\n`; continue; }
+      if (!m.fin || m.hs == null) { s += `${m.time} ${cname(m.home)} × ${cname(m.away)}${m.date < B.hoje() ? ' (sem resultado no site)' : ''}\n`; continue; }
       s += `*${cname(m.home)} ${m.hs} × ${m.as} ${cname(m.away)}*${m.pen ? ` (pên. ${m.pen[0]}×${m.pen[1]})` : ''}\n`;
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
@@ -137,7 +137,9 @@ const textoRodada = data => {
     const sea = l[0].season, comp = l[0].comp;
     const daFase = matches.filter(m => m.season === sea && m.cat === c && m.comp === comp && m.date <= data);
     const st = B.standings ? B.standings(daFase) : [];
-    if (st.length && !/semi|final/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    const camp = (B.champions || []).find(r => r.season === sea && r.cat === c && r.champ && r.match?.date === data);
+    if (camp) s += `\n🏆 *${cname(camp.champ)} campeão da ${c}!*\n`;
     const art = {};
     for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
     const top = Object.entries(art).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -152,7 +154,6 @@ const textoRodada = data => {
   return s;
 };
 PAGES.resumo = q => {
-  const hoje = new Date().toISOString().slice(0, 10);
   const datas = [...new Set(matches.filter(m => m.fin).map(m => m.date))].sort().reverse().slice(0, 30);
   const data = q.get('d') || datas[0];
   const txt = textoRodada(data);

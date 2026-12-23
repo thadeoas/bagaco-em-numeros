@@ -950,3 +950,18 @@ a[href^="#/clube/"]{white-space:nowrap}
 .f27__acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.f27__bt.on{background:#efbf39;color:#0f254c}.ffin .f27__dica .f27__bt{margin-left:6px}
 .c27--alvo{outline:3px solid #2ecc71;outline-offset:2px;transform:scale(1.08)}.c27--fant{filter:drop-shadow(0 12px 16px rgba(0,0,0,.6))}
 .c27__coord{font-style:normal;font-size:9px;margin-left:1px;vertical-align:super}
+
+/* Revisão de 22/12/2026 */
+/* "main" perdia para .wrap e o título ficava colado na barra do topo */
+main.wrap { padding-top: 24px; padding-bottom: 32px; }
+.score .big { white-space: nowrap; }
+.card h3 a:has(> .club-crest), .card .muted a:has(> .club-crest) { text-decoration: none; }
+@media (max-width: 760px) {
+  main.wrap { padding-top: 16px; padding-bottom: 24px; }
+  .placar { margin-top: -16px; }
+  .score { gap: 8px; } .score .big { font-size: 34px; } .score .team { font-size: 16px; }
+  .match-row { grid-template-columns: 40px minmax(0, 1fr) 50px minmax(0, 1fr); gap: 5px; }
+  .match-row .h, .match-row .a { gap: 3px; } .match-row .club-crest { width: 26px; flex: none; }
+  .match-row .club-crest img { width: 20px; height: 20px; }
+  .match-row .nm { font-size: 13.5px; letter-spacing: -.01em; }
+}

@@ -22,6 +22,12 @@ const FINAIS = [
   { cat: 'Sênior', a: 'manchester-united-senior', b: 'manchester-city-senior', s3: ['aston-villa-senior', 'everton-senior'] },
   { cat: 'Master', a: 'tottenham-master', b: 'arsenal-master', s3: ['chelsea-master-2', 'burnley-master'] },
 ];
+// depois do jogo, o aviso passa a mostrar os campeões
+const resultadoFinais = () => {
+  const l = FINAIS.map(f => (B.champions || []).find(r => r.season === SEM && r.cat === f.cat && r.champ && r.match)).filter(Boolean);
+  return l.map(r => { const emCasa = r.match.home === r.champ, g = emCasa ? [r.match.hs, r.match.as] : [r.match.as, r.match.hs];
+    return `${r.cat}: ${B.curto(B.cname(r.champ))} campeão, ${g[0]} × ${g[1]} no ${B.curto(B.cname(r.vice))}${r.match.pen ? ' (pênaltis)' : ''}.`; }).join(' ');
+};
 const finalCorpo = () => {
   const { badge, cname, matches, plink, matchRow } = B;
   const SU = B.D.SU || {};
@@ -49,7 +55,7 @@ const finalCorpo = () => {
     <dl class="av-dl"><dt>Data</dt><dd>Sábado, 12/12/2026: 10:30 final Master, 12:00 final Sênior, 13:30 3º lugar Master, 15:00 3º lugar Sênior</dd><dt>Local</dt><dd>CDC Centro da Coroa – Rua José Bernardo Pinto, 1324, Vila Guilherme</dd>
     <dt>Regra</dt><dd>Final e 3º lugar sem vantagem: empate vai para os pênaltis.</dd></dl>
     ${FINAIS.map(bloco).join('')}
-    <p class="muted small">Como chegaram: na Sênior, Man. United 3 × 1 Aston Villa e Man. City 3 × 0 Everton; na Master, Tottenham 1 × 1 Chelsea (passou pelo empate, como melhor colocado do 3º turno) e Arsenal 2 × 1 Burnley. Os gols das semifinais entram nos artilheiros quando o site publicar os autores. Veja também <a href="#/cartoes">Suspensos e pendurados</a>.</p>`;
+    <p class="muted small">Como chegaram: na Sênior, Man. United 3 × 1 Aston Villa e Man. City 3 × 0 Everton; na Master, Tottenham 1 × 1 Chelsea (passou pelo empate, como melhor colocado do 3º turno) e Arsenal 2 × 1 Burnley. Veja também <a href="#/cartoes">Suspensos e pendurados</a>.</p>`;
 };
 document.addEventListener('click', async e => {
   if (e.target.id !== 'fin-share') return;
@@ -61,7 +67,7 @@ document.addEventListener('click', async e => {
 
 const AVISOS = [
   { id: 'final-2026', ic: '🏆', titulo: 'Grande Final – Campeonato Inglês 2026', data: '2026-12-12', tipo: 'Evento',
-    resumo: 'Sênior: Man. United × Man. City. Master: Tottenham × Arsenal.',
+    get resumo() { return resultadoFinais() || 'Sênior: Man. United × Man. City. Master: Tottenham × Arsenal.'; },
     corpo: finalCorpo },
   { id: 'festa-2026', ic: '🎉', titulo: 'Festa da Turma do Bagaço', data: '2026-12-05', tipo: 'Evento',
     resumo: 'A maior confraternização da Turma do Bagaço, numa noite de azul e branco.',
@@ -100,7 +106,7 @@ const AVISOS = [
     resumo: 'Divulgue sua empresa no campeonato. Fale com os diretores.',
     corpo: () => `<p>O patrocinador tem:</p><ul><li>banner no site</li><li>divulgação nas redes sociais</li><li>patrocínio na camisa</li><li>backdrop (lona) para as fotos</li><li>faixa no meio do campo</li><li>uma camisa de patrocinador</li><li>logo no Troféu Bagaço</li></ul><p>Fale com os diretores.</p>` },
 ];
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = B.hoje;
 const ordem = () => { const h = hoje(); const f = AVISOS.filter(a => a.tipo === 'Evento' && a.data >= h).sort((a, b) => a.data.localeCompare(b.data)); return [...f, ...AVISOS.filter(a => !f.includes(a)).sort((a, b) => b.data.localeCompare(a.data))]; };
 
 PAGES.avisos = q => {

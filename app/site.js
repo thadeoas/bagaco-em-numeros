@@ -3,7 +3,7 @@
 const B = window.BG;
 const { $, esc, pname, cname, fmtDate, dec, plink, matches, seasons, aggregate, allPlayers, table, matchRow, PAGES } = B;
 const SITE = window.BAGACO_SITE || { noticias: [], paginas: [], documentos: [] };
-const hoje = new Date().toISOString().slice(0, 10);
+const hoje = B.hoje();
 const clink = s => `<a href="#/clube/${encodeURIComponent(s)}">${esc(B.curto(cname(s)))}</a>`;
 const ehHomenagem = n => /homenage/i.test(n.titulo + ' ' + (n.cats || []).join(' '));
 
@@ -88,6 +88,8 @@ PAGES.home = () => {
   const ultData = jogados.reduce((d, m) => m.date > d ? m.date : d, '');
   const ult = jogados.filter(m => m.date === ultData);
   const camp = (B.champions || []).filter(r => r.season === atual && r.st?.length);
+  // semestre encerrado: todas as finais decididas e nenhum jogo marcado
+  const encerrado = camp.length > 0 && camp.every(r => r.champ && r.match) && !prox.length;
   const artCat = B.artCat || 'Sênior';
   const artilharia = cat => allPlayers().map(p => aggregate(p, m => m.season === atual && m.cat === cat)).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
   const artHTML = cat => `<table>${artilharia(cat).map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table>`;
@@ -95,7 +97,8 @@ PAGES.home = () => {
   const news = SITE.noticias.slice(0, 3);
   $('#app').innerHTML = `
     ${placar(prox.length ? prox : ult, !!prox.length)}
-    <div class="hero sec"><div><h1>${esc(B.semLabel(atual).replace(/ · (\dº) sem$/, ''))}</h1><div class="muted">${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}, temporada atual. <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
+    <div class="hero sec"><div><h1>${esc(B.semLabel(atual).replace(/ · (\dº) sem$/, ''))}</h1><div class="muted">${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}, ${encerrado ? 'campeonato encerrado. <a href="#/premios">Ver prêmios e seleção do semestre</a> ·' : 'temporada atual.'} <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
+    ${encerrado ? `<div class="grid g2 sec">${camp.map(B.champCard).join('')}</div>` : ''}
     ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">
       ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
@@ -109,7 +112,7 @@ PAGES.home = () => {
     document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   });
   const susp = cartoes(atual);
-  if (susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .grid').insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
+  if (!encerrado && susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .grid').insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
   for (const r of camp) table([
     { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 }, { k: 'sg', h: 'SG', n: 1 },
@@ -184,7 +187,7 @@ PAGES.mais = () => {
       ${item('#/avisos', '📣', 'Avisos da liga', 'Festa, eleição, inscrições 2027, uniformes')}${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
     <h3 class="sec">Diretoria</h3><div class="menu">
-      ${item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América')}
+      ${B.ehDiretoria?.() ? item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América') : ''}
       ${item('#/conferir', '🔎', 'Conferir', 'O que ficou em dúvida nas súmulas e nos dados')}
     </div>
     <h3 class="sec">Institucional</h3><div class="menu">
@@ -231,13 +234,13 @@ PAGES.mais = () => {
     const sub = document.querySelector('.pf__desc') || h1?.nextElementSibling;
     if (sub && anos) sub.insertAdjacentHTML('afterbegin', `${anos} anos, `);
     const kp = document.querySelector('.kpis');
-    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">títulos</div></div><div class="kpi kpi--coord"><div class="num">${co.length}</div><div class="lbl">vezes coordenador</div></div>`);
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${tl.length}</div><div class="lbl">${tl.length === 1 ? 'título' : 'títulos'}</div></div><div class="kpi kpi--coord"><div class="num">${co.length}</div><div class="lbl">${co.length === 1 ? 'vez' : 'vezes'} coordenador</div></div>`);
     // destaque do jogo (súmulas) e ligação entre o cadastro de linha e o de goleiro da mesma pessoa
     const SU = B.D.SU || {}, dest = Object.entries(SU).filter(([, x]) => x[2] === p).map(([id]) => B.byId[id]).filter(Boolean);
-    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${dest.length}</div><div class="lbl">vezes destaque do jogo</div></div>`);
+    kp?.insertAdjacentHTML('beforeend', `<div class="kpi"><div class="num">${dest.length}</div><div class="lbl">${dest.length === 1 ? 'vez' : 'vezes'} destaque do jogo</div></div>`);
     const kc = kp?.querySelector('.kpi--coord'); if (kc) kp.appendChild(kc);   // coordenador sempre por último
     const ancora = kp?.nextElementSibling?.classList.contains('filters') ? kp.nextElementSibling : kp;   // depois dos botões de compartilhar/comparar
-    if (dest.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das súmulas a partir do 2º semestre de 2026.</div></div>`);
+    if (dest.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das fotos das súmulas, publicadas no site desde fevereiro de 2024.</div></div>`);
     const outro = (B.D.MESMA || {})[p];
     if (outro && sub) sub.insertAdjacentHTML('beforeend', ` · também tem estatísticas separadas como <a href="#/jogador/${encodeURIComponent(outro)}">${esc(B.pname(outro))}</a>`);
     if (co.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);

@@ -92,10 +92,10 @@ for (const r of champions) if (officialTitle(r)) {
     }
   }
 }
-B.champions = champions; B.titles = titles; B.standings = standings;
+B.champCard = r => champCard(r); B.champions = champions; B.titles = titles; B.standings = standings;
 
 const howLabel = r => ({
-  final: `Venceu a final ${r.match ? `(${r.match.hs} × ${r.match.as})` : ''}`,
+  final: `Venceu a final ${r.match ? `(${r.match.home === r.champ ? `${r.match.hs} × ${r.match.as}` : `${r.match.as} × ${r.match.hs}`})` : ''}`,
   'final-penaltis': `Final ${r.match?.pen ? `${r.match.hs} × ${r.match.as}, pênaltis ${r.match.pen[0]} × ${r.match.pen[1]}` : 'nos pênaltis'}`,
   finalistas: r.match ? `Final ${r.match.hs} × ${r.match.as} · pênaltis não registrados no site` : 'Final não registrada no site',
   campanha: 'Melhor campanha (sem final registrada)',
@@ -166,7 +166,7 @@ PAGES.tabelas = q => {
 
 // ---------- Página: Campeões ----------
 PAGES.campeoes = () => {
-  const rows = champions.filter(r => r.type !== 'andamento');
+  const rows = champions.filter(r => r.type !== 'andamento').reverse();   // mais recente primeiro
   const tt = Object.entries(titles).map(([p, l]) => ({ p, n: l.length, list: l })).sort((a, b) => b.n - a.n || pname(a.p).localeCompare(pname(b.p)));
   $('#app').innerHTML = `<div class="hero"><div><h1>Campeões</h1>
     <div class="muted">🏆 = venceu a final · ⭐ = melhor campanha (quando não há final registrada no site)</div></div></div>

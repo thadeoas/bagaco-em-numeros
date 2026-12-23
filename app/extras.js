@@ -7,7 +7,7 @@ const POSDET = window.BAGACO_POSDET || {};
 const fin = matches.filter(m => m.fin && m.hs != null);
 const isFinal = c => /\bfina(l|is)\b/i.test(c || '') && !/semi/i.test(c || '');
 const ENDERECOS = { 'Centro da Coroa': 'CDC Centro da Coroa, Rua José Bernardo Pinto, 1324, Vila Guilherme, São Paulo' };
-const hoje = () => new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+const hoje = B.hoje;
 
 // ---------- 1. Experiência do elenco (títulos e finais que os jogadores já têm) ----------
 // cada semestre é um campeonato com times remontados: quem carrega a história são os jogadores

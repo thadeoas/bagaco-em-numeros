@@ -7,6 +7,8 @@ const pname = s => D.P[s] || s;
 const cname = s => (D.C[s]?.[0] || s || '?').split(/ [-–] /)[0].trim();
 const fmtDate = iso => iso ? iso.split('-').reverse().join('/') : '';
 const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+// dia de hoje em Brasília (toISOString é UTC: depois das 21h já viraria o dia seguinte)
+const hoje = () => new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
 const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
 // nome curto nas listas: só o apelido ("Nino - Wesley" -> "Nino"), a não ser que o apelido se repita
 // (dois "Bolinha", "Thadeo" e "Thadeo - Goleiro"...); aí fica o nome completo. O perfil mostra sempre o completo.
@@ -311,7 +313,9 @@ function pagePlayer(p) {
   // número de camisa que ele mais usou (das escalações)
   const nums = {}; for (const a of x.apps) { const e = (a.side === 'h' ? a.m.hl : a.m.al).find(y => y[0] === p); if (e && e[1] != null && e[1] !== '') nums[e[1]] = (nums[e[1]] || 0) + 1; }
   const camisa = Object.entries(nums).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
-  const desc = [mainPos(p) && mainCat(p) ? `${mainPos(p)} na ${mainCat(p)}` : mainPos(p) || mainCat(p), `${s.seasons.size} ${s.seasons.size === 1 ? 'temporada' : 'temporadas'}`, s.g ? `${rank}º maior artilheiro da história` : ''].filter(Boolean).join(', ');
+  // posição: a detalhada da lista da Diretoria (lateral, volante...); sem ela, a das escalações
+  const posDet = (window.BAGACO_POSDET || {})[p] || '', posTxt = posDet && !isGK && !/goleiro/i.test(posDet) ? posDet : mainPos(p);
+  const desc = [posTxt && mainCat(p) ? `${posTxt} na ${mainCat(p)}` : posTxt || mainCat(p), `${s.seasons.size} ${s.seasons.size === 1 ? 'temporada' : 'temporadas'}`, s.g ? `${rank}º maior artilheiro da história` : ''].filter(Boolean).join(', ');
   $('#app').innerHTML = `
     <nav class="migalha"><a href="#/jogadores">Jogadores</a></nav>
     <div class="hero ficha pf">
@@ -410,7 +414,7 @@ function pageMatch(id) {
       const h2h = matches.filter(x => x.fin && x !== m && x.cat === m.cat && x.season === m.season && ((cname(x.home) === nh && cname(x.away) === na) || (cname(x.home) === na && cname(x.away) === nh))).sort((a, b) => b.date.localeCompare(a.date));
       return `<div class="card sec"><h2>Como chegam</h2><div class="grid g2">${camp(m.home)}${camp(m.away)}</div></div>
         <div class="card sec"><h2>Confronto direto</h2>${h2h.length ? `<div class="muted small">Neste semestre (${esc(semLabel(m.season))}): ${(() => { const v = h2h.filter(x => (cname(x.home) === nh ? x.hs > x.as : x.as > x.hs)).length, d = h2h.filter(x => (cname(x.home) === nh ? x.hs < x.as : x.as < x.hs)).length; return `${esc(nh)} ${v} vitória${v === 1 ? '' : 's'}, ${h2h.length - v - d} empate${h2h.length - v - d === 1 ? '' : 's'}, ${esc(na)} ${d} vitória${d === 1 ? '' : 's'}`; })()}. Os times são remontados a cada semestre.</div>${h2h.slice(0, 8).map(x => matchRow(x)).join('')}` : `<div class="muted">Primeiro encontro entre ${esc(nh)} e ${esc(na)} neste semestre.</div>`}</div>
-        <div class="muted small sec">Escalação, gols e cartões aparecem aqui depois que o resultado for lançado no site oficial.</div>`;
+        <div class="muted small sec">${m.date < hoje() ? 'O site oficial não publicou o resultado deste jogo.' : 'Escalação, gols e cartões aparecem aqui depois que o resultado for lançado no site oficial.'}</div>`;
     })()}
     ${m.sumula ? `<details class="card sec sumula"><summary><b>Súmula do jogo</b> <span class="muted small">foto do site oficial: bolsa, presenças, árbitro e destaque do jogo</span></summary><a href="${esc(m.sumula)}" target="_blank" rel="noopener"><img src="${esc(m.sumula)}" alt="Súmula de ${esc(cname(m.home))} × ${esc(cname(m.away))}" loading="lazy"></a><div class="muted small">Toque na imagem para abrir em tamanho real.</div></details>` : ''}
     ${m.fin ? `<div class="grid g2 sec">
@@ -493,7 +497,7 @@ function route() {
 let ultimaRota = null;
 const PAGES = { home: q => pageHome(q), jogadores: q => pagePlayers(q), jogador: (q, p) => pagePlayer(p[1]), jogos: q => pageMatches(q), jogo: (q, p) => pageMatch(p[1]), comparar: q => pageCompare(q) };
 // API interna para os módulos extras (features.js)
-window.BG = { badge, D, $, esc, pname, pcurto, curto, semLabel, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
+window.BG = { hoje, badge, D, $, esc, pname, pcurto, curto, semLabel, cname, fmtDate, pct, dec, plink, CATS, matches, byId, seasons, resultFor, PI, aggregate, filterFn, allPlayers, mainCat, mainPos, table, barChart, filtersHTML, bindFilters, matchRow, PAGES };
 window.addEventListener('hashchange', route);
 $('#upd').textContent = fmtDate(D.updated);
 window.addEventListener('DOMContentLoaded', route);

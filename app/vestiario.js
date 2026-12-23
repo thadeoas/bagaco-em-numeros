@@ -7,8 +7,8 @@ const { $, esc, cname, fmtDate, dec, pct, plink, matches, PAGES, badge, resultFo
 const SU = B.D.SU || {};
 const POSDET = window.BAGACO_POSDET || {};
 const SEM = '2026-2º sem';
-// Link no menu Mais. Antes de apresentar para a Diretoria: trocar para false (a página continua abrindo por #/vestiario).
-const MOSTRAR_NO_MENU = true;
+// Link no menu Mais: desligado em 22/12/2026, antes da apresentação (a página continua abrindo por #/vestiario).
+const MOSTRAR_NO_MENU = false;
 const FINAIS = [
   { id: 'senior', titulo: 'Final Sênior', meu: 'thadeo', papel: 'lateral', lado: 'direita', goleiro: 'jefferson-goleiro', nosso: 'manchester-city-senior', adv: 'manchester-united-senior' },   // goleiro e lado confirmados pelo Thadeo em 07/12
   { id: 'master', titulo: 'Final Master', meu: 'tadeo-goleiro', papel: 'goleiro', nosso: 'tottenham-master', adv: 'arsenal-master' },

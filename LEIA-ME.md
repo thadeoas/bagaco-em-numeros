@@ -120,3 +120,11 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - Correções feitas na nota sugerida: quem tem poucos jogos é puxado para o meio (fator n/(n+8)); goleiro com poucos jogos no gol começa de 1,8 gol sofrido por jogo; nos grupos pequenos (goleiros, 6 a 7 por faixa) a nota vem do tamanho da diferença para a média, não da colocação (antes um goleiro com 2 jogos ficava acima de titulares). Teste: 59% de acerto, correlação 0,25.
 - Mesa e Dar notas mostram "por que essa nota" (cada medida em palavras, colocação na faixa e avisos de poucos jogos, posição não confirmada e jogos sem goleiro).
 - Pendências nos dados, para a Diretoria resolver: 193 de 676 jogos-time sem goleiro listado no site; posição da súmula confere com a da Diretoria só em 69% (111 atletas sem posição confirmada); nomes parecidos (Bolinha - Goleiro × Bolinha - Marcello Morelli; Nene × Neneu; Ricardinho - Lateral × Ricardinho - R7; Thadeo - Goleiro × Thadeo); Du Hiroyuki aparece nos dois times em Celta × Barcelona Sênior de 15/03/2025; 4 destaques de súmula de quem não está na escalação; Thadeo - Goleiro sem data de nascimento.
+
+## Revisão antes da apresentação (22/12/2026)
+
+- **Modo sem internet**: nunca guardava nada na primeira visita, porque `manual.js` estava repetido na lista do `sw.js` (`addAll` falha inteiro com item repetido). Nunca repetir arquivo em `FILES`.
+- **Fim de semestre**: com as finais decididas e sem jogos marcados, o Início mostra os campeões e o link dos prêmios, e esconde suspensos e pendurados (continuam em Mais).
+- **Menu Mais**: Vestiário e Preleção saíram do menu (`MOSTRAR_NO_MENU` em `vestiario.js`). "Distribuição dos times 2027" só aparece no aparelho que já abriu `#/diretoria` pelo link ou ligou a planilha (`B.ehDiretoria`). Não é senha.
+- **Hoje**: usar sempre `B.hoje()` (horário de Brasília), nunca `toISOString()` direto.
+- Faltam no site os resultados das disputas de 3º lugar de 12/12/2026 e a leitura das súmulas das duas finais.
