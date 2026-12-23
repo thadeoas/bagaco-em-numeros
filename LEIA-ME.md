@@ -82,10 +82,18 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - Saíram: Distribuição 2027 (`diretoria.js` agora só mostra um aviso), Vestiário, Preleção, `impacto.js`, a resposta de quem joga em 2027 e as notas do "Modo FIFA", que virou "Time em campo".
 - A ferramenta completa continua existindo fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta: o repositório é público e o `conferir.mjs` reprova.
 
+## Presença por link (23/12/2026)
+
+- `app/presenca.js`: `#/presenca` (minhas listas e criar), `#/presenca/<time>` (jogador, sem login), o mesmo com `?chave=` (coordenador; a chave sai do endereço e fica no aparelho) e `#/presenca/exemplo` (só no aparelho, para demonstrar).
+- **Link fixo por time**: vale para todos os jogos. Data nova começa lista nova; mesma data só corrige os dados. Cada jogo fica guardado na planilha.
+- **Para ligar**: instalar `presenca/planilha.gs` em uma planilha Google (passo a passo no topo do arquivo) e pôr o endereço `/exec` em `PLANILHA`, em `app/presenca.js`. Enquanto estiver vazio, só o exemplo funciona e o item não aparece no menu Mais. O endereço pode ser público; o código dos coordenadores **não** vai para o repositório.
+- **Sem login**: quem tem o link do time pode responder por qualquer nome. A planilha diz se a resposta veio pelo link ou pelo coordenador.
+- Teste: `node ferramentas/testar-presenca.mjs` roda o código da planilha com vários celulares ao mesmo tempo.
+
 ## Ideias guardadas para depois (04/12/2026)
 
 Em ordem de impacto:
-1. **Confirmação de presença por link (Fase 2)**: jogador confirma sem login; o coordenador escala o time do sábado usando o mesmo campo do modo FIFA.
+1. **Escalar o time do sábado** a partir de quem confirmou na presença por link (a presença foi feita em 23/12/2026, ver a seção dela).
 2. **Suspensões na área do coordenador**: a lista de suspensos e pendurados já existe (Mais → Suspensos e pendurados e no Início); falta levar para a escalação do coordenador.
 3. **"Meu perfil" fixo** (feito em 23/12/2026, `app/perfil.js`): o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
 4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
