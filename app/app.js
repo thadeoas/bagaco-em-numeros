@@ -15,7 +15,8 @@ const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
 const apelido = n => String(n || '').split(/\s+[-–]\s+/)[0].trim();
 const APELIDOS = {}; for (const n of Object.values(D.P)) { const k = apelido(n).toLowerCase(); APELIDOS[k] = (APELIDOS[k] || 0) + 1; }
 const pcurto = s => { const n = pname(s), a = apelido(n); return a && APELIDOS[a.toLowerCase()] === 1 ? a : n; };
-const plink = s => { const n = pname(s), c = pcurto(s); return `<a href="#/jogador/${encodeURIComponent(s)}"${c !== n ? ` title="${esc(n)}"` : ''}>${esc(c)}</a>`; };
+// atleta que pediu para sair do app (ferramentas/ocultar.mjs, só na cópia publicada): aparece sem nome e sem link
+const plink = s => { if (/^reservado-\d+$/.test(s)) return '<span class="muted">Atleta reservado</span>'; const n = pname(s), c = pcurto(s); return `<a href="#/jogador/${encodeURIComponent(s)}"${c !== n ? ` title="${esc(n)}"` : ''}>${esc(c)}</a>`; };
 const CATS = ['Sênior', 'Master', 'Super Master'];
 // Siglas e cores para clubes sem escudo disponível.
 const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united': '#da291c', liverpool: '#c8102e', 'man. city': '#6cabdd', 'manchester city': '#6cabdd',
@@ -71,7 +72,7 @@ document.addEventListener('error', event => {
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
 const matches = D.M.map(r => ({
   id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
-  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [], sumula: r[17] || null, local: r[18] || null,
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [], sumula: r[17] || null, local: r[18] || null, todos: r[19] || null,   // todos: escalações completas, com os reservados
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 // gols de jogadores de bolsa, lidos dos comentários dos jogos (scraper/bolsa.py)
@@ -394,7 +395,7 @@ function pageMatch(id) {
   if (!m) { $('#app').innerHTML = '<div class="empty">Jogo não encontrado.</div>'; return; }
   const evs = side => m.ev.filter(e => e[1] === side);
   const evIcon = k => ({ G: '⚽', P: '⚽ <span class="muted small">(pên.)</span>', O: '⚽ <span class="muted small">(contra)</span>', Y: '<span class="cardY"></span>', R: '<span class="cardR"></span>', Y2: '<span class="cardY"></span><span class="cardR"></span>' })[k];
-  const evList = side => evs(side).map(([k, , p, b]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
+  const evList = side => evs(side).map(([k, , p, b, res]) => `<div class="evt">${evIcon(k)} ${p || res ? plink(p || res) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
   const goalsOf = side => m.ev.filter(e => e[1] === side && (e[0] === 'G' || e[0] === 'P' || e[0] === 'O')).length;
   const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
   const parcial = (D.PARCIAL || {})[m.id];   // só quem tem gol, cartão ou destaque na súmula
@@ -419,8 +420,8 @@ function pageMatch(id) {
     })()}
     ${m.sumula ? `<details class="card sec sumula"><summary><b>Súmula do jogo</b> <span class="muted small">foto do site oficial: bolsa, presenças, árbitro e destaque do jogo</span></summary><a href="${esc(m.sumula)}" target="_blank" rel="noopener"><img src="${esc(m.sumula)}" alt="Súmula de ${esc(cname(m.home))} × ${esc(cname(m.away))}" loading="lazy"></a><div class="muted small">Toque na imagem para abrir em tamanho real.</div></details>` : ''}
     ${m.fin ? `<div class="grid g2 sec">
-      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
-      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}</div>
+      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.todos?.[0] || m.hl)}</div>
+      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.todos?.[1] || m.al)}</div>
     </div>` : ''}`;
 }
 
