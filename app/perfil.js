@@ -72,11 +72,13 @@ PAGES.comparar = q => {
 // ---------- Meu perfil: cartão no Início ----------
 function cartaoInicio(p) {
   const sem = seasons[0], noSem = m => m.season === sem, js = jogosDe(p, noSem), s = aggregate(p, noSem);
-  const todos = jogosDe(p, () => true), ult = todos.at(-1), ano = sem.slice(0, 4);
+  const todos = jogosDe(p, () => true), ult = todos.at(-1), ano = ult.m.date.slice(0, 4);   // em janeiro a retrospectiva ainda é a do ano que passou
   const num = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
   const g = ehGoleiro(p) ? goleiro(p, noSem) : null;
   // times dele no semestre, um por categoria
   const times = {}; for (const a of js) times[a.m.cat] = timeEm(p, a);
+  // antes do primeiro jogo dele no semestre: o elenco publicado no site
+  for (const [c, l] of Object.entries(B.D.EL || {})) { const k = B.D.C[c]?.[1]; if (k && !times[k] && l.includes(p) && matches.some(m => m.season === sem && (m.home === c || m.away === c))) times[k] = c; }
   const meus = Object.values(times);
   const prox = matches.filter(m => !m.fin && m.date >= B.hoje() && (meus.includes(m.home) || meus.includes(m.away))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   // cartões só importam enquanto o time dele tem jogo pela frente
@@ -92,7 +94,7 @@ function cartaoInicio(p) {
     ${js.length ? `<div class="eu__n">${num(s.j, s.j === 1 ? 'jogo' : 'jogos')}${g ? (g.j ? num(g.gs, sofridos(g, s.j)) : num(0, 'jogos contados no gol')) : num(s.g, s.g === 1 ? 'gol' : 'gols')}${num(pct(s.pts, 3 * s.j), 'aproveitamento')}${num(`${s.y}/${s.r}`, 'amarelos / vermelhos')}</div>` : ''}
     ${cart.map(c => `<div class="eu__cart">${esc(c)}</div>`).join('')}
     ${prox ? jogo(prox, 'Próximo jogo') : js.length ? jogo(ult.m, 'Último jogo') : ''}
-    <div class="eu__b"><a class="btn" href="#/jogador/${enc(p)}">Minha ficha</a>${jogosDe(p, m => m.date.startsWith(ano)).length ? `<a class="btn" href="#/retrospectiva/${enc(p)}">Minha retrospectiva ${ano}</a>` : ''}</div>
+    <div class="eu__b"><a class="btn" href="#/jogador/${enc(p)}">Minha ficha</a>${ano >= sem.slice(0, 4) - 1 ? `<a class="btn" href="#/retrospectiva/${enc(p)}">Minha retrospectiva ${ano}</a>` : ''}</div>
   </section>`;
 }
 const origHome = PAGES.home;

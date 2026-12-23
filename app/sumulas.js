@@ -124,8 +124,13 @@ const textoRodada = data => {
     const l = ms.filter(m => m.cat === c); if (!l.length) continue;
     s += `\n*${c}*\n`;
     for (const m of l) {
-      if (!m.fin || m.hs == null) { s += `${m.time} ${cname(m.home)} × ${cname(m.away)}${m.date < B.hoje() ? ' (sem resultado no site)' : ''}\n`; continue; }
-      s += `*${cname(m.home)} ${m.hs} × ${m.as} ${cname(m.away)}*${m.pen ? ` (pên. ${m.pen[0]}×${m.pen[1]})` : ''}\n`;
+      const fase = /semif/i.test(m.comp) ? 'Semifinal' : /3º\s*(lugar|coloc)/i.test(m.comp) ? '3º lugar' : /\bfina(l|is)\b/i.test(m.comp) ? 'Final' : '';
+      if (!m.fin || m.hs == null) { s += `${fase ? fase + ': ' : ''}${m.time} ${cname(m.home)} × ${cname(m.away)}${m.date < B.hoje() ? ' (resultado ainda não publicado no site)' : ''}\n`; continue; }
+      s += `${fase ? fase + ': ' : ''}*${cname(m.home)} ${m.hs} × ${m.as} ${cname(m.away)}*${m.pen ? ` (pên. ${m.pen[0]}×${m.pen[1]})` : ''}\n`;
+      if (fase === 'Semifinal' && m.hs === m.as) {   // empate: quem passou aparece no jogo da final
+        const f = matches.find(x => x.season === m.season && x.cat === c && x.date > m.date && /\bfina(l|is)\b/i.test(x.comp) && !/semi/i.test(x.comp) && [x.home, x.away].some(t => t === m.home || t === m.away));
+        if (f) s += `  ➡️ ${cname([f.home, f.away].find(t => t === m.home || t === m.away))} foi para a final\n`;
+      }
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
       if (ga) s += `  ⚽ ${cname(m.away)}: ${ga}\n`;
@@ -136,12 +141,13 @@ const textoRodada = data => {
     // classificação da fase em andamento e artilharia do semestre
     const sea = l[0].season, comp = l[0].comp;
     const daFase = matches.filter(m => m.season === sea && m.cat === c && m.comp === comp && m.date <= data);
-    const st = B.standings ? B.standings(daFase) : [];
-    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    // com o bônus de turno, como na página Tabelas
+    const st = B.tabelaTurno ? B.tabelaTurno(daFase, B.bonusTurno(sea, c, comp)) : [];
+    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _Classificação${/\dº\s*turno/i.test(comp) ? ` do ${comp.match(/\dº\s*turno/i)[0].toLowerCase()}` : ''}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} ${x.pts === 1 ? 'pt' : 'pts'} (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
     const camp = (B.champions || []).find(r => r.season === sea && r.cat === c && r.champ && r.match?.date === data);
     if (camp) s += `\n🏆 *${cname(camp.champ)} campeão da ${c}!*\n`;
     const art = {};
-    for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
+    for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p, b] of m.ev) if (p && b !== 'bolsa' && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
     const top = Object.entries(art).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (top.length) s += `🥇 Artilharia: ${top.map(([p, n]) => `${B.pcurto(p)} ${n}`).join(' · ')}\n`;
   }
@@ -150,7 +156,7 @@ const textoRodada = data => {
     const pl = matches.filter(m => m.date === prox).sort((a, b) => a.time.localeCompare(b.time));
     s += `\n📅 *Próxima rodada – ${fmtDate(prox)}*\n` + pl.map(m => `${m.time} ${cname(m.home)} × ${cname(m.away)} (${m.cat})${(B.D.ESC || {})[m.id] ? `\n   🟨 ${B.D.ESC[m.id][0]} · ${B.D.ESC[m.id].slice(1).join(', ')}` : ''}`).join('\n') + '\n';
   }
-  s += `\nMais números: ${location.origin + location.pathname}`;
+  s += '\nNúmeros não oficiais, tirados do site da Turma do Bagaço.';   // sem o link do app até a Diretoria aprovar
   return s;
 };
 PAGES.resumo = q => {
