@@ -44,6 +44,7 @@ function escolher(box, ir, menos) {
   inp.oninput = pinta;
   l.onclick = e => { const b = e.target.closest('[data-p]'); if (b) ir(b.dataset.p); };
 }
+B.escolher = escolher;
 PAGES.eu = () => {
   const p = eu();
   $('#app').innerHTML = `<div class="hero"><div><h1>Meu perfil</h1><div class="muted">Escolha quem é você e o Início passa a abrir com os seus números. A escolha fica só neste aparelho.</div></div></div>

@@ -182,7 +182,7 @@ PAGES.campeoes = () => {
     <div class="card sec"><div id="tch"></div><div class="camp-l">${rows.map(r => `<div class="camp-i"><div class="muted small">${esc(r.season)} · ${esc(r.cat)}</div>
       ${r.type === 'finalistas' ? `<div class="camp-t">${r.finalists.map(c => clink(c, r.season)).join(' × ')}</div>` : `<div class="camp-t">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}</div>`}
       <div class="muted small">${r.type === 'finalistas' ? 'Finalistas. ' : r.vice ? `Vice: ${esc(B.curto(cname(r.vice)))}. ` : ''}${howLabel(r)}</div></div>`).join('')}</div></div>
-    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2025 em diante) e ${CRITERIO_TITULO === 'fim' ? 'jogadores que terminaram o semestre no time campeão. Quem trocou de time no meio conta pelo último, e jogo de bolsa não vale' : 'jogadores que entraram em campo pelo campeão no semestre'}</div><div id="ttit"></div></div>`;
+    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2024 em diante) e ${CRITERIO_TITULO === 'fim' ? 'jogadores que terminaram o semestre no time campeão. Quem trocou de time no meio conta pelo último, e jogo de bolsa não vale' : 'jogadores que entraram em campo pelo campeão no semestre'}</div><div id="ttit"></div></div>`;
   table([
     { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
     { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(c => clink(c, r.season)).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}`, sort: false },

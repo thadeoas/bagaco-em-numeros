@@ -18,7 +18,7 @@ Projeto de estatísticas não oficiais da Turma do Bagaço, montadas a partir do
 - 938 jogos (927 realizados) de 03/10/2020 a 28/11/2026
 - 465 jogadores, 92 clubes
 - Categorias: Super Master (só até 2022), Master, Sênior
-- **Não há jogos de 2023-2º sem.** Ainda não confirmado se é falha do scraping ou semestre sem campeonato.
+- **Não há jogos de 2023-2º sem no site.** O campeonato aconteceu (82º, Copa do Mundo, homenagem ao Zé Ricardo): há fotos de agosto de 2023 na galeria, mas nenhuma página de jogo.
 - Páginas de jogo do site: `https://turmadobagaco.com.br/jogo/<slug-do-jogo>/` (o slug é o `jogo_id`)
 
 ## Conferência dos dados (03/12/2026)
@@ -89,6 +89,13 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - **Para ligar**: instalar `presenca/planilha.gs` em uma planilha Google (passo a passo no topo do arquivo) e pôr o endereço `/exec` em `PLANILHA`, em `app/presenca.js`. Enquanto estiver vazio, só o exemplo funciona e o item não aparece no menu Mais. O endereço pode ser público; o código dos coordenadores **não** vai para o repositório.
 - **Sem login**: quem tem o link do time pode responder por qualquer nome. A planilha diz se a resposta veio pelo link ou pelo coordenador.
 - Teste: `node ferramentas/testar-presenca.mjs` roda o código da planilha com vários celulares ao mesmo tempo.
+
+## História do Bagaço (23/12/2026)
+
+- `app/historia.js` e `app/historia.css`, em `#/historia` (Mais → História do Bagaço): linha do tempo, campeões por semestre (`?v=campeoes`), rivais (`?v=rivalidades&j=<jogador>`) e evolução dos recordes (`?v=recordes`). Fotos em `app/img/historia/`, cópias reduzidas da galeria do site.
+- **Campeões de 2024**, achados nas artes da biblioteca do site (`wp-json/wp/v2/media`) e postos em `D.CAMP`: Napoli e Juventus (1º sem), Milan e Genoa (2º sem). Passaram a contar como título de jogador.
+- **De 2020 a 2023 o site não publicou os campeões.** O regulamento de 2023 previa semifinais e finais, então a melhor campanha não é o campeão. Pistas: vídeos das finais do 1º sem 2022 e álbuns do Flickr das finais de dez/2021 (links na tela). Se alguém informar, acrescentar em `D.CAMP`.
+- Número do campeonato, homenageado e observação de cada semestre ficam em `NUMERO`, `HOMENAGEM` e `NOTA`. Só entra o que o site escreveu. Atualizar a cada semestre.
 
 ## Ideias guardadas para depois (04/12/2026)
 

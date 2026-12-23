@@ -192,6 +192,13 @@
 // Para semestres em que o site não publicou o jogo da final. Fonte: artes "Parabéns, campeão" da galeria do site
 // (/galeria/2026-1o-semestre-campeonato-ingles/), conferidas em 22/12/2026. Se o jogo da final aparecer, ele vale mais.
 window.BAGACO.CAMP = {
+  // 2024: artes "Parabéns, campeão" na biblioteca do site, lidas em 23/12/2026 (uploads/2024/06/...2024-06-29-as-17.24.46 e 17.29.24;
+  // uploads/2024/12/...2024-12-14-as-15.28.20 e 15.28.22). As artes só trazem o campeão; o vice é o outro vencedor de semifinal
+  // (nenhuma semifinal de 2024 empatou), e a arte "A grande final" de 14/12/2024 confirma os finalistas do 2º semestre.
+  '2024-1º sem|Sênior': { champ: 'napoli-senior-1o-semestre', vice: 'milan-senior-1o-semestre' },
+  '2024-1º sem|Master': { champ: 'juventus-master-1o-semestre', vice: 'fiorentina-master-1o-semestre' },
+  '2024-2º sem|Sênior': { champ: 'milan-senior', vice: 'atalanta-senior' },
+  '2024-2º sem|Master': { champ: 'genoa-master', vice: 'lazio-master' },
   '2026-1º sem|Sênior': { champ: 'fulham-senior', vice: 'manchester-city-senior' },
   '2026-1º sem|Master': { champ: 'burnley-master', vice: 'newcastle-master', terceiro: 'chelsea-master-2' },
 };

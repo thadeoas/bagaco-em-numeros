@@ -128,7 +128,7 @@ PAGES.premios = q => {
   const cat = cats.includes(q.get('cat')) ? q.get('cat') : cats[0];
   const { ms, P, T } = numeros(season, cat);
   const jogosTime = Object.fromEntries(T.map(t => [t.c, t.j]));
-  const encerrado = (B.champions || []).some(r => r.season === season && r.cat === cat && r.match && isFinal(r.match.comp));
+  const encerrado = season !== seasons[0] || (B.champions || []).some(r => r.season === season && r.cat === cat && r.match && isFinal(r.match.comp));
   const top = (arr, f, info, n = 3) => arr.slice().sort(f).slice(0, n).map((p, i) => `<div class="pr__l">${['🥇', '🥈', '🥉'][i]} ${plink(p.p)} <span class="muted small">${esc(B.curto(cname(p.c)))}</span> <b>${info(p)}</b></div>`).join('') || '<div class="muted small">—</div>';
   const minGk = Math.max(4, Math.ceil(0.4 * Math.max(0, ...T.map(t => t.j))));
   const disc = T.map(t => ({ ...t, pts: (t.y + 3 * t.r) / t.j })).sort((a, b) => a.pts - b.pts);
