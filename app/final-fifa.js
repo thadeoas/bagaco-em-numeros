@@ -150,7 +150,7 @@ function campo(cfg) {
       <div class="f27__hb"><span>ELENCO</span><b>${elenco(cfg.c).length}</b><em>no semestre</em></div></div>
     <div class="f27__campo">${gram}<svg class="f27__svg f27__svg--l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linhas}</svg><div class="f27__form">${fm}</div>${SL.map((s, i) => { const [x, y] = PJ(s.x, s.y); return `<div class="f27__pos" style="left:${x}%;top:${y}%;--s:${(0.82 + 0.2 * s.y / 100).toFixed(2)}">${carta(xi[i], s.r, xi[i] ? `data-ffc="${esc(xi[i].p)}"` : '', encaixe(xi[i], s.r) < 0.6, xi[i] && (xi[i].p === TROCA ? 'c27--sel c27--troca' : xi[i].p === SEL ? 'c27--sel' : ''))}</div>`; }).join('')}</div>
     <div class="f27__leg"><span><i class="forte"></i>8+ jogos juntos</span><span><i class="media"></i>3 a 7</span><span><i class="fraca"></i>0 a 2</span></div>
-    ${mexido ? '<div class="f27__dica">✏️ Escalação mexida por você (fica salva neste celular). <button type="button" class="f27__bt" data-ffreset="1">↺ Voltar à sugestão dos números</button></div>' : ''}
+    ${mexido ? '<div class="f27__dica f27__mexido">✏️ Escalação mexida por você (fica salva neste celular). <button type="button" class="f27__bt" data-ffreset="1">↺ Voltar à sugestão dos números</button></div>' : ''}
     <div class="f27__banco"><div class="f27__bt2">BANCO</div><div class="f27__bl">${banco.map(o => carta(o, '', `data-ffc="${esc(o.p)}"`, false, o.p === TROCA ? 'c27--sel c27--troca' : o.p === SEL ? 'c27--sel' : '')).join('') || '<span class="f27__nada">—</span>'}</div></div>${ficha}`;
 }
 const gram = (() => { const pts = l => l.map(([x, y]) => PJ(x, y).map(v => v.toFixed(2)).join(',')).join(' '); let g = '';

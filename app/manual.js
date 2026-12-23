@@ -1,6 +1,6 @@
 /* Correções manuais feitas a partir das súmulas (fotos no site oficial).
    Ficam fora do data.js para não serem apagadas quando o robô atualiza os dados.
-   Escalação: [jogador, camisa, posição, titular, gols sofridos atribuídos ao goleiro (opcional)].
+   Escalação: [jogador, camisa, posição, titular, gols sofridos atribuídos ao goleiro (opcional), 1 = entrou como bolsa (opcional)].
    Quando algum goleiro do jogo tem gols sofridos informados, só esses goleiros contam aquele jogo. */
 (function () {
   const D = window.BAGACO; if (!D) return;
@@ -16,15 +16,17 @@
     ['tottenham-master-chelsea-master-2026-11-07', 'h', ['tadeo-goleiro', '01', 'g', 1, 0]],
     ['tottenham-master-arsenal-master-2026-11-14', 'h', ['tadeo-goleiro', '01', 'g', 1, 2]],
     // Chelsea 2 x 1 Arsenal (26/09): Tadeo e Cacu dividiram o gol, cada um meio tempo; o gol sofrido foi com o Cacu
-    ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0]],
-    ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1]],
+    ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0, 1]],
+    ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1, 1]],
     // Semifinais 05/12/2026: goleiros de bolsa que o site citou só nos comentários (Robson, 06/12) e estão na súmula
     // Tottenham: Thadeo jogou o jogo todo no gol (confirmado por ele em 06/12); o Julio estava presente, mas no banco
-    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1, 1]],
+    ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1, 1, 1]],
     ['tottenham-master-chelsea-master-2026-12-05', 'h', ['julio-leony-goleiro', '1', 'g', 0]],
-    ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0]],
-    ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3]],
-    ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1]],
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0, 1]],
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3, 1]],
+    ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1, 1]],
+    // Betão (Espanyol) no Valladolid em 05/04/2025: na súmula o nome foi escrito à mão, fora da lista impressa do time, o que indica bolsa
+    ['valladolid-master-valencia-master-2025-04-05', 'h', ['betao-candido', '', 'a', 1, null, 1]],
     // Final 12/12/2026: Thadeo jogou o jogo todo no gol (confirmado por ele); Julio ficou no banco
     ['tottenham-master-arsenal-master-2026-12-12', 'h', ['tadeo-goleiro', '01', 'g', 1, 1]],
     ['tottenham-master-arsenal-master-2026-12-12', 'h', ['julio-leony-goleiro', '1', 'g', 0]],
@@ -157,19 +159,21 @@
   ];
   const fase = c => /3º\s*lugar/i.test(c) ? '3' : /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c) ? 'F' : '';
   // Resultado lido da súmula em foto (uploads/2026/12/1212-JOGO3.jpeg): o site publicou a foto, mas não a página do jogo.
-  // A escalação ficou de fora porque as presenças estão difíceis de ler. Some sozinho quando o site publicar o jogo.
+  // As presenças estão difíceis de ler: a escalação é parcial (D.PARCIAL), só com quem tem gol, cartão ou destaque.
+  // Some sozinho quando o site publicar o jogo.
   const SUMULA = {
     'previsto-chelsea-master-2-burnley-master-2026-12-12': { placar: [3, 0], foto: 'https://turmadobagaco.com.br/wp-content/uploads/2026/12/1212-JOGO3.jpeg',
-      ev: [['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['Y', 'h', 'guerino'], ['Y', 'a', 'bobo']] },
+      ev: [['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['Y', 'h', 'guerino'], ['Y', 'a', 'bobo']],
+      esc: [[['ivair-aparecido', '', '', 1], ['guerino', '', '', 1], ['brinco', '', '', 1]], [['bobo', '', '', 1]]] },
   };
-  D.PREVISTOS = {};
+  D.PREVISTOS = {}; D.PARCIAL = {};
   for (const [data, hora, cat, comp, h, a] of PREV) {
     if (D.M.some(m => m[3] === S && m[4] === cat && fase(m[5]) === fase(comp))) continue;   // o site já publicou
     const id = `previsto-${h}-${a}-${data}`;
     const r = SUMULA[id];
-    D.M.push(r ? [id, data, hora, S, cat, comp, h, a, r.placar[0], r.placar[1], 1, [], [], r.ev, null, null, [], r.foto]
+    D.M.push(r ? [id, data, hora, S, cat, comp, h, a, r.placar[0], r.placar[1], 1, ...r.esc, r.ev, null, null, [], r.foto]
       : [id, data, hora, S, cat, comp, h, a, null, null, 0, [], [], []]);
-    D.PREVISTOS[id] = 1;
+    D.PREVISTOS[id] = 1; if (r) D.PARCIAL[id] = 1;
   }
 })();
 

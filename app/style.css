@@ -192,7 +192,7 @@ h2 { font-size: 18px; } h3 { font-size: 15px; }
 .top { background: #fff; color: #173c80; border-bottom: 3px solid var(--accent); box-shadow: 0 2px 12px rgba(15,37,76,.12); }
 .brand { color: #173c80; text-transform: uppercase; }
 .brand b { color: #173c80; font-weight: 800; }
-.brand span { line-height: 1; }
+.brand span { line-height: 1.3; }   /* com 1, o acento do Ú sai cortado no celular (overflow: hidden) */
 .brand__logo { width: 48px; height: 48px; object-fit: contain; margin: -4px 0; }
 .nav a { font-family: Montserrat, sans-serif; text-transform: uppercase; font-size: 12px; letter-spacing: .04em; color: #173c80; opacity: 1; }
 .nav a:hover { background: rgba(23,60,128,.06); }
@@ -707,6 +707,7 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
   .f27__top,.f27__hud{grid-column:1/-1}
   .f27__campo,.f27__leg,.f27__banco{grid-column:1}
   .f27__ficha,.f27__dica{grid-column:2;grid-row:3/span 3;margin-top:0;grid-template-columns:1fr;justify-items:center}
+  .f27__estadio .f27__mexido{grid-column:1;grid-row:auto;margin-top:10px}   /* não cair em cima da ficha */
   .f27__ficha .f27__fd{width:100%}.f27__radar{float:none;margin:6px auto}
   .c27{width:84px;height:114px}.c27__ov{font-size:20px}.c27__pp{top:31px}.c27 .av{width:40px;height:40px}.c27__foto{top:13px;right:4px}.c27__nm{margin-top:68px}
 }
@@ -1018,11 +1019,13 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .mesa--tv .mesa__sl, .mesa--tv .mesa__hist, .mesa--tv .btn, .mesa--tv select, .mesa--tv .segl { font-size: 17px; }
 @media (min-width: 1800px) {
   .mesa--tv { font-size: 22px; padding: 24px 32px; }
-  .mesa--tv .mesa__j { font-size: 20px; grid-template-columns: 44px 1fr auto; } .mesa--tv .mesa__ov { font-size: 21px; }
+  .mesa--tv .mesa__j { font-size: 20px; grid-template-columns: 44px 1fr auto auto; } .mesa--tv .mesa__ov { font-size: 21px; }
   .mesa--tv .mesa__pc span, .mesa--tv .mesa__pos { font-size: 17px; }
   .mesa--tv .mesa__meta, .mesa--tv .mesa__vazio, .mesa--tv .small, .mesa--tv .mesa__sugt { font-size: 18px; }
   .mesa--tv .mesa__sl, .mesa--tv .mesa__hist, .mesa--tv .btn, .mesa--tv select, .mesa--tv .segl { font-size: 20px; }
   .mesa--tv .draft__j { font-size: 20px; } .mesa--tv .draft__ov { font-size: 24px; }
+  .mesa--tv .draft__j small, .mesa--tv .draft__dica, .mesa--tv .tab__f, .mesa--tv .mesa__dica, .mesa--tv .mesa__selbar, .mesa--tv .mesa__porque { font-size: 18px; }
+  .mesa--tv .draft__vez { font-size: 24px; } .mesa--tv .draft__vez .muted { font-size: 18px; } .mesa--tv .mesa__ch b { font-size: 22px; }
 }
 .mesa--tv .mesa__leg { font-size: 15px; }
 @media (min-width: 1800px) { .mesa--tv .mesa__leg { font-size: 18px; } .mesa--tv .mesa__eq > div:first-child span { font-size: 20px; } }

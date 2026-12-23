@@ -204,7 +204,7 @@ PAGES.conferir = () => {
   // temporada atual: gols sem autor e times sem goleiro na escalação
   const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
   const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
-  const semGol = []; for (const m of doSem) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
   // em qualquer semestre: mais gols lançados do que o placar (erro no site)
   const aMais = fin.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s).length; return g('h') > m.hs || g('a') > m.as; });
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;

@@ -298,7 +298,7 @@ function pagePlayer(p) {
   const goleada = crono.filter(a => resultFor(a.m, a.side) === 'V').map(a => ({ a, dif: Math.abs(a.m.hs - a.m.as) })).sort((x, y) => y.dif - x.dif || (y.a.m.side === 'h' ? 0 : 0))[0];
   const menosVaz = bySeason.filter(r => r.jg >= 4).sort((a, b) => a.gs / a.jg - b.gs / b.jg || b.jg - a.jg)[0];
   const melhorSem = bySeason.filter(r => r.g).sort((a, b) => b.g - a.g || a.j - b.j)[0];
-  const atual = log[0] ? clubeDe(log[0]) : null;
+  const atual = log[0] ? BG.timeNoSemestre(p, log[0].m.season, log[0].m.cat) : null;   // de features.js: jogo de bolsa não muda o time
   const curios = [
     !isGK && melhorSem && ['📈', 'Melhor semestre', `${melhorSem.g} gols em ${melhorSem.j} jogos (${esc(melhorSem.label)})`],
     isGK && menosVaz && ['🧤', 'Semestre menos vazado', `${menosVaz.gs} gols sofridos em ${menosVaz.jg} jogos (${esc(menosVaz.label)})`],
@@ -397,7 +397,8 @@ function pageMatch(id) {
   const evList = side => evs(side).map(([k, , p, b]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
   const goalsOf = side => m.ev.filter(e => e[1] === side && (e[0] === 'G' || e[0] === 'P' || e[0] === 'O')).length;
   const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
-  const lineup = l => l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
+  const parcial = (D.PARCIAL || {})[m.id];   // só quem tem gol, cartão ou destaque na súmula
+  const lineup = l => parcial ? `<div class="muted small">A escalação deste jogo não foi publicada.${l.length ? ` Pela súmula, jogaram: ${l.map(([p]) => plink(p)).join(', ')}.` : ''}</div>` : l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     ${(D.PREVISTOS || {})[m.id] ? '' : ''}

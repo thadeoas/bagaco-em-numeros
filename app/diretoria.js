@@ -556,7 +556,8 @@ PAGES.diretoria = q => {
       const ordem = L.times.map((_, i) => i).sort(() => Math.random() - .5);
       (st.draft ||= {})[L.cat] = { ordem, base: ids.t.reduce((x, t) => x + t.length, 0) };
       registra('Draft começado. Ordem: ' + ordem.map(i => L.times[i]).join(', ')); MESA_SEL = null; salvar(st);
-      location.hash = '#/diretoria?aba=mesa&cat=' + encodeURIComponent(L.cat) + '&modo=draft';
+      const h = '#/diretoria?aba=mesa&cat=' + encodeURIComponent(L.cat) + '&modo=draft';
+      if (location.hash === h) PAGES.diretoria(q); else location.hash = h;   // já na aba Draft o endereço não muda e a tela não se redesenha sozinha
     };
     $('#mTv').onclick = () => { MESA_TV = !MESA_TV; try { if (MESA_TV) document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) document.exitFullscreen(); } catch {} PAGES.diretoria(q); };
     if ($('#mDesf')) $('#mDesf').onclick = () => { const h = desfLer(), x = h.pop(); if (!x) return; st.times = x.times; st.fix = x.fix; st.aj = x.aj; if (x.regras) st.regras = x.regras; registra('Desfeito: ' + x.rotulo); try { localStorage.setItem(DESF_K, JSON.stringify(h)); } catch {} salvar(st); PAGES.diretoria(q); };

@@ -83,14 +83,20 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   row.lastDate = lastDate;
   champions.push(row);
 }
+// time do atleta no semestre e categoria: o do último jogo dele que não foi de bolsa (marca no manual.js); se todos foram, o do último
+const doTime = (p, season, cat) => (PI[p]?.apps || []).filter(a => a.m.season === season && a.m.cat === cat && resultFor(a.m, a.side)).sort((a, b) => (a.m.date + a.m.time).localeCompare(b.m.date + b.m.time));
+const ehBolsa = (p, a) => !!(a.side === 'h' ? a.m.hl : a.m.al).find(x => x[0] === p)?.[5];
+B.timeNoSemestre = (p, season, cat) => { const js = doTime(p, season, cat), a = js.filter(x => !ehBolsa(p, x)).at(-1) || js.at(-1); return a ? (a.side === 'h' ? a.m.home : a.m.away) : null; };
 // títulos por jogador (só finais decididas)
+// 'fim' = só quem terminou o semestre no time campeão; 'qualquer' = todos que jogaram por ele no semestre (regra até 23/12/2026)
+const CRITERIO_TITULO = 'fim';
 const titles = {};
 for (const r of champions) if (officialTitle(r)) {
   const seen = new Set();
   for (const m of fin.filter(m => m.season === r.season && m.cat === r.cat)) {
     for (const [side, list] of [['h', m.hl], ['a', m.al]]) {
       if ((side === 'h' ? m.home : m.away) !== r.champ) continue;
-      for (const [p] of list) if (!seen.has(p)) { seen.add(p); (titles[p] ||= []).push(r); }
+      for (const [p] of list) if (!seen.has(p) && (CRITERIO_TITULO !== 'fim' || B.timeNoSemestre(p, r.season, r.cat) === r.champ)) { seen.add(p); (titles[p] ||= []).push(r); }
     }
   }
 }
@@ -174,7 +180,7 @@ PAGES.campeoes = () => {
   $('#app').innerHTML = `<div class="hero"><div><h1>Campeões</h1>
     <div class="muted">🏆 = campeão · ⭐ = melhor campanha: o site não informa quem ganhou a final, então o campeão pode ter sido outro</div></div></div>
     <div class="card sec"><div id="tch"></div></div>
-    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2025 em diante) e jogadores que entraram em campo pelo campeão no semestre</div><div id="ttit"></div></div>`;
+    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2025 em diante) e ${CRITERIO_TITULO === 'fim' ? 'jogadores que terminaram o semestre no time campeão. Quem trocou de time no meio conta pelo último, e jogo de bolsa não vale' : 'jogadores que entraram em campo pelo campeão no semestre'}</div><div id="ttit"></div></div>`;
   table([
     { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
     { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(c => clink(c, r.season)).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}`, sort: false },
@@ -401,15 +407,16 @@ function drawCard(p) {
   x.fillText(name, 90, 260);
   x.fillStyle = 'rgba(255,255,255,.75)'; x.font = font(600, 40);
   x.fillText([B.mainPos(p), B.mainCat(p), s.seasons.size + ' temporadas'].filter(Boolean).join('  ·  '), 90, 320);
-  const gk = B.mainPos(p) === 'Goleiro' ? keeperStats(() => true).find(r => r.p === p) : null;
-  const tiles = [['JOGOS', s.j], ...(gk ? [['GOLS SOFRIDOS', gk.gs], ['SOFRIDOS/JOGO', dec(gk.gs, gk.j)]] : [['GOLS', s.g], ['GOLS/JOGO', dec(s.g, s.j)]]), ['APROVEIT.', pct(s.pts, 3 * s.j)], ['V-E-D', `${s.v}-${s.e}-${s.d}`], [tt ? 'TÍTULOS' : 'CARTÕES', tt ? '🏆 ' + tt : `${s.y}/${s.r}`]];
+  // goleiro: gols sofridos só dos jogos em que ele foi o goleiro computado
+  const gk = B.mainPos(p) === 'Goleiro' ? keeperStats(() => true).find(r => r.p === p) || { gs: '–', j: 0 } : null;
+  const tiles = [['JOGOS', s.j], ...(gk ? [[gk.j === s.j ? 'GOLS SOFRIDOS' : gk.j ? `SOFRIDOS EM ${gk.j} ${gk.j === 1 ? 'JOGO' : 'JOGOS'}` : 'SOFRIDOS', gk.gs], ['SOFRIDOS/JOGO', gk.j ? dec(gk.gs, gk.j) : '–']] : [['GOLS', s.g], ['GOLS/JOGO', dec(s.g, s.j)]]), ['APROVEIT.', pct(s.pts, 3 * s.j)], ['V-E-D', `${s.v}-${s.e}-${s.d}`], [tt ? 'TÍTULOS' : 'CARTÕES', tt ? '🏆 ' + tt : `${s.y}/${s.r}`]];
   tiles.forEach(([l, v], i) => {
     const cx = 90 + (i % 2) * 460, cy = 400 + Math.floor(i / 2) * 250;
     x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath();
     if (x.roundRect) x.roundRect(cx, cy, 420, 210, 24); else x.rect(cx, cy, 420, 210);
     x.fill();
-    x.fillStyle = '#fff'; x.font = font(800, 110); x.fillText(String(v), cx + 34, cy + 130);
-    x.fillStyle = '#efbf39'; x.font = font(700, 34); x.fillText(l, cx + 36, cy + 180);
+    x.fillStyle = '#fff'; let tv = 110; do x.font = font(800, tv); while (x.measureText(String(v)).width > 352 && --tv > 50); x.fillText(String(v), cx + 34, cy + 130);
+    x.fillStyle = '#efbf39'; let tl = 34; do x.font = font(700, tl); while (x.measureText(l).width > 360 && --tl > 24); x.fillText(l, cx + 36, cy + 180);
   });
   x.fillStyle = 'rgba(255,255,255,.6)'; x.font = font(600, 30);
   x.fillText('Estatísticas não oficiais · dados de turmadobagaco.com.br', 90, H - 90);
