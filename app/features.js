@@ -429,7 +429,7 @@ async function shareCard(p) {
     <div style="text-align:center"><a class="btn" href="${url}" download="bagaco-${esc(p)}.png">⬇️ Baixar imagem</a></div>`;
   box.hidden = false;
 }
-B.drawCard = drawCard;
+B.drawCard = drawCard; B.keeperStats = keeperStats;
 
 // ---------- Extensões das páginas existentes ----------
 const origPlayer = PAGES.jogador;

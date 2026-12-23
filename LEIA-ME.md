@@ -97,7 +97,7 @@ Falta (combinado): página "Times 2027" só de consulta para os atletas, depois 
 Em ordem de impacto:
 1. **Confirmação de presença por link (Fase 2)**: jogador confirma sem login; o coordenador escala o time do sábado usando o mesmo campo do modo FIFA.
 2. **Suspensões na área do coordenador**: a lista de suspensos e pendurados já existe (Mais → Suspensos e pendurados e no Início); falta levar para a escalação do coordenador.
-3. **"Meu perfil" fixo**: o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
+3. **"Meu perfil" fixo** (feito em 23/12/2026, `app/perfil.js`): o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
 4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
 5. **Craque da rodada por voto**: mesmo esquema de link sem login da presença.
 
@@ -129,3 +129,9 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Hoje**: usar sempre `B.hoje()` (horário de Brasília), nunca `toISOString()` direto.
 - **Campeões do 1º sem 2026** (`D.CAMP` em `manual.js`): Fulham (Sênior) e Burnley (Master). O site não publicou as finais como jogo; os campeões estão nas artes da galeria `/galeria/2026-1o-semestre-campeonato-ingles/`. O app mostrava Newcastle na Master pela melhor campanha, e estava errado. Ao fim de cada semestre, conferir a galeria e a página Classificação.
 - **3º lugar de 12/12/2026**: Master, Chelsea 3 × 0 Burnley (súmula em foto). Sênior: sem súmula nem colocação no site em 22/12.
+
+## Meu perfil, Retrospectiva e letras (23/12/2026)
+
+- **Meu perfil** (`#/eu`, `app/perfil.js`): a escolha fica em `localStorage` (`bagaco-eu`), só no aparelho. Com perfil escolhido, o Início abre com o cartão dele; sem perfil, aparece um convite de uma linha que some no × (`bagaco-eu-convite`). Suspenso ou pendurado só aparece enquanto o time dele tem jogo marcado.
+- **Retrospectiva** (`#/retrospectiva/<jogador>?ano=2026`): imagem 1080 × 1350 feita em canvas. Só entram fotos guardadas no app (`rostos/`, `img/`): foto de outro site bloqueia a exportação da imagem. Artilharia do ano = gols por categoria no ano civil, somando os dois semestres.
+- **Letras**: mínimo de 12px no app; nas cartas do modo FIFA, 10,5px no celular e 11px no computador. O Modo reunião tem tamanhos próprios, maiores a partir de 1800px de largura (TV).
