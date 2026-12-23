@@ -18,12 +18,16 @@
     // Chelsea 2 x 1 Arsenal (26/09): Tadeo e Cacu dividiram o gol, cada um meio tempo; o gol sofrido foi com o Cacu
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0, 1]],
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1, 1]],
+    // Burnley 2 x 1 Chelsea (24/10): Thadeo no gol do Chelsea como bolsa (comentário do site e súmula)
+    ['burnley-master-chelsea-master-2026-10-24', 'a', ['tadeo-goleiro', '01', 'g', 1, null, 1]],
     // Semifinais 05/12/2026: goleiros de bolsa que o site citou só nos comentários (Robson, 06/12) e estão na súmula
     // Tottenham: Thadeo jogou o jogo todo no gol (confirmado por ele em 06/12); o Julio estava presente, mas no banco
     ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1, 1, 1]],
     ['tottenham-master-chelsea-master-2026-12-05', 'h', ['julio-leony-goleiro', '1', 'g', 0]],
     ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['jefferson-goleiro', '01', 'g', 1, 0, 1]],
-    ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '07', 'g', 1, 3, 1]],
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'a', ['diego-goleiro', '01', 'g', 1, 3, 1]],
+    // Final Sênior 12/12/2026: Jefferson no gol do City como bolsa (comentário do Robson no site, 13/12, e súmula)
+    ['manchester-united-sênior-manchester-city-sênior-2026-12-12', 'a', ['jefferson-goleiro', '01', 'g', 1, null, 1]],
     ['burnley-master-arsenal-master-2026-12-05', 'a', ['cidao-goleiro', '01', 'g', 1, 1, 1]],
     // Betão (Espanyol) no Valladolid em 05/04/2025: na súmula o nome foi escrito à mão, fora da lista impressa do time, o que indica bolsa
     ['valladolid-master-valencia-master-2025-04-05', 'h', ['betao-candido', '', 'a', 1, null, 1]],
@@ -195,6 +199,54 @@
   const SEMIS = { 'aston-villa-sênior-fulham-sênior-2026-06-27': 'Sênior', 'manchester-city-sênior-liverpool-sênior-2026-06-27': 'Sênior',
     'newcastle-master-chelsea-master-2026-06-27': 'Master', 'burnley-master-tottenham-master-2026-06-27': 'Master' };
   for (const m of D.M) if (SEMIS[m[0]]) m[5] = `Campeonato Inglês 2026 – Semifinais – ${SEMIS[m[0]]} – 1º Semestre`;
+})();
+
+// ---------- Gols de bolsa que o robô não reconheceu ----------
+// Estão nos comentários do site e na foto da súmula; no placar aparecem como gol sem autor.
+// [jogo, lado, jogador, gols, trecho do comentário]. Se o robô passar a reconhecer, não conta duas vezes.
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  const GOLS = [
+    ['villarreal-sênior-barcelona-sênior-2025-11-01', 'a', 'ze-rodrigo-jose', 1, 'conferido na súmula'],
+    ['villarreal-sênior-barcelona-sênior-2025-11-01', 'a', 'teco', 1, 'conferido na súmula'],
+    ['sevilla-sênior-atletico-de-madrid-sênior-2025-11-01', 'h', 'normando', 1, 'conferido na súmula (no comentário, "NORMADO")'],
+    ['palermo-sênior-inter-de-milão-sênior-2024-11-23', 'a', 'salomao-goleiro', 1, 'SALOMÃO MARCOU 01 GOL'],
+  ];
+  D.BG = D.BG || [];
+  for (const g of GOLS) if (D.P[g[2]] && D.M.some(m => m[0] === g[0]) && !D.BG.some(b => b[0] === g[0] && b[1] === g[1] && b[2] === g[2])) D.BG.push(g);
+})();
+
+// ---------- Bônus de turno na classificação oficial ----------
+// Pontos que cada tabela do site traz além dos resultados, lidos das páginas de Classificação em 23/12/2026.
+// Cada semestre teve a sua regra, por isso o valor oficial fica gravado. Turno fora desta lista segue o regulamento (features.js).
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  D.BONUS = {
+    "Copa do Brasil 2022 – Segundo Semestre 2 – Sênior -": {"atletico-mineiro-senior": 2, "fluminense-senior": 1, "goias-senior": 3},
+    "Copa do Brasil 2022 – Segundo Semestre 2 – Master -": {"bragantino-master": 2, "internacional-master": 3, "goias-master": 1},
+    "Copa do Mundo 2023 – 1 Semestre – Master- Fase 2": {"8265": 1, "franca-master": 2},
+    "Copa do Mundo 2023 – 1 Semestre – Sênior - Fase 2": {"alemanha-senior": 2, "franca-senior": 1},
+    "Copa do Mundo 2023 – 1 Semestre – Master- Fase 3": {"franca-master": 1, "brasil-master": 2},
+    "Copa do Mundo 2023 – 1 Semestre – Senior- Fase 3": {"alemanha-senior": 2, "portugal-senior": 1},
+    "Copa Itália 2024 - 2º Turno - Master - 1º Semestre": {"lazio-master-1o-semestre": 1, "fiorentina-master-1o-semestre": 2},
+    "Copa Itália 2024 - 2º Turno - Sênior - 1º Semestre": {"parma-calcio-senior-1o-semestre": 2, "atalanta-senior-1o-semestre": 1},
+    "Copa Itália 2024 – 3º Turno – Master - 1º Semestre": {"lazio-master-1o-semestre": 1, "sampdoria-master-1o-semestre": 1},
+    "Copa Itália 2024 – 3º Turno – Sênior - 1º Semestre": {"parma-calcio-senior-1o-semestre": 1, "inter-de-milao-senior-1o-semestre": 1},
+    "Campeonato Italiano 2024 - 2º Turno - Sênior": {"palermo-senior": 2, "milan-senior": 1},
+    "Campeonato Italiano 2024 - 2º Turno - Master": {"sampdoria-master": 1, "juventus-master": 2},
+    "Campeonato Italiano 2024 – 3º Turno – Sênior": {"parma-calcio-senior": 1, "napoli-senior": 1},
+    "Campeonato Espanhol 2025 – 2º Turno – Sênior": {"villarreal-senior": 2, "barcelona-senior": 1},
+    "Campeonato Espanhol 2025 – 2º Turno – Master": {"valencia-master": 2, "espanyol-master": 1},
+    "Campeonato Espanhol 2025 – 3º Turno – Sênior": {"atletico-de-madrid-senior": 1, "sevilla-senior": 1},
+    "Campeonato Espanhol 2025 – 3º Turno – Master – 2º Semestre": {"mallorca-master": 1, "valencia-master": 1, "rayo-vallecano-master": 1, "valladolid-master": 1},
+    "Campeonato Espanhol 2025 – 3º Turno – Sênior – 2º Semestre": {"celta-de-vigo-senior": 1, "villarreal-senior": 1, "sevilla-senior": 1, "atletico-de-madrid-senior": 1},
+    "Campeonato Inglês 2026 – 2º Turno – Master – 1º Semestre": {"newcastle-master": 1, "west-ham-master": 1},
+    "Campeonato Inglês 2026 – 3º Turno – Sênior – 1º Semestre": {"fulham-senior": 2, "liverpool-senior-2": 1, "manchester-united-senior": 1},
+    "Campeonato Inglês 2026 – 3º Turno – Sênior – 2º Semestre": {"aston-villa-senior": 2, "manchester-united-senior": 2},
+    "Campeonato Inglês 2026 – 3º Turno – Master – 2º Semestre": {"tottenham-master": 1, "arsenal-master": 1, "newcastle-master": 2},
+    // a página do site está incompleta: só tem os jogos da semifinal
+    "Campeonato Inglês 2026 – 3º Turno – Master – 1º Semestre": {},
+  };
 })();
 
 // ---------- Mesmo árbitro com grafias diferentes nas súmulas ----------

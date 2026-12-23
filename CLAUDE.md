@@ -43,5 +43,5 @@ Ver o LEIA-ME.md (seções "Estado em 04/12/2026" e "Ideias guardadas para depoi
 ## Regras dos dados
 
 - Gol contra: o lado do evento é o time BENEFICIADO.
-- Gols sem autor no site oficial são normais (44 jogos). Não inventar autor; o app mostra um aviso.
+- Gols sem autor no site oficial são normais. Não inventar autor; o app mostra um aviso.
 - Clubes com o mesmo nome em semestres diferentes têm IDs diferentes (ex.: liverpool-senior e liverpool-senior-2).
