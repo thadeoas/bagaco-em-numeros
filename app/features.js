@@ -98,7 +98,7 @@ B.officialTitle = officialTitle; B.champCard = r => champCard(r); B.champions = 
 
 const howLabel = r => ({
   final: `Venceu a final ${r.match ? `(${r.match.home === r.champ ? `${r.match.hs} × ${r.match.as}` : `${r.match.as} × ${r.match.hs}`})` : ''}`,
-  'final-penaltis': `Final ${r.match?.pen ? `${r.match.hs} × ${r.match.as}, pênaltis ${r.match.pen[0]} × ${r.match.pen[1]}` : 'nos pênaltis'}`,
+  'final-penaltis': `Final ${r.match?.pen ? `${r.match.hs} × ${r.match.as}, pênaltis ${(r.match.home === r.champ ? r.match.pen : [...r.match.pen].reverse()).join(' × ')}` : 'nos pênaltis'}`,
   finalistas: r.match ? `Final ${r.match.hs} × ${r.match.as} · pênaltis não registrados no site` : 'Final não registrada no site',
   campanha: 'Melhor campanha (sem final registrada)',
   andamento: 'Em andamento',
@@ -148,7 +148,7 @@ PAGES.tabelas = q => {
   const cols = [
     { k: 'c', h: 'Clube', f: r => clink(r.c, season), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
-    { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts, 3 * r.j), sort: false },
+    { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(r.pts - (r.bonus || 0), 3 * r.j), sort: false },
   ];
   const alvo = $('#tabC');
   if (fase === 'geral') {

@@ -198,7 +198,7 @@ PAGES.conferir = () => {
   const dSem = [], dFora = [];
   for (const m of fin) { const su = SU[m.id]; if (!su || !su[0]) continue;
     if (!su[2]) dSem.push([m, su[0]]);
-    else if (![...m.hl, ...m.al].some(x => x[0] === su[2])) dFora.push([m, su[2]]); }
+    else if (m.hl.length + m.al.length && ![...m.hl, ...m.al].some(x => x[0] === su[2])) dFora.push([m, su[2]]); }
   // jogos com foto de súmula (desde fev/2024) ainda não lidos
   const semLeitura = fin.filter(m => m.date >= '2024-02-01' && !SU[m.id]).sort((a, b) => b.date.localeCompare(a.date));
   // temporada atual: gols sem autor e times sem goleiro na escalação

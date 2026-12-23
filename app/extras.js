@@ -26,7 +26,7 @@ const elenco = (c, season) => { const n = {}; for (const m of fin) if (m.season 
 function experiencia(m) {
   const lado = c => {
     const ps = elenco(c, m.season).map(p => {
-      const tl = ((B.titles || {})[p] || []).filter(r => r.season < m.season).length;
+      const tl = ((B.titles || {})[p] || []).filter(r => r.season < m.season && r.match).length;   // só títulos com a final publicada, como a contagem de finais
       const fn = (finaisPorJogador[p] || []).filter(f => f.season < m.season).length;
       return { p, tl, fn };
     });

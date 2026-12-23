@@ -469,7 +469,7 @@ function painel(f) {
     <div class="grid g2 sec">
       <div class="card"><h2>Quem do seu time conhece eles</h2>${exCompanheiros(N, A)}</div>
       <div class="card"><h2>Idade, horário e comando</h2>${idades(N, A)}
-        <p class="small">Horário da final (${esc(jogo?.time || '')}): ${esc(nm(N.c))} ${porHorario(N, jogo?.time)}; ${esc(nm(A.c))} ${porHorario(A, jogo?.time)}.</p>${eles(A)}</div>
+        ${jogo ? `<p class="small">Horário da final (${esc(jogo.time)}): ${esc(nm(N.c))} ${porHorario(N, jogo.time)}; ${esc(nm(A.c))} ${porHorario(A, jogo.time)}.</p>` : ''}${eles(A)}</div>
     </div>
     <div class="card sec"><h2>📲 Mensagem para o grupo do time</h2><p class="muted small">Pronta para colar no WhatsApp do ${esc(nm(N.c))}. Só tem números que valem para o time todo.</p>
       <pre class="vs-msg" id="vsMsg">${esc(mensagem(f, N, A, h2h))}</pre><button class="btn" id="vsCopiar">📋 Copiar / enviar</button></div>
