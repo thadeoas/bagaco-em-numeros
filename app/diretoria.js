@@ -329,7 +329,12 @@ const desfLer = () => { try { return JSON.parse(localStorage.getItem(DESF_K)) ||
 const desfGuardar = (st, rotulo) => { const h = desfLer(); h.push({ rotulo, quando: Date.now(), times: st.times, fix: st.fix || {}, aj: st.aj, regras: st.regras || [] }); try { localStorage.setItem(DESF_K, JSON.stringify(h.slice(-15))); } catch {} };
 
 // ---------- Página ----------
+// O item do menu Mais só aparece no aparelho que já abriu a Diretoria pelo link ou ligou a planilha.
+// Não é senha: quem tiver o endereço #/diretoria entra.
+const DIR_K = 'bagaco-diretoria-menu';
+B.ehDiretoria = () => { try { return !!(nuvem.url || localStorage.getItem(DIR_K)); } catch { return !!nuvem.url; } };
 PAGES.diretoria = q => {
+  try { localStorage.setItem(DIR_K, '1'); } catch {}
   const aba = q.get('aba') || 'mesa', fcat = q.get('cat') || '';
   const filtro = destino => `<div class="seg" style="margin-top:10px">${['', ...LIGAS.map(L => L.cat)].map(c => `<a class="segl ${c === fcat ? 'on' : ''}" href="#/diretoria?${destino ? 'aba=' + destino + '&' : ''}cat=${encodeURIComponent(c)}">${c || 'Todas'}</a>`).join('')}</div>`;
   if (nuvem.url && Date.now() - ultimoPuxar > 15000) puxar(() => { if (location.hash.startsWith('#/diretoria')) PAGES.diretoria(q); });
@@ -551,7 +556,8 @@ PAGES.diretoria = q => {
       const ordem = L.times.map((_, i) => i).sort(() => Math.random() - .5);
       (st.draft ||= {})[L.cat] = { ordem, base: ids.t.reduce((x, t) => x + t.length, 0) };
       registra('Draft começado. Ordem: ' + ordem.map(i => L.times[i]).join(', ')); MESA_SEL = null; salvar(st);
-      location.hash = '#/diretoria?aba=mesa&cat=' + encodeURIComponent(L.cat) + '&modo=draft';
+      const h = '#/diretoria?aba=mesa&cat=' + encodeURIComponent(L.cat) + '&modo=draft';
+      if (location.hash === h) PAGES.diretoria(q); else location.hash = h;   // já na aba Draft o endereço não muda e a tela não se redesenha sozinha
     };
     $('#mTv').onclick = () => { MESA_TV = !MESA_TV; try { if (MESA_TV) document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) document.exitFullscreen(); } catch {} PAGES.diretoria(q); };
     if ($('#mDesf')) $('#mDesf').onclick = () => { const h = desfLer(), x = h.pop(); if (!x) return; st.times = x.times; st.fix = x.fix; st.aj = x.aj; if (x.regras) st.regras = x.regras; registra('Desfeito: ' + x.rotulo); try { localStorage.setItem(DESF_K, JSON.stringify(h)); } catch {} salvar(st); PAGES.diretoria(q); };

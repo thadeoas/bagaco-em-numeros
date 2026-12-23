@@ -124,7 +124,7 @@ const textoRodada = data => {
     const l = ms.filter(m => m.cat === c); if (!l.length) continue;
     s += `\n*${c}*\n`;
     for (const m of l) {
-      if (!m.fin || m.hs == null) { s += `${m.time} ${cname(m.home)} × ${cname(m.away)}\n`; continue; }
+      if (!m.fin || m.hs == null) { s += `${m.time} ${cname(m.home)} × ${cname(m.away)}${m.date < B.hoje() ? ' (sem resultado no site)' : ''}\n`; continue; }
       s += `*${cname(m.home)} ${m.hs} × ${m.as} ${cname(m.away)}*${m.pen ? ` (pên. ${m.pen[0]}×${m.pen[1]})` : ''}\n`;
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
@@ -137,7 +137,9 @@ const textoRodada = data => {
     const sea = l[0].season, comp = l[0].comp;
     const daFase = matches.filter(m => m.season === sea && m.cat === c && m.comp === comp && m.date <= data);
     const st = B.standings ? B.standings(daFase) : [];
-    if (st.length && !/semi|final/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    const camp = (B.champions || []).find(r => r.season === sea && r.cat === c && r.champ && r.match?.date === data);
+    if (camp) s += `\n🏆 *${cname(camp.champ)} campeão da ${c}!*\n`;
     const art = {};
     for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
     const top = Object.entries(art).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -152,7 +154,6 @@ const textoRodada = data => {
   return s;
 };
 PAGES.resumo = q => {
-  const hoje = new Date().toISOString().slice(0, 10);
   const datas = [...new Set(matches.filter(m => m.fin).map(m => m.date))].sort().reverse().slice(0, 30);
   const data = q.get('d') || datas[0];
   const txt = textoRodada(data);
@@ -197,13 +198,13 @@ PAGES.conferir = () => {
   const dSem = [], dFora = [];
   for (const m of fin) { const su = SU[m.id]; if (!su || !su[0]) continue;
     if (!su[2]) dSem.push([m, su[0]]);
-    else if (![...m.hl, ...m.al].some(x => x[0] === su[2])) dFora.push([m, su[2]]); }
+    else if (m.hl.length + m.al.length && ![...m.hl, ...m.al].some(x => x[0] === su[2])) dFora.push([m, su[2]]); }
   // jogos com foto de súmula (desde fev/2024) ainda não lidos
   const semLeitura = fin.filter(m => m.date >= '2024-02-01' && !SU[m.id]).sort((a, b) => b.date.localeCompare(a.date));
   // temporada atual: gols sem autor e times sem goleiro na escalação
   const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
   const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
-  const semGol = []; for (const m of doSem) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
   // em qualquer semestre: mais gols lançados do que o placar (erro no site)
   const aMais = fin.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s).length; return g('h') > m.hs || g('a') > m.as; });
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;
