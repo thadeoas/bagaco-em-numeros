@@ -62,7 +62,7 @@ document.addEventListener('click', async e => {
   try { const blob = await fetch('img/final-2026.png').then(r => r.blob()); const file = new File([blob], 'Grande Final Bagaco 2026.png', { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: 'Grande Final da Turma do Bagaço – sábado, 12/12' });
     else window.open('img/final-2026.png', '_blank');
-  } catch (err) { /* compartilhamento cancelado */ }
+  } catch (err) { if (err.name !== 'AbortError') location.href = 'img/final-2026.png'; }   // cancelar não é erro
 });
 
 const AVISOS = [
