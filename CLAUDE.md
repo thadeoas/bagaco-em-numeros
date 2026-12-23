@@ -16,16 +16,21 @@ Cada IA fica em `.claude/agents/`. Quem conversa com o Thadeo coordena, chama a 
 | IA | Para quê |
 |---|---|
 | `coletor` | buscar e conferir dados no site oficial, antes de perguntar ao Thadeo |
-| `leitor-de-sumulas` | ler as fotos das súmulas novas |
+| `leitor-de-sumulas` | ler súmula em foto: a que o Thadeo manda na conversa ou as do site |
 | `conferente` | refazer as contas dos números |
 | `programador` | corrigir e criar funções |
 | `designer` | visual no celular, computador e TV |
 | `testador` | dizer se pode publicar |
 | `redator` | textos para associados e Diretoria |
+| `regras` | regulamento, estatuto, disciplina, suspensos |
+| `organizador` | tabela de jogos, horários, remarcação, arbitragem |
+| `secretario` | ata, edital, ofício, comunicado, prazos |
 
-Trabalho em equipe: `/rodada` fecha a rodada da semana e `/revisar` revisa o app inteiro.
+Trabalho em equipe: `/rodada` fecha a rodada da semana, `/revisar` revisa o app inteiro e `/sumula` lê a foto de súmula que ele mandar. Leitura de foto enviada não substitui o site no app sem o ok dele.
 
-Ferramentas: `node ferramentas/conferir.mjs` (dados e arquivos) e `node ferramentas/testar.mjs` (abre o app no navegador; `--completo` e `--fotos DIR`). As duas saem com erro se houver algo a corrigir. Fazer merge na `main` publica o app: só com o ok do Thadeo.
+Papéis da associação (documentos oficiais, leituras de súmula, tabelas e rascunhos) ficam em `/mnt/project-files/associacao/`, nunca no repositório, que é público.
+
+Ferramentas: `node ferramentas/conferir.mjs` (dados e arquivos) e `node ferramentas/testar.mjs` (abre o app no navegador; `--completo` e `--fotos DIR`). As duas saem com erro se houver algo a corrigir. `ferramentas/sumula.mjs` confere a leitura de uma súmula e `ferramentas/tabela.mjs` monta e confere a tabela de jogos. Fazer merge na `main` publica o app: só com o ok do Thadeo.
 
 ## Identidade visual (igual ao site oficial)
 
