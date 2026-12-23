@@ -389,6 +389,33 @@ function pageMatches(q) {
   bindFilters('#/jogos');
 }
 
+// Goleiro de bolsa que o site só citou no comentário ("CIDÃO GOLEIRO JOGOU PARA O ARSENAL"), quando a escalação está sem goleiro.
+// Só para mostrar na página do jogo: não entra na conta de jogos do atleta.
+const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+const GRAFIAS = [[/VILLAREAL/g, 'VILLARREAL'], [/SEVILHA/g, 'SEVILLA'], [/GENOVA/g, 'GENOA'], [/TOTTENHAN/g, 'TOTTENHAM'], [/WESTHAM/g, 'WEST HAM'], [/WOLVER?HAPTON/g, 'WOLVERHAMPTON'], [/BURLEY/g, 'BURNLEY']];
+function goleiroBolsa(m, side) {
+  const lista = side === 'h' ? m.hl : m.al;
+  if (!lista.length || lista.some(x => x[2] === 'g') || !m.com?.length) return null;
+  const alvo = semAcento(cname(side === 'h' ? m.home : m.away).split(/ [-–] /)[0]), outro = semAcento(cname(side === 'h' ? m.away : m.home).split(/ [-–] /)[0]);
+  const apelidos = t => [t, ...t.split(' ').filter(w => w.length > 3 && !outro.split(' ').includes(w))];
+  let txt = semAcento(m.com.map(c => c.t).join(' . '));
+  for (const [errado, certo] of GRAFIAS) txt = txt.replace(errado, certo);
+  const quem = nome => {
+    const ids = Object.keys(D.P).filter(p => semAcento(D.P[p]).replace(/\s*[-–]\s*GOLEIRO$/, ' GOLEIRO') === nome + ' GOLEIRO');
+    return { nome: nome.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()), id: ids.length === 1 ? ids[0] : null };
+  };
+  const meio = '((?:(?!GOLEIRO|\\bPARA\\b|\\bPEL[OA]\\b|[./]).)*?)\\b(?:PARA|PEL[OA])\\s+(?:[OA]\\s+)?([A-Z ]+)';
+  const doTime = time => apelidos(alvo).some(t => time === t || time.startsWith(t + ' '));
+  // "GOLEIRO ARANHA JOGOU PARA O UNITED"
+  for (const [, nome, , time] of txt.matchAll(new RegExp('\\bGOLEIRO\\s+([A-Z]+)\\s+(?=JOG)' + meio, 'g'))) if (doTime(time)) return quem(nome);
+  // "CIDAO GOLEIRO E FULANO JOGARAM PARA O ARSENAL"
+  for (const [, antes, , time] of txt.matchAll(new RegExp("(?<!GOLEIRO, )\\b([A-Z][A-Z' ]*?)\\s*[-–]?\\s*\\(?GOLEIRO\\b\\)?" + meio, 'g'))) {
+    const nome = antes.split(/\bE\b|\bBOLSA\b|\bJOG[A-Z]+\b|\bDISSE\b|\bAMARELO\b/).pop().trim();
+    if (doTime(time) && nome && nome.split(' ').length <= 3 && !/\b(PARA|PEL[OA]|[OA]S?|DE|FORAM)\b/.test(nome)) return quem(nome);
+  }
+  return null;
+}
+
 function pageMatch(id) {
   const m = byId[id];
   if (!m) { $('#app').innerHTML = '<div class="empty">Jogo não encontrado.</div>'; return; }
@@ -399,6 +426,7 @@ function pageMatch(id) {
   const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
   const parcial = (D.PARCIAL || {})[m.id];   // só quem tem gol, cartão ou destaque na súmula
   const lineup = l => parcial ? `<div class="muted small">A escalação deste jogo não foi publicada.${l.length ? ` Pela súmula, jogaram: ${l.map(([p]) => plink(p)).join(', ')}.` : ''}</div>` : l.length ? `<table>${l.map(([p, no, pos]) => `<tr><td class="rk">${esc(no)}</td><td>${plink(p)}</td><td class="muted small">${esc({ g: 'GOL', d: 'DEF', m: 'MEI', a: 'ATA' }[pos] || '')}</td></tr>`).join('')}</table>` : '<div class="muted small">Escalação não registrada.</div>';
+  const gkBolsa = side => { const g = goleiroBolsa(m, side); return g ? `<div class="evt">🧤 ${g.id ? plink(g.id) : esc(g.nome)} <span class="pill">goleiro de bolsa</span></div><div class="muted small">Pelo comentário do site. Não entra na conta de jogos do atleta.</div>` : ''; };
   $('#app').innerHTML = `
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     ${(D.PREVISTOS || {})[m.id] ? '' : ''}
@@ -419,8 +447,8 @@ function pageMatch(id) {
     })()}
     ${m.sumula ? `<details class="card sec sumula"><summary><b>Súmula do jogo</b> <span class="muted small">foto do site oficial: bolsa, presenças, árbitro e destaque do jogo</span></summary><a href="${esc(m.sumula)}" target="_blank" rel="noopener"><img src="${esc(m.sumula)}" alt="Súmula de ${esc(cname(m.home))} × ${esc(cname(m.away))}" loading="lazy"></a><div class="muted small">Toque na imagem para abrir em tamanho real.</div></details>` : ''}
     ${m.fin ? `<div class="grid g2 sec">
-      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}</div>
-      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}</div>
+      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}${gkBolsa('h')}</div>
+      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}${gkBolsa('a')}</div>
     </div>` : ''}`;
 }
 
