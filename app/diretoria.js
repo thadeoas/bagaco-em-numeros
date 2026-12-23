@@ -264,7 +264,12 @@ function saldoAjustado(sems, lam = 20) {
 // posição usada no equilíbrio: a específica quando existe (Zagueiro, Lateral, Volante, Meia, Atacante); senão o grupo
 const chavePos = (det, pos) => det && det !== 'Goleiro' ? det : ({ d: 'Defesa', m: 'Meio', a: 'Ataque' })[pos] || '';
 const PESOS_EQ = { nota: { n: 10, p: 1 }, ambos: { n: 10, p: 6 }, posicao: { n: 4, p: 15 } };
+// a primeira sugestão é igual em todos os aparelhos (senão cada diretor abre times diferentes);
+// só o botão "Sortear de novo" usa sorte de verdade
+let SORTE_LIVRE = false;
+const sorteFixa = () => { let x = 2027; return () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 function montar(grupo, nTimes, modo = 'ambos', fixos = {}, regras = []) {
+  const sorte = SORTE_LIVRE ? Math.random : sorteFixa();
   const W = PESOS_EQ[modo] || PESOS_EQ.ambos;
   const times = Array.from({ length: nTimes }, () => []);
   // atletas fixados pela Diretoria entram primeiro no time escolhido e não são trocados
@@ -303,9 +308,9 @@ function montar(grupo, nTimes, modo = 'ambos', fixos = {}, regras = []) {
   };
   let melhor = custo();
   for (let it = 0; it < 6000; it++) {
-    const i = Math.floor(Math.random() * nTimes), j = Math.floor(Math.random() * nTimes); if (i === j) continue;
+    const i = Math.floor(sorte() * nTimes), j = Math.floor(sorte() * nTimes); if (i === j) continue;
     const ti = times[i].filter(a => !a.goleiro && !fixo.has(a.p)), tj = times[j].filter(a => !a.goleiro && !fixo.has(a.p)); if (!ti.length || !tj.length) continue;
-    const a = ti[Math.floor(Math.random() * ti.length)], b = tj[Math.floor(Math.random() * tj.length)];
+    const a = ti[Math.floor(sorte() * ti.length)], b = tj[Math.floor(sorte() * tj.length)];
     const ia = times[i].indexOf(a), ib = times[j].indexOf(b);
     times[i][ia] = b; times[j][ib] = a;
     const c = custo(); if (c < melhor) melhor = c; else { times[i][ia] = a; times[j][ib] = b; }
@@ -1249,7 +1254,7 @@ PAGES.diretoria = q => {
   if (fin) { $('#app').querySelectorAll('[data-mover],[data-fix]').forEach(el => el.disabled = true); $('#app').querySelectorAll('[data-sortear],[data-eq],[data-salvav],[data-abrirv],[data-apagav],#normaliza,[data-virargk],[data-levargk]').forEach(el => el.closest('label') ? el.disabled = true : el.remove()); }
   $('#app').querySelectorAll('[data-eq]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (!confirm('Sortear todos os times de novo com esse equilíbrio? Dá para desfazer.')) return; desfGuardar(st, 'trocar o equilíbrio'); st.cfg.equilibrio = b.dataset.eq; st.times = {}; salvar(st); PAGES.diretoria(q); });
   $('#app').querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { desfGuardar(st, (st.fix?.[b.dataset.fix] === +b.dataset.t ? 'soltar ' : 'fixar ') + porP[b.dataset.fix].nome); st.fix ||= {}; const p = b.dataset.fix, t = +b.dataset.t; if (st.fix[p] === t) delete st.fix[p]; else st.fix[p] = t; salvar(st); PAGES.diretoria(q); });
-  $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { desfGuardar(st, 'sortear ' + b.dataset.sortear); delete st.times[b.dataset.sortear]; salvar(st); PAGES.diretoria(q); });
+  $('#app').querySelectorAll('[data-sortear]').forEach(b => b.onclick = () => { desfGuardar(st, 'sortear ' + b.dataset.sortear); delete st.times[b.dataset.sortear]; salvar(st); SORTE_LIVRE = true; try { PAGES.diretoria(q); } finally { SORTE_LIVRE = false; } });
   $('#app').querySelectorAll('[data-mover]').forEach(sel => sel.onchange = () => {
     const ids = st.times[sel.dataset.cat], p = sel.dataset.mover;
     if (sel.value === 'x' && !confirm(`Tirar ${porP[p].nome} de 2027? Dá para desfazer.`)) { PAGES.diretoria(q); return; }

@@ -994,6 +994,12 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .eu__o { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .eu__o:hover { background: var(--bg); }
 .eu__o small { display: block; font-size: 13px; color: var(--muted); }
+.cmp__2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.cmp__p { display: flex; align-items: center; gap: 12px; } .cmp__p > a { flex: 1; min-width: 0; } .cmp__q { flex: 1; min-width: 0; }
+@media (max-width: 560px) {
+  .cmp__2:not(:has(.cmp__q)) .cmp__p { flex-direction: column; text-align: center; }
+  .cmp__2:has(.cmp__q) { grid-template-columns: 1fr; }
+}
 .eu__atual { display: flex; align-items: center; gap: 12px; } .eu__atual span:not(.eu__m) { flex: 1; }
 .eu-conv { display: flex; align-items: center; gap: 8px; margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
 .eu-conv a { flex: 1; padding: 10px 0 10px 14px; text-decoration: none; } .eu-conv a:hover b { text-decoration: underline; }

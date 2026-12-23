@@ -92,6 +92,12 @@ Aba `mesa` (agora a primeira e padrão da Diretoria): os times da liga lado a la
 
 Falta (combinado): página "Times 2027" só de consulta para os atletas, depois de aprovado.
 
+## Preparação da apresentação (23/12/2026)
+
+- **Comparar**: escolhe os jogadores digitando o nome (`PAGES.comparar` em `perfil.js`); quem já usa o Meu perfil entra como primeiro jogador.
+- **Distribuição 2027**: a primeira sugestão de times é igual em todos os aparelhos (`sorteFixa` em `diretoria.js`); "Sortear de novo" continua sorteando de verdade.
+- **sw.js**: confere cada arquivo com o servidor (antes, até 10 minutos depois de publicar, o navegador podia misturar arquivo velho e novo) e, com sinal ruim, abre com o que está guardado depois de 6 segundos.
+
 ## Ideias guardadas para depois (04/12/2026)
 
 Em ordem de impacto:
