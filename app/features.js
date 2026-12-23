@@ -149,7 +149,7 @@ PAGES.tabelas = q => {
     <div class="tab__fases" role="tablist" aria-label="Fase">${fases.map(([k, n]) => `<a class="tab__f ${k === fase ? 'on' : ''}" href="${link({ fase: k })}">${esc(n)}</a>`).join('')}</div>
     ${situacao ? `<p class="tab__sit">${situacao}</p>` : ''}
     <div class="card sec" id="tabC"></div>
-    <p class="tab__links"><a href="#/simulador?cat=${encodeURIComponent(cat)}">Simulador: quem classifica conforme os resultados que faltam</a> · <a href="#/campeoes">Todos os campeões</a></p>`;
+    <p class="tab__links"><a href="#/simulador?cat=${encodeURIComponent(cat)}">${B.semestreAcabou?.(seasons[0]) ? 'Simulador: e se o resultado fosse outro?' : 'Simulador: quem classifica conforme os resultados que faltam'}</a> · <a href="#/campeoes">Todos os campeões</a></p>`;
   $('#tabT').onchange = e => { location.hash = '#/tabelas?' + new URLSearchParams({ t: e.target.value, cat }); };
   const cols = [
     { k: 'c', h: 'Clube', f: r => clink(r.c, season), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
@@ -179,7 +179,9 @@ PAGES.campeoes = () => {
   const tt = Object.entries(titles).map(([p, l]) => ({ p, n: l.length, list: l })).sort((a, b) => b.n - a.n || pname(a.p).localeCompare(pname(b.p)));
   $('#app').innerHTML = `<div class="hero"><div><h1>Campeões</h1>
     <div class="muted">🏆 = campeão · ⭐ = melhor campanha: o site não informa quem ganhou a final, então o campeão pode ter sido outro</div></div></div>
-    <div class="card sec"><div id="tch"></div></div>
+    <div class="card sec"><div id="tch"></div><div class="camp-l">${rows.map(r => `<div class="camp-i"><div class="muted small">${esc(r.season)} · ${esc(r.cat)}</div>
+      ${r.type === 'finalistas' ? `<div class="camp-t">${r.finalists.map(c => clink(c, r.season)).join(' × ')}</div>` : `<div class="camp-t">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}</div>`}
+      <div class="muted small">${r.type === 'finalistas' ? 'Finalistas. ' : r.vice ? `Vice: ${esc(B.curto(cname(r.vice)))}. ` : ''}${howLabel(r)}</div></div>`).join('')}</div></div>
     <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2025 em diante) e ${CRITERIO_TITULO === 'fim' ? 'jogadores que terminaram o semestre no time campeão. Quem trocou de time no meio conta pelo último, e jogo de bolsa não vale' : 'jogadores que entraram em campo pelo campeão no semestre'}</div><div id="ttit"></div></div>`;
   table([
     { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
@@ -303,14 +305,14 @@ PAGES.recordes = () => {
   const bestCamp = clubCamp.sort((a, b) => b.pts / b.j - a.pts / a.j || b.sg - a.sg).slice(0, 10);
   const S = streaks();
   const L = (rows, left, right) => `<table>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td class="wrapcell">${left(r)}</td><td class="n num" style="font-size:20px;font-weight:700">${right(r)}</td></tr>`).join('')}</table>`;
-  const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(cname(m.home))} ${m.hs} × ${m.as} ${esc(cname(m.away))}</a><div class="muted small">${fmtDate(m.date)} · ${esc(m.cat)}</div>`;
+  const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(B.curto(cname(m.home)))} ${m.hs} × ${m.as} ${esc(B.curto(cname(m.away)))}</a><div class="muted small">${fmtDate(m.date)} · ${esc(m.cat)}</div>`;
   const per = r => `<div class="muted small">${fmtDate(r.from)} a ${fmtDate(r.to)}</div>`;
   $('#app').innerHTML = `<div class="hero"><div><h1>Recordes e curiosidades</h1><div class="muted">Desde ${fmtDate(matches[0].date)}</div></div>
     <div class="filters"><a class="btn" href="#/goleiros">🧤 Goleiros</a><a class="btn" href="#/campeoes">🏆 Campeões</a></div></div>
     <div class="grid g3 sec">
       <div class="card"><h2>💥 Maiores goleadas</h2>${L(byDiff, mlink, m => '+' + Math.abs(m.hs - m.as))}</div>
       <div class="card"><h2>🥅 Jogos com mais gols</h2>${L(byGoals, mlink, m => m.hs + m.as)}</div>
-      <div class="card"><h2>🎩 Mais gols num jogo</h2>${L(bestGame, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.g)}</div>
+      <div class="card"><h2>🎩 Mais gols num jogo</h2>${L(bestGame, r => `${plink(r.p)}<div class="muted small">${esc(B.curto(cname(r.m.home)))} ${r.m.hs} × ${r.m.as} ${esc(B.curto(cname(r.m.away)))} · ${fmtDate(r.m.date)}</div>`, r => r.g)}</div>
       <div class="card"><h2>⚽ Artilheiro de um semestre</h2>${L(bestSeason, r => `${plink(r.p)}<div class="muted small">${esc(r.se)} · ${r.j} jogos</div>`, r => r.g)}</div>
       <div class="card"><h2>🔥 Mais vitórias seguidas</h2>${L(S.win, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🛡️ Mais jogos invicto</h2>${L(S.unb, r => plink(r.p) + per(r), r => r.n)}</div>
@@ -378,8 +380,8 @@ function curiosidades(L, mlink, per) {
       <div class="card"><h2>Goleiros com mais jogos</h2>${L(gkJogos, r => `${plink(r.p)}<div class="muted small">${r.v} vitórias</div>`, r => r.j)}</div>
     </div>
     <h2 class="sec">🔎 Cruzando os dados</h2><div class="grid g3">
-      <div class="card"><h2>👴 Gol mais veterano</h2>${L(velhos, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
-      <div class="card"><h2>🧒 Gol mais jovem</h2>${L(novos, r => `${plink(r.p)}<div class="muted small">${esc(cname(r.m.home))} ${r.m.hs} × ${r.m.as} ${esc(cname(r.m.away))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
+      <div class="card"><h2>👴 Gol mais veterano</h2>${L(velhos, r => `${plink(r.p)}<div class="muted small">${esc(B.curto(cname(r.m.home)))} ${r.m.hs} × ${r.m.as} ${esc(B.curto(cname(r.m.away)))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
+      <div class="card"><h2>🧒 Gol mais jovem</h2>${L(novos, r => `${plink(r.p)}<div class="muted small">${esc(B.curto(cname(r.m.home)))} ${r.m.hs} × ${r.m.as} ${esc(B.curto(cname(r.m.away)))} · ${fmtDate(r.m.date)}</div>`, r => r.i + ' anos')}</div>
       <div class="card"><h2>🤝 Duplas que mais jogaram juntas</h2>${L(duJ, r => `${plink(r.a)} e ${plink(r.b)}<div class="muted small">aproveitamento ${pct(r.pts, 3 * r.j)}</div>`, r => r.j)}</div>
       <div class="card"><h2>🏆 Duplas que mais ganham</h2><div class="muted small">mínimo de 25 jogos juntos</div>${L(duAp, r => `${plink(r.a)} e ${plink(r.b)}<div class="muted small">${r.j} jogos juntos</div>`, r => pct(r.pts, 3 * r.j))}</div>
       <div class="card"><h2>🔁 Mais clubes defendidos</h2>${L(rodados, r => `${plink(r.p)}<div class="muted small">${r.j} jogos</div>`, r => r.n)}</div>

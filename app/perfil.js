@@ -64,8 +64,8 @@ function cartaoInicio(p) {
   const meus = Object.values(times);
   const prox = matches.filter(m => !m.fin && m.date >= B.hoje() && (meus.includes(m.home) || meus.includes(m.away))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   // cartões só importam enquanto o time dele tem jogo pela frente
-  const cart = prox ? B.cartoes(sem).filter(c => times[c.cat]).flatMap(c => [
-    ...c.susp.filter(x => x.p === p).map(x => `Suspenso na ${c.cat}: ${x.motivo}`), ...c.pend.filter(x => x.p === p).map(() => `Pendurado na ${c.cat}, com 4 amarelos`)]) : [];
+  const cart = prox ? B.cartoes(sem).flatMap(c => [
+    ...c.susp.filter(x => x.p === p && (x.jul || times[c.cat])).map(x => `${x.cumprida ? 'Expulso' : 'Suspenso'} na ${c.cat} (${x.motivo})${B.situacaoSusp(x) ? ': ' + B.situacaoSusp(x) : ''}`), ...c.pend.filter(x => x.p === p).map(() => `Pendurado na ${c.cat}, com 4 amarelos`)]) : [];
   const campeao = (B.titles[p] || []).filter(r => r.season === sem);
   const jogo = (m, t) => `<a class="eu__jogo" href="#/jogo/${enc(m.id)}"><span>${t}</span><b>${B.badge(m.home)} ${esc(cname(m.home))} ${m.fin ? `${m.hs} × ${m.as}` : '×'} ${esc(cname(m.away))} ${B.badge(m.away)}</b><span>${fmtDate(m.date)}${m.fin ? '' : ', ' + esc(m.time)}</span></a>`;
   return `<section class="card eu" aria-label="Meu perfil">
