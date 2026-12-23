@@ -108,7 +108,9 @@ PAGES.home = () => {
   // semestre encerrado: todas as finais decididas e nenhum jogo marcado
   const encerrado = semestreAcabou(atual);
   const artCat = B.artCat || 'Sênior';
-  const artilharia = cat => allPlayers().map(p => aggregate(p, m => m.season === atual && m.cat === cat)).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
+  // como na artilharia oficial: gol de bolsa por outro time não conta
+  const golsBolsa = (p, cat) => matches.reduce((n, m) => n + (m.fin && m.season === atual && m.cat === cat ? m.ev.filter(e => e[2] === p && e[3] === 'bolsa').length : 0), 0);
+  const artilharia = cat => allPlayers().map(p => { const s = aggregate(p, m => m.season === atual && m.cat === cat); return { ...s, g: s.g - (s.g ? golsBolsa(p, cat) : 0) }; }).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
   const artHTML = cat => `<table>${artilharia(cat).map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table>`;
   const cats = B.CATS.filter(c => matches.some(m => m.season === atual && m.cat === c));
   const news = SITE.noticias.slice(0, 3);
@@ -178,7 +180,7 @@ PAGES.regras = () => {
   $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div>
   <article class="card sec rich"><h1 class="art-t">📘 Regras do campeonato</h1>
   <p class="muted">Resumo do Regulamento do 2º semestre de 2026, usado pelo app nos cálculos. Em caso de dúvida, vale o documento oficial.</p>
-  <h2>Pontos e classificação</h2><p>Vitória 3, empate 1, derrota 0. No fim do 1º e do 2º turno os pontos zeram e o 1º e o 2º colocados levam 1 ponto de bônus para o turno seguinte (o bônus não conta no desempate). Desempate: vitórias, saldo, gols marcados, confronto direto (pontos e saldo), menos vermelhos, menos amarelos, sorteio.</p>
+  <h2>Pontos e classificação</h2><p>Vitória 3, empate 1, derrota 0. No fim do 1º e do 2º turno os pontos zeram e o 1º e o 2º colocados de cada um levam 1 ponto de bônus, que só vale no 3º turno e acumula (o bônus não conta no desempate). Desempate: vitórias, saldo, gols marcados, confronto direto (pontos e saldo), menos vermelhos, menos amarelos, sorteio.</p>
   <h2>Formato</h2><p>1º e 2º turnos todos contra todos. No 3º turno, duas chaves de três times. Semifinais: 1º × 4º e 2º × 3º do 3º turno, e <strong>o 1º e o 2º jogam pelo empate</strong>. Final e disputa de 3º lugar sem vantagem: empate vai para os pênaltis.</p>
   <h2>Cartões</h2><p><strong>5 amarelos</strong> acumulados = suspensão na rodada seguinte. Os amarelos <strong>zeram antes da semifinal</strong> (quem levou o 5º amarelo na última rodada do turno cumpre na semi). <strong>Vermelho</strong> = suspensão automática na rodada seguinte, <strong>nas duas categorias</strong>, mais o que a Comissão de Disciplina decidir. 5º amarelo e vermelho no mesmo jogo são <strong>2 jogos</strong>. Vermelhos nunca zeram, e a suspensão não cumprida passa para o campeonato seguinte. O controle de cartões é separado por categoria.</p>
   <h2>W.O.</h2><p>Tolerância de 15 minutos. Quem não comparece perde por 0 × 1 e ainda perde 3 pontos no turno; o gol do 1 × 0 vai para o goleiro do time presente.</p>
