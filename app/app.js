@@ -495,7 +495,7 @@ let sel = 0;
 $('#q').addEventListener('input', () => {
   const v = norm($('#q').value.trim());
   const box = $('#qres');
-  if (!v) { box.hidden = true; return; }
+  if (!/[a-z0-9]/.test(v)) { box.hidden = true; return; }
   const ps = v.split(/[\s-]+/).filter(Boolean);   // palavras em qualquer ordem
   const hits = index.filter(i => ps.every(p => i.k.includes(p))).slice(0, 12);
   sel = 0;

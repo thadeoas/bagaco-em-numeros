@@ -1123,3 +1123,4 @@ a[href="#/mais"]:not([data-nav]) { display: inline-block; padding: 4px 6px 4px 0
 .c27[data-ffc] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 /* TV e projetor: tudo maior, para ler de longe */
 @media (min-width: 1800px) { html:not(:has(.mesa--tv)) { zoom: 1.45; } }
+.hi-du .club-crest, .hi-cla__t .club-crest { flex: none; }

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { APP, RAIZ, ler, carregar, jogo } from './base.mjs';
+import { APP, RAIZ, ler, carregar, jogo, hojeBR } from './base.mjs';
 
 const erros = [], avisos = [];
 const erro = t => erros.push(t), aviso = t => avisos.push(t);
@@ -22,7 +22,8 @@ const vistos = new Set();
 for (const m of jogos) {
   if (vistos.has(m.id)) erro(`jogo repetido: ${m.id}`); vistos.add(m.id);
   if (!/^\d{4}-\d\d-\d\d$/.test(m.data)) erro(`data inválida em ${m.id}: ${m.data}`);
-  if (m.sem !== `${m.data.slice(0, 4)}-${+m.data.slice(5, 7) <= 6 ? 1 : 2}º sem`) erro(`semestre não bate com a data em ${m.id}`);
+  // o nome do campeonato manda: final em julho ainda é do 1º semestre
+  if (m.sem !== `${m.data.slice(0, 4)}-${m.comp.match(/([12])º\s*Semestre/i)?.[1] || (+m.data.slice(5, 7) <= 6 ? 1 : 2)}º sem`) erro(`semestre não bate com a data em ${m.id}`);
   for (const c of [m.casa, m.fora]) if (!D.C[c]) erro(`clube sem cadastro em ${m.id}: ${c}`);
   if (m.casa === m.fora) erro(`time contra ele mesmo em ${m.id}`);
   if (m.feito && !(Number.isInteger(m.gc) && Number.isInteger(m.gf))) erro(`jogo realizado sem placar: ${m.id}`);
@@ -41,13 +42,13 @@ for (const m of jogos) {
 const semAutor = jogos.filter(m => m.feito && m.ev.filter(e => ['G', 'P', 'O'].includes(e[0]) && e[2]).length + (D.BG || []).filter(b => b[0] === m.id).reduce((s, b) => s + b[3], 0) < m.gc + m.gf).length;
 aviso(`${semAutor} jogos com gol sem autor no site oficial (normal; não inventar autor)`);
 
-const hoje = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const hoje = hojeBR();
 const atrasados = jogos.filter(m => !m.feito && m.data < hoje);
 if (atrasados.length) aviso(`jogos que já passaram e estão sem placar: ${lista(atrasados.map(m => m.id))}`);
 
 // ---- Leituras das súmulas ----
 const semLeitura = jogos.filter(m => m.feito && m.sumula && m.data >= '2024-02-01' && !D.SU?.[m.id]);   // antes disso o site não tem foto de súmula
-if (semLeitura.length) aviso(`súmulas com foto e sem leitura em D.SU: ${lista(semLeitura.map(m => m.id))}`);
+if (semLeitura.length) aviso(`súmulas com foto e sem leitura em D.SU: ${semLeitura.length}` + semLeitura.map(m => `\n         ${m.id}  ${m.sumula}`).join(''));
 for (const [id, su] of Object.entries(D.SU || {})) {
   const m = porId[id];
   if (!m) { erro(`leitura de súmula de jogo que não existe: ${id}`); continue; }

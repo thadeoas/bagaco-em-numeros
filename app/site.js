@@ -26,13 +26,18 @@ const rodada = (ms, titulo) => {
 // por categoria. O que não foi cumprido no fim do campeonato passa para o seguinte.
 // O app não conhece as penas da Comissão: depois da automática, o expulso continua na lista, "a confirmar", até voltar a uma escalação.
 // Suposição: depois do 5º amarelo a contagem recomeça.
-// Suspensão que ninguém viu ser cumprida: vale até os 2 campeonatos anteriores (cerca de um ano). Quem não voltou nesse tempo
-// provavelmente parou de jogar, e a lista encheria de casos antigos.
+// No campeonato novo os times são outros: a dívida acompanha o atleta para o time em que ele está agora (escalação ou elenco
+// publicado no site, D.EL). Quem não está em nenhum time cumpre quando voltar. Olha até 4 campeonatos para trás (Código, art. 27, § 2º).
 const semestreAcabou = s => { const c = (B.champions || []).filter(r => r.season === s); return c.length > 0 && c.every(r => r.champ && r.match) && !matches.some(m => m.season === s && !m.fin && m.date >= hoje()); };
 function cartoes(season) {
   const cron = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
-  const i = seasons.indexOf(season), anterior = seasons[i + 1], acabou = semestreAcabou(season);
-  const jogos = matches.filter(m => seasons.slice(i, i + 3).includes(m.season) && m.fin).sort(cron);
+  const i0 = seasons.indexOf(season), anterior = seasons[i0 + 1], olhar = seasons.slice(i0, i0 + 5), acabou = semestreAcabou(season);
+  const jogos = matches.filter(m => olhar.includes(m.season) && m.fin).sort(cron);
+  const elenco = season === seasons[0] ? B.D.EL || {} : {}, memo = {};
+  // time do atleta num campeonato: na mesma categoria, se houver; senão, em outra
+  const timeEm = (p, cat, s) => memo[p + cat + s] ??= [cat, ...B.CATS.filter(c => c !== cat)].map(c => B.timeNoSemestre(p, s, c)
+    || (s === season && Object.keys(elenco).find(k => B.D.C[k]?.[1] === c && elenco[k].includes(p)))).find(Boolean) || '';
+  const clubeDe = (x, s) => x.season === s ? x.club : timeEm(x.p, x.cat, s);
   const semi = {}; for (const m of matches) if (/semif/i.test(m.comp)) { const k = m.season + m.cat; if (!semi[k] || m.date < semi[k]) semi[k] = m.date; }
   const amar = {}, zerou = {}; let abertas = [];
   for (const m of jogos) {
@@ -41,8 +46,7 @@ function cartoes(season) {
     abertas = abertas.filter(x => {
       if (cron(x.m, m) >= 0) return true;
       if (emCampo.has(x.p) && (x.jul || x.cat === m.cat)) return false;   // voltou a jogar
-      // só no mesmo campeonato: no seguinte os times são remontados, e o mesmo nome não é mais o time dele
-      if (m.season === x.season && m.cat === x.cat && (m.home === x.club || m.away === x.club)) { x.faltam--; x.fora++; }
+      const c = clubeDe(x, m.season); if (c && (m.home === c || m.away === c) && (x.season !== m.season || m.cat === x.cat)) { x.faltam--; x.fora++; }
       return x.faltam > 0 || x.jul;
     });
     const deste = {};
@@ -61,17 +65,20 @@ function cartoes(season) {
   return cats.map(cat => {
     const prox = matches.filter(m => m.season === season && m.cat === cat && !m.fin && m.date >= hoje()).sort(cron);
     const zeraNaProxima = !!prox[0] && /semif/i.test(prox[0].comp);
-    const susp = abertas.filter(x => x.cat === cat && (x.season === season || x.faltam > 0 || (!acabou && x.season === anterior))).map(x => ({ ...x, motivo: x.motivos.join(' e '), prox: prox.find(m => m.home === x.club || m.away === x.club) || null,
+    // dívida antiga: entra sempre a do campeonato anterior; as mais velhas, só de quem está inscrito agora
+    const susp = abertas.map(x => ({ ...x, de: x.club, club: clubeDe(x, season) || x.club, semTime: !clubeDe(x, season) }))
+      .map(x => ({ ...x, cat: x.semTime ? x.cat : B.D.C[x.club]?.[1] || x.cat }))
+      .filter(x => x.cat === cat && (x.season === season || (x.faltam > 0 && x.season === anterior) || (!acabou && (x.season === anterior || (!x.semTime && x.faltam > 0))))).map(x => ({ ...x, motivo: x.motivos.join(' e '), prox: x.semTime ? null : prox.find(m => m.home === x.club || m.away === x.club) || null,
       // jogo do time que já passou e não tem resultado no site: não dá para saber se cumpriu nele
-      semResultado: matches.find(m => m.season === x.season && m.cat === cat && !m.fin && m.date < hoje() && cron(x.m, m) < 0 && (m.home === x.club || m.away === x.club)) || null,
-      cumprida: x.faltam <= 0, passa: x.faltam > 0 && (acabou || x.season !== season), antigo: x.season !== season }));
+      semResultado: matches.find(m => m.season === x.season && !m.fin && m.date < hoje() && cron(x.m, m) < 0 && (m.home === x.de || m.away === x.de)) || null,
+      cumprida: x.faltam <= 0, passa: x.faltam > 0 && acabou, volta: x.faltam > 0 && x.semTime && x.season !== season }));
     const pend = zeraNaProxima || acabou ? [] : Object.entries(amar[season + cat] || {}).filter(([, n]) => n === 4).map(([p]) => ({ p }));
     return { cat, susp, pend, zeraNaProxima, prox: prox[0] };
   });
 }
 // situação em texto, igual em todas as telas
 const situacao = x => x.cumprida ? `já ficou fora de ${x.fora} ${x.fora === 1 ? 'jogo' : 'jogos'}; falta a Comissão dizer se há mais`
-  : [x.faltam > 1 ? `${x.faltam} jogos de suspensão` : '', x.passa ? (x.semResultado ? `pode ter cumprido em ${fmtDate(x.semResultado.date).slice(0, 5)}, jogo sem resultado no site` : x.antigo ? 'não jogou mais desde então; cumpre quando voltar' : 'cumpre no próximo campeonato') : x.prox ? `fora em ${fmtDate(x.prox.date).slice(0, 5)}` : '', x.jul ? 'aguarda julgamento' : ''].filter(Boolean).join(', ');
+  : [x.faltam > 1 ? `${x.faltam} jogos de suspensão` : '', x.volta ? 'não jogou mais desde então; cumpre quando voltar' : x.passa && !x.semResultado ? 'cumpre no próximo campeonato' : x.prox ? `fora em ${fmtDate(x.prox.date).slice(0, 5)}` : '', x.semResultado ? `pode ter cumprido em ${fmtDate(x.semResultado.date).slice(0, 5)}, jogo sem resultado no site` : '', x.jul ? 'aguarda julgamento' : ''].filter(Boolean).join(', ');
 B.cartoes = cartoes; B.situacaoSusp = situacao; B.semestreAcabou = semestreAcabou;
 const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(c.cat)}</div>
   ${c.susp.length ? c.susp.map(x => `<div class="susp"><span class="${x.jul ? 'cardR' : 'cardY'}"></span><div>${plink(x.p)} <span class="muted small">${esc(cname(x.club))}</span><div class="muted small">${esc(x.motivo)} em ${fmtDate(x.m.date)}${situacao(x) ? ': ' + situacao(x) : ''}</div></div></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
@@ -125,6 +132,7 @@ PAGES.home = () => {
     ${recado ? `<p class="muted small sec">${recado}</p>` : ''}
     <div class="hero sec"><div><h1>${esc(B.semLabel(atual).replace(/ · (\dº) sem$/, ''))}</h1><div class="muted">${esc(atual.replace(/(\d{4})-(\dº) sem/, '$2 semestre de $1'))}, ${encerrado ? 'campeonato encerrado. <a href="#/premios">Ver prêmios e seleção do semestre</a> ·' : 'temporada atual.'} <a href="#/historico">Ver estatísticas de todos os tempos</a></div></div></div>
     ${encerrado ? `<div class="grid g2 sec">${camp.map(B.champCard).join('')}</div>` : ''}
+    ${camp.length ? '' : `<h2 class="sec">Últimos campeões</h2><div class="grid g2">${(B.champions || []).filter(r => r.season === seasons[1] && r.champ).map(B.champCard).join('')}</div>`}
     ${prox.length ? `<div class="sec">${rodada(ult, 'Última rodada')}</div>` : ''}
     <div class="grid g2 sec">
       ${camp.map(r => `<div class="card"><h2>🏆 ${esc(r.cat)}</h2><div class="muted small" style="margin-bottom:6px">Campanha no semestre</div><div id="st-${r.cat.replace(/\W/g, '')}"></div></div>`).join('')}
@@ -138,7 +146,7 @@ PAGES.home = () => {
     document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   });
   const susp = cartoes(atual);
-  if (!encerrado && susp.some(c => c.susp.length || c.pend.length)) document.querySelector('#app .grid').insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
+  if (!encerrado && susp.some(c => c.susp.length || c.pend.length)) [...document.querySelectorAll('#app .grid')].at(camp.length ? 0 : -1).insertAdjacentHTML('afterend', `<div class="card sec"><h2>🟥 Suspensos e pendurados</h2>${cartoesHTML(susp)}<div style="margin-top:8px"><a class="btn" href="#/regras">Como é calculado</a></div></div>`);
   for (const r of camp) table([
     { k: 'c', h: 'Clube', f: r => clink(r.c), sort: false }, { k: 'pts', h: 'Pts', n: 1 }, { k: 'j', h: 'J', n: 1 },
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 }, { k: 'sg', h: 'SG', n: 1 },

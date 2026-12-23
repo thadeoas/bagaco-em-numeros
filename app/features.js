@@ -76,7 +76,10 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const semiWinners = new Set(semis.map(winnerOf));
   // a competição "Finais" às vezes inclui a disputa de 3º lugar: a final é o jogo entre os vencedores das semis
   const finals = ms.filter(m => isFinal(m.comp) && m.fin && m.hs != null);
-  const final = finals.find(m => semiWinners.size === 2 && semiWinners.has(m.home) && semiWinners.has(m.away)) || (semiWinners.size ? null : finals[0]);
+  // semifinal empatada sem os pênaltis no site: a final é o único jogo de "Finais" sem ninguém que perdeu a semifinal no placar
+  const perdeu = new Set(semis.filter(m => m.hs !== m.as || byPen(m)).map(m => winnerOf(m) === m.home ? m.away : m.home));
+  const semDerrotado = perdeu.size || ms.some(m => /3º\s*(lugar|coloc)/i.test(m.comp)) ? finals.filter(m => !perdeu.has(m.home) && !perdeu.has(m.away)) : [];
+  const final = finals.find(m => semiWinners.size === 2 && semiWinners.has(m.home) && semiWinners.has(m.away)) || (semiWinners.size ? semDerrotado.length === 1 && semDerrotado[0] : finals[0]) || null;
   const lastDate = ms.reduce((d, m) => m.date > d ? m.date : d, '');
   // só o semestre mais recente pode estar "em andamento"; jogos antigos sem placar são ignorados
   const ongoing = season === seasons[0] && !final;
@@ -155,7 +158,9 @@ PAGES.tabelas = q => {
   const fase = fases.some(f => f[0] === q.get('fase')) ? q.get('fase') : 'geral';
   const r = champions.find(x => x.season === season && x.cat === cat);
   const link = extra => '#/tabelas?' + new URLSearchParams({ t: season, cat, fase, ...extra });
-  const situacao = !r ? '' : r.type === 'andamento' ? `Em andamento. Líder: ${r.leader ? clink(r.leader, season) : '–'}`
+  const jogou = ms.some(m => m.fin), primeiro = ms.map(m => m.date).sort()[0];
+  const zero = lista => jogou ? lista : [...new Set(ms.flatMap(m => [m.home, m.away]))].sort((a, b) => cname(a).localeCompare(cname(b))).map(c => ({ c, pts: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0 }));
+  const situacao = !r ? '' : !jogou ? `O campeonato ainda não começou. Primeiro jogo em ${fmtDate(primeiro)}.` : r.type === 'andamento' ? `Em andamento. Líder: ${r.leader ? clink(r.leader, season) : '–'}`
     : r.type === 'finalistas' ? `Finalistas: ${r.finalists.map(c => clink(c, season)).join(' e ')}`
     : `${officialTitle(r) ? 'Campeão' : 'Melhor campanha'}: ${clink(r.champ, season)}${r.vice ? `. Vice: ${clink(r.vice, season)}` : ''}`;
   $('#app').innerHTML = `<div class="tab__topo"><h1>Tabelas</h1>
@@ -175,7 +180,7 @@ PAGES.tabelas = q => {
   document.querySelector('.tab__f.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   alvo.innerHTML = '<div></div>'; const quadro = alvo.firstElementChild;   // a tabela se redesenha ao ordenar: as notas e os jogos ficam fora dela
   if (fase === 'geral') {
-    table(cols, campaign(season, cat), { sortKey: null })(quadro);
+    table(cols, zero(campaign(season, cat)), { sortKey: null })(quadro);
     alvo.insertAdjacentHTML('beforeend', siglas + '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.' + (season === '2020-2º sem' ? ' Neste semestre a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota.' : '') + '</p>');
   } else if (fase === 'mm') {
     alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
@@ -229,6 +234,8 @@ PAGES.clube = (q, parts) => {
     for (const [p, , pos] of side === 'h' ? m.hl : m.al) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; o.j++; o.gk ||= pos === 'g'; }
     for (const [k, s, p] of m.ev) if (s === side && p && k !== 'O') { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
   }
+  // antes da 1ª rodada: elenco publicado no site
+  if (sel === seasons[0] && !ms.some(m => m.fin)) for (const p of B.D.EL?.[c] || []) if (PI[p]) sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 };
   const cat = ms[0].cat;
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(sel)}">Tabelas</a> ›</div>
     <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(B.semLabel(sel))}</div></div>
@@ -237,12 +244,12 @@ PAGES.clube = (q, parts) => {
     <div class="kpis">
       <div class="kpi"><div class="num">${st.j || 0}</div><div class="lbl">Jogos</div></div>
       <div class="kpi"><div class="num">${st.v || 0}-${st.e || 0}-${st.d || 0}</div><div class="lbl">V-E-D</div></div>
-      <div class="kpi"><div class="num">${pct(st.pts, 3 * st.j)}</div><div class="lbl">Aproveitamento</div></div>
+      <div class="kpi"><div class="num">${pct(3 * st.v + st.e, 3 * st.j)}</div><div class="lbl">Aproveitamento</div></div>
       <div class="kpi"><div class="num">${st.gp || 0}</div><div class="lbl">Gols marcados</div></div>
       <div class="kpi"><div class="num">${st.gc || 0}</div><div class="lbl">Gols sofridos</div></div>
     </div>
     <div class="grid g2"><div class="card"><h2>Elenco · ${esc(sel)}</h2><div id="tsq"></div></div>
-    <div class="card"><h2>Jogos · ${esc(sel)}</h2>${ms.map(matchRow).join('')}</div></div>`;
+    <div class="card"><h2>Jogos · ${esc(sel)}</h2>${[...ms.filter(m => !m.fin && m.date >= B.hoje()).reverse(), ...ms.filter(m => m.fin || m.date < B.hoje())].map(matchRow).join('')}</div></div>`;
   table([
     { k: 'p', h: 'Jogador', f: r => plink(r.p) + (r.gk ? ' <span class="pill">GOL</span>' : ''), sv: r => pname(r.p) },
     { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
@@ -323,7 +330,7 @@ PAGES.recordes = () => {
   const longevity = allPlayers().map(p => aggregate(p)).sort((a, b) => b.seasons.size - a.seasons.size || b.j - a.j).slice(0, 10);
   const clubCamp = [];
   for (const r of champions) for (const x of r.st) if (x.j >= 8) clubCamp.push({ ...x, season: r.season, cat: r.cat });
-  const bestCamp = clubCamp.sort((a, b) => b.pts / b.j - a.pts / a.j || b.sg - a.sg).slice(0, 10);
+  const bestCamp = clubCamp.sort((a, b) => (3 * b.v + b.e) / b.j - (3 * a.v + a.e) / a.j || b.sg - a.sg).slice(0, 10);
   const S = streaks();
   const L = (rows, left, right) => `<table>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td class="wrapcell">${left(r)}</td><td class="n num" style="font-size:20px;font-weight:700">${right(r)}</td></tr>`).join('')}</table>`;
   const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(B.curto(cname(m.home)))} ${m.hs} × ${m.as} ${esc(B.curto(cname(m.away)))}</a><div class="muted small">${fmtDate(m.date)} · ${esc(m.cat)}</div>`;
@@ -338,7 +345,7 @@ PAGES.recordes = () => {
       <div class="card"><h2>🔥 Mais vitórias seguidas</h2>${L(S.win, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🛡️ Mais jogos invicto</h2>${L(S.unb, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🎯 Mais jogos seguidos marcando</h2>${L(S.score, r => plink(r.p) + per(r), r => r.n)}</div>
-      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(3 * r.v + r.e, 3 * r.j))}</div>
       <div class="card"><h2>🗓️ Mais temporadas</h2>${L(longevity, s => `${plink(s.p)}<div class="muted small">${s.j} jogos</div>`, s => s.seasons.size)}</div>
     </div>
     ${curiosidades(L, mlink, per)}`;

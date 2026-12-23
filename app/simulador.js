@@ -44,16 +44,27 @@ PAGES.simulador = q => {
   const atualT = tabela(jogosT, bonus, res, ab);
   // todas as combinações dos jogos sem resultado marcado (ou 5 mil sorteios se forem muitas, para não travar o celular)
   const livres = abertos.filter(m => !escolha[m.id]), times = atualT.map(x => x.c);
-  const conta = Object.fromEntries(times.map(c => [c, { top: 0, min: 99, max: 0 }]));
+  const conta = Object.fromEntries(times.map(c => [c, { top: 0, min: 99, max: 0, sim: 0, nao: 0 }]));
   const total = 3 ** livres.length, exato = total <= 6561, n = exato ? total : 5000;
-  const op = ['h', 'e', 'a'];
+  const op = ['h', 'e', 'a'], mexe = new Set(abertos.flatMap(m => [m.home, m.away]));   // times com placar simulado
   for (let k = 0; k < n; k++) {
     const r = { ...res };
     let x = k; for (const m of livres) { r[m.id] = exato ? op[x % 3] : op[Math.floor(Math.random() * 3)]; x = Math.floor(x / 3); }
-    tabela(jogosT, bonus, r, ab).forEach((o, i) => { const c = conta[o.c]; if (i < vagas) c.top++; c.min = Math.min(c.min, i + 1); c.max = Math.max(c.max, i + 1); });
+    const t = tabela(jogosT, bonus, r, ab);
+    t.forEach((o, i) => {
+      const c = conta[o.c]; let melhor = i + 1, pior = i + 1; if (i < vagas) c.top++;
+      // empate em pontos e vitórias: o placar de verdade pode trocar a ordem (aqui toda vitória é 1 × 0)
+      t.forEach((x, j) => { if (j !== i && x.pts === o.pts && x.v === o.v && (mexe.has(x.c) || mexe.has(o.c) || (x.sg === o.sg && x.gp === o.gp))) j < i ? melhor-- : pior++; });
+      if (pior <= vagas) c.sim++; if (melhor > vagas) c.nao++;
+      c.min = Math.min(c.min, melhor); c.max = Math.max(c.max, pior);
+    });
   }
   const pct = c => Math.round(100 * conta[c].top / n);
-  const status = c => { const p = conta[c].top / n; return !livres.length ? (atualT.findIndex(x => x.c === c) < vagas ? '✅ classificado' : '—') : p === 1 ? (exato ? '✅ garantido' : 'quase certo') : p === 0 ? (exato ? '❌ sem chance' : 'quase sem chance') : `${pct(c)}%`; };   // sorteio não prova que está garantido
+  // "garantido" e "sem chance" só quando nem o saldo muda isso, em todas as combinações; sorteio não prova certeza
+  const status = c => { const { top, sim, nao } = conta[c], p = top / n;
+    if (exato && sim === n) return livres.length ? '✅ garantido' : '✅ classificado';
+    if (exato && nao === n) return livres.length ? '❌ sem chance' : '—';
+    return !livres.length ? 'decide no saldo' : p === 1 ? 'quase certo' : p === 0 ? 'quase sem chance' : `${pct(c)}%`; };
   const sel = (nome, rot, val, opts) => `<select data-q="${nome}" aria-label="${rot}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const botao = (m, v, t) => `<button class="sim__b ${escolha[m.id] === v ? 'on' : ''}" data-m="${esc(m.id)}" data-v="${v}">${t}</button>`;
   $('#app').innerHTML = `<div class="hero"><div><h1>Simulador: e se…?</h1><div class="muted">${jogosT.some(m => !m.fin) ? 'Marque o resultado dos jogos que faltam' : 'O turno já terminou: troque os resultados dos últimos jogos'} e veja quem ${decide ? 'iria à' : 'ficaria com o'} ${esc(oQue)}.</div></div></div>

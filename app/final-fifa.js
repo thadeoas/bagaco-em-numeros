@@ -148,15 +148,15 @@ function ligarArrasto(raiz, aoTrocar) {
       if (ev.button > 0) return;
       // no dedo, passar por cima da carta rola a página; só arrasta depois de segurar um instante
       const dedo = ev.pointerType !== 'mouse';
-      const x0 = ev.clientX, y0 = ev.clientY, origem = card.dataset.ffc; let fant = null, alvo = null, pronto = !dedo;
+      const x0 = ev.clientX, y0 = ev.clientY, origem = card.dataset.ffc; let fant = null, alvo = null, pronto = !dedo, zoom = 1;   // zoom: na TV a página fica maior e as medidas da tela não são as do CSS
       const segura = dedo ? setTimeout(() => { pronto = true; card.classList.add('c27--sel'); navigator.vibrate?.(15); }, 300) : 0;
       const naoRola = e => { if (pronto) e.preventDefault(); };
       if (dedo) card.addEventListener('touchmove', naoRola, { passive: false });
       const mover = e => {
         if (!fant && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;   // ainda é um toque
         if (!pronto) return soltar();   // a pessoa está rolando a página
-        if (!fant) { const r = card.getBoundingClientRect(); fant = card.cloneNode(true); fant.classList.add('c27--fant'); Object.assign(fant.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 1000, pointerEvents: 'none', opacity: '.9' }); document.body.appendChild(fant); card.style.opacity = '.35'; fant._dx = x0 - r.left; fant._dy = y0 - r.top; }
-        fant.style.left = (e.clientX - fant._dx) + 'px'; fant.style.top = (e.clientY - fant._dy) + 'px';
+        if (!fant) { zoom = card.offsetWidth ? raiz.getBoundingClientRect().width / raiz.offsetWidth : 1; const r = card.getBoundingClientRect(); fant = card.cloneNode(true); fant.classList.add('c27--fant'); Object.assign(fant.style, { position: 'fixed', left: r.left / zoom + 'px', top: r.top / zoom + 'px', width: r.width / zoom + 'px', height: r.height / zoom + 'px', zIndex: 1000, pointerEvents: 'none', opacity: '.9' }); document.body.appendChild(fant); card.style.opacity = '.35'; fant._dx = x0 - r.left; fant._dy = y0 - r.top; }
+        fant.style.left = (e.clientX - fant._dx) / zoom + 'px'; fant.style.top = (e.clientY - fant._dy) / zoom + 'px';
         // perto da borda da tela, rola a página (para levar uma carta do banco até o ataque no celular)
         const borda = 70, h = window.innerHeight; clearInterval(raiz._rola);
         if (e.clientY < borda || e.clientY > h - borda) { const v = e.clientY < borda ? -12 : 12; raiz._rola = setInterval(() => window.scrollBy(0, v), 16); }

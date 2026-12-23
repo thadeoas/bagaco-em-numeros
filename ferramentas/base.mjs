@@ -38,3 +38,6 @@ export function recontar(D, filtro = () => true) {
   for (const [j, , p, n] of D.BG || []) if (ids.has(j)) de(p).g += n;   // gols de bolsa
   return T;
 }
+
+// Dia de hoje em Brasília. BAGACO_HOJE=AAAA-MM-DD troca a data, só para ensaios.
+export const hojeBR = () => process.env.BAGACO_HOJE || new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
