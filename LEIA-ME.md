@@ -128,7 +128,7 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Fim de semestre**: com as finais decididas e sem jogos marcados, o Início mostra os campeões e o link dos prêmios, e esconde suspensos e pendurados (continuam em Mais).
 - **Hoje**: usar sempre `B.hoje()` (horário de Brasília), nunca `toISOString()` direto.
 - **Campeões do 1º sem 2026** (`D.CAMP` em `manual.js`): Fulham (Sênior) e Burnley (Master). O site não publicou as finais como jogo; os campeões estão nas artes da galeria `/galeria/2026-1o-semestre-campeonato-ingles/`. O app mostrava Newcastle na Master pela melhor campanha, e estava errado. Ao fim de cada semestre, conferir a galeria e a página Classificação.
-- **3º lugar de 12/12/2026**: Master, Chelsea 3 × 0 Burnley (súmula em foto). Sênior: sem súmula nem colocação no site em 22/12.
+- **3º lugar de 12/12/2026**: Master, Chelsea 3 × 0 Burnley (tem página no site, com escalação, mas fora do calendário que o robô lê; copiada em `manual.js`). Sênior: sem súmula nem colocação no site em 22/12.
 
 ## Meu perfil, Retrospectiva e letras (23/12/2026)
 
@@ -136,4 +136,11 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Retrospectiva** (`#/retrospectiva/<jogador>?ano=2026`): imagem 1080 × 1350 feita em canvas. Só entram fotos guardadas no app (`rostos/`, `img/`): foto de outro site bloqueia a exportação da imagem. Artilharia do ano = gols por categoria no ano civil, somando os dois semestres.
 - **Letras**: mínimo de 12px no app; nas cartas do modo FIFA, 10,5px no celular e 11px no computador. O Modo reunião tem tamanhos próprios, maiores a partir de 1800px de largura (TV).
 - **Título por jogador** (falta o Thadeo confirmar): só conta para quem terminou o semestre no time campeão, ou seja, o time do último jogo dele naquele semestre e categoria. Jogo de bolsa não conta como time (marca `1` no fim da linha em `ESCALACOES`, `manual.js`). Para voltar à regra antiga (todos que jogaram pelo campeão), trocar `CRITERIO_TITULO` em `features.js` para `'qualquer'`.
-- **Suspensos** (`cartoes` em `site.js`, 23/12/2026): refeito pelo art. 36 do Regulamento e art. 27 do Código. Conta por jogos do time do atleta, 5º amarelo mais vermelho = 2 jogos, o que sobra passa para o campeonato seguinte, e o expulso fica na lista "a confirmar" até voltar a uma escalação. As penas da Comissão não estão nos dados.
+- **Suspensos** (`cartoes` em `site.js`, 23/12/2026): refeito pelo art. 36 do Regulamento e art. 27 do Código. Conta por jogos do time do atleta, 5º amarelo mais vermelho = 2 jogos, o que sobra passa para o campeonato seguinte, e o expulso fica na lista "a confirmar" até voltar a uma escalação. As penas da Comissão não estão nos dados. O jogo cumprido só conta no mesmo campeonato (no seguinte os times são remontados). A suspensão que ninguém viu ser cumprida fica na lista por até dois campeonatos (cerca de um ano), para não juntar quem parou de jogar.
+
+## Contas corrigidas (23/12/2026)
+
+- **Bônus de turno** (art. 34, par. 1º): o 1º e o 2º de cada turno levam 1 ponto para o **3º** turno; no 2º turno os pontos começam do zero. O app somava já no 2º, e o site não. Sem 3º turno (Master com 7 times: 2024-2, 2025-1 e 2026-1), o bônus entra no 2º turno e os 4 primeiros vão à semifinal. O regulamento de 2026 não escreve esse caso: foi deduzido das semifinais publicadas (2025-1: Espanyol só é 4º com o bônus; 2024-2: Sampdoria só é 1º com ele).
+- **Semifinais de 27/06/2026**: o site as pôs como "3º Turno"; a competição é corrigida por id em `manual.js`.
+- **Desempate**: a aba Geral também usa o confronto direto (pontos, depois saldo). Faltam os cartões, que ainda não decidiram nenhum caso.
+- **Gol de bolsa** (`B.golsBolsa`): conta na ficha e não conta na artilharia do semestre (Início, Prêmios, Resumo, História e posição na Retrospectiva).

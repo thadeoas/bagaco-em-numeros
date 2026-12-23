@@ -158,23 +158,43 @@
     ['2026-12-12', '15:00', 'Sênior', C('3º Lugar – Sênior'), 'aston-villa-senior', 'everton-senior'],
   ];
   const fase = c => /3º\s*lugar/i.test(c) ? '3' : /\bfina(l|is)\b/i.test(c) && !/semi/i.test(c) ? 'F' : '';
-  // Resultado lido da súmula em foto (uploads/2026/12/1212-JOGO3.jpeg): o site publicou a foto, mas não a página do jogo.
-  // As presenças estão difíceis de ler: a escalação é parcial (D.PARCIAL), só com quem tem gol, cartão ou destaque.
-  // Some sozinho quando o site publicar o jogo.
+  // O 3º lugar Master tem página no site (https://turmadobagaco.com.br/jogo/chelsea-master-burnley-master/), mas ela não aparece
+  // no calendário, por onde o robô procura os jogos. Escalação copiada da página em 23/12/2026. Os quatro do fim do Burnley
+  // jogaram de bolsa (comentário do Robson na página); Cidão era o goleiro. Some sozinho quando o robô trouxer o jogo.
+  const T = l => l.map(([p, n, pos]) => [p, n, pos, 1]);
   const SUMULA = {
     'previsto-chelsea-master-2-burnley-master-2026-12-12': { placar: [3, 0], foto: 'https://turmadobagaco.com.br/wp-content/uploads/2026/12/1212-JOGO3.jpeg',
       ev: [['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['G', 'h', 'ivair-aparecido'], ['Y', 'h', 'guerino'], ['Y', 'a', 'bobo']],
-      esc: [[['ivair-aparecido', '', '', 1], ['guerino', '', '', 1], ['brinco', '', '', 1]], [['bobo', '', '', 1]]] },
+      esc: [T([['robson-goleiro', '1', 'g'], ['domecq', '2', 'd'], ['amandio', '3', 'd'], ['valdir-sant-anna', '4', 'd'], ['maurice', '5', 'm'], ['marcel', '6', 'm'],
+        ['ivair-aparecido', '9', 'a'], ['guerino', '10', 'a'], ['joel-chang', '11', 'd'], ['loro', '12', 'm'], ['osni-fernando', '14', 'd'], ['brinco', '15', 'a'],
+        ['ivan-mendes-de-brito', '16', 'm'], ['lacerda', '17', 'd'], ['bovi', '18', 'd'], ['wado', '19', 'd'], ['claudionor-damico', '20', 'd']]),
+      [...T([['bobo', '2', 'd'], ['carlao-emerenciano', '3', 'd'], ['damata', '10', 'm'], ['greco-jose-carlos', '11', 'd'], ['olavo-diniz', '14', 'd'],
+        ['je-jeferson-faria', '15', 'm'], ['paulinho-love', '16', 'm'], ['arthur-paranhos', '18', 'a']]),
+      ['cidao-goleiro', '01', 'g', 1, 3, 1], ['martoni', '', 'a', 1, null, 1], ['niltinho', '', 'd', 1, null, 1], ['abdalla', '', 'd', 1, null, 1]]] },
   };
   D.PREVISTOS = {}; D.PARCIAL = {};
   for (const [data, hora, cat, comp, h, a] of PREV) {
-    if (D.M.some(m => m[3] === S && m[4] === cat && fase(m[5]) === fase(comp))) continue;   // o site já publicou
-    const id = `previsto-${h}-${a}-${data}`;
-    const r = SUMULA[id];
+    const id = `previsto-${h}-${a}-${data}`, r = SUMULA[id];
+    const real = D.M.find(m => m[3] === S && m[4] === cat && fase(m[5]) === fase(comp));
+    if (real) {   // o site já publicou: passa para o jogo oficial a leitura da súmula e quem jogou de bolsa
+      if (D.SU?.[id]) { D.SU[real[0]] ||= D.SU[id]; delete D.SU[id]; }
+      if (r && real[6] === h) r.esc.forEach((l, i) => real[11 + i].push(...l.filter(x => x[5] && !real[11 + i].some(y => y[0] === x[0]))));
+      continue;
+    }
     D.M.push(r ? [id, data, hora, S, cat, comp, h, a, r.placar[0], r.placar[1], 1, ...r.esc, r.ev, null, null, [], r.foto]
       : [id, data, hora, S, cat, comp, h, a, null, null, 0, [], [], []]);
-    D.PREVISTOS[id] = 1; if (r) D.PARCIAL[id] = 1;
+    D.PREVISTOS[id] = 1; if (r?.parcial) D.PARCIAL[id] = 1;
   }
+})();
+
+// ---------- Semifinais publicadas como "3º Turno" ----------
+// 27/06/2026: o site pôs as 4 semifinais do 1º semestre de 2026 na competição "3º Turno". Na Sênior o 3º turno já tinha os seus
+// 9 jogos (1º Villa × 4º Fulham, 2º City × 3º Liverpool); a Master, com 7 times, não teve 3º turno (1º Newcastle × 4º Chelsea, 2º Burnley × 3º Tottenham).
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  const SEMIS = { 'aston-villa-sênior-fulham-sênior-2026-06-27': 'Sênior', 'manchester-city-sênior-liverpool-sênior-2026-06-27': 'Sênior',
+    'newcastle-master-chelsea-master-2026-06-27': 'Master', 'burnley-master-tottenham-master-2026-06-27': 'Master' };
+  for (const m of D.M) if (SEMIS[m[0]]) m[5] = `Campeonato Inglês 2026 – Semifinais – ${SEMIS[m[0]]} – 1º Semestre`;
 })();
 
 // ---------- Mesmo árbitro com grafias diferentes nas súmulas ----------

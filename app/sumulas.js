@@ -78,12 +78,12 @@ function arbitro(q, lidos, k) {
   const nome = (ap[0] && nomeArb(SU[ap[0].id][3])) || (as[0] && nomeArb((SU[as[0].id][4] || []).find(a => norm(a) === k))) || k;
   const conta = (ms, f) => ms.reduce((s, m) => s + m.ev.filter(e => f(e[0])).length, 0);
   const media = (ms, f) => ms.length ? conta(ms, f) / ms.length : 0;
-  const isY = x => x === 'Y' || x === 'Y2', isR = x => x === 'R' || x === 'Y2', isG = x => x === 'G' || x === 'P' || x === 'O';
+  const isY = x => x === 'Y' || x === 'Y2', isR = x => x === 'R' || x === 'Y2', golsDe = ms => ms.reduce((s, m) => s + (m.hs || 0) + (m.as || 0), 0);   // pelo placar: há gols sem autor
   const back = '#/sumulas?' + new URLSearchParams({ ...Object.fromEntries(q), a: '' }).toString().replace(/&?a=$/, '');
   const porCat = {}; for (const m of ap) (porCat[m.cat] ||= []).push(m);
   const linhaCat = Object.entries(porCat).map(([c, ms]) => {
     const todos = lidos.filter(m => m.cat === c);
-    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${conta(ms, isY)}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(conta(ms, isG), ms.length)} <span class="muted small">(${dec(conta(todos, isG), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
+    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${conta(ms, isY)}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(golsDe(ms), ms.length)} <span class="muted small">(${dec(golsDe(todos), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
   }).join('');
   // times com ele apitando
   const t = {};
@@ -136,12 +136,14 @@ const textoRodada = data => {
     // classificação da fase em andamento e artilharia do semestre
     const sea = l[0].season, comp = l[0].comp;
     const daFase = matches.filter(m => m.season === sea && m.cat === c && m.comp === comp && m.date <= data);
-    const st = B.standings ? B.standings(daFase) : [];
-    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} pts (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    // igual à página Tabelas: com o bônus de turno do regulamento, inclusive de quem ainda não jogou na fase
+    const st = B.tabelaTurno(daFase, B.bonusTurno(sea, c, comp)), bon = st.filter(x => x.bonus);
+    if (st.length && !/semi|fina[il]|lugar|coloc/i.test(comp)) s += `\n📊 _${comp}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} ${x.pts === 1 ? 'pt' : 'pts'} (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n'
+      + (bon.length ? `_Já com o bônus por 1º ou 2º lugar nos turnos anteriores: ${bon.map(x => `${B.curto(cname(x.c))} +${x.bonus}`).join(', ')}_\n` : '');
     const camp = (B.champions || []).find(r => r.season === sea && r.cat === c && r.champ && r.match?.date === data);
     if (camp) s += `\n🏆 *${cname(camp.champ)} campeão da ${c}!*\n`;
     const art = {};
-    for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p] of m.ev) if (p && (k === 'G' || k === 'P')) art[p] = (art[p] || 0) + 1;
+    for (const m of matches) if (m.season === sea && m.cat === c && m.fin && m.date <= data) for (const [k, , p, tag] of m.ev) if (p && (k === 'G' || k === 'P') && tag !== 'bolsa') art[p] = (art[p] || 0) + 1;
     const top = Object.entries(art).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (top.length) s += `🥇 Artilharia: ${top.map(([p, n]) => `${B.pcurto(p)} ${n}`).join(' · ')}\n`;
   }
