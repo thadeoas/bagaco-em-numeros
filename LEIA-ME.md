@@ -103,7 +103,7 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 
 - `app/historia.js` e `app/historia.css`, em `#/historia` (Mais → História do Bagaço): linha do tempo, campeões por semestre (`?v=campeoes`), rivais (`?v=rivalidades&j=<jogador>`) e evolução dos recordes (`?v=recordes`). Fotos em `app/img/historia/`, cópias reduzidas da galeria do site.
 - **Campeões de 2024**, achados nas artes da biblioteca do site (`wp-json/wp/v2/media`) e postos em `D.CAMP`: Napoli e Juventus (1º sem), Milan e Genoa (2º sem). Passaram a contar como título de jogador.
-- **De 2020 a 2023 o site não publicou os campeões.** O regulamento de 2023 previa semifinais e finais, então a melhor campanha não é o campeão. Pistas: vídeos das finais do 1º sem 2022 e álbuns do Flickr das finais de dez/2021 (links na tela). Se alguém informar, acrescentar em `D.CAMP`.
+- **De 2020 a 2023 o site não publicou os campeões.** O regulamento de 2023 previa semifinais e finais, então a melhor campanha não é o campeão. No 1º sem 2022 os finalistas vieram dos títulos dos vídeos (`D.FINALISTAS`, em `manual.js`); o YouTube pede login à nuvem, então falta alguém assistir e dizer quem ganhou. Outra pista: álbuns do Flickr das finais de dez/2021 (link na tela). Se alguém informar, acrescentar em `D.CAMP`.
 - Número do campeonato, homenageado e observação de cada semestre ficam em `NUMERO`, `HOMENAGEM` e `NOTA`. Só entra o que o site escreveu. Atualizar a cada semestre.
 
 ## Ideias guardadas para depois (04/12/2026)
