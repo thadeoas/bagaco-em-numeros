@@ -19,9 +19,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fontes/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/roboto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="historia.css">
 <style>
@@ -31,7 +30,7 @@
 </style>
 <header class="top">
   <div class="wrap top__inner">
-    <a href="#/" class="brand"><img class="brand__logo" src="img/logo.png" alt="Turma do Bagaço" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand__ball',textContent:'⚽'}))"><span>Bagaço <b>em Números</b></span></a>
+    <a href="#/" class="brand"><img class="brand__logo" src="img/logo-topo.webp" width="48" height="48" alt="Turma do Bagaço" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand__ball',textContent:'⚽'}))"><span>Bagaço <b>em Números</b></span></a>
     <nav class="nav">
       <a href="#/" data-nav="home"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Início</a>
       <a href="#/jogos" data-nav="jogos"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></i>Jogos</a>

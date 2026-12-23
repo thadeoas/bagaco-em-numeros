@@ -23,29 +23,39 @@ function standings(ms) {
   return Object.values(t).map(o => ({ ...o, sg: o.gp - o.gc }))
     .sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
 }
-// Bônus de turno (Regulamento do 2º sem 2026, art. 34): 1º e 2º do 1º e do 2º turno ganham 1 ponto cada,
-// só para o 3º turno, e o bônus acumula (1º no 1º turno e 2º no 2º = começa o 3º com 2 pontos).
-// O 2º turno começa do zero. Empate total: confronto direto no turno.
+// Bônus de turno (Regulamento do 2º sem 2026, art. 34, par. 1º): o 1º e o 2º do 1º e do 2º turno levam 1 ponto cada para o
+// 3º turno, e acumula (1º no 1º turno e 2º no 2º = começa o 3º com 2 pontos). No 2º turno os pontos começam do zero, como no site.
+// Sem 3º turno (Master com 7 times: 2024-2, 2025-1 e 2026-1), o 2º é o turno decisivo: o bônus entra nele e os 4 primeiros vão à
+// semifinal. É o que bate com as semifinais publicadas: 2025-1 só dá Espanyol em 4º com o bônus, e 2024-2 só dá Sampdoria em 1º.
 // Semestres antigos tiveram outras contas: nesses vale o bônus da tabela oficial, gravado em D.BONUS (manual.js).
 const turnoN = c => +(((c || '').match(/(\d)º\s*Turno/i) || [])[1] || 0);
 function tabelaTurno(ms, bonus = {}) {
   const st = standings(ms).map(o => ({ ...o, bonus: bonus[o.c] || 0, pts: o.pts + (bonus[o.c] || 0) }));
   for (const c of Object.keys(bonus)) if (!st.some(o => o.c === c)) st.push({ c, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0, pts: bonus[c], bonus: bonus[c] });
-  const h2h = (a, b) => { let x = 0; for (const m of ms) if (m.fin && [m.home, m.away].includes(a.c) && [m.home, m.away].includes(b.c)) { const ga = m.home === a.c ? m.hs : m.as, gb = m.home === a.c ? m.as : m.hs; x += Math.sign(gb - ga); } return x; };
+  // confronto direto: primeiro os pontos (vitórias menos derrotas), depois o saldo de gols
+  const h2h = (a, b) => { let x = 0, s = 0; for (const m of ms) if (m.fin && m.hs != null && [m.home, m.away].includes(a.c) && [m.home, m.away].includes(b.c)) { const ga = m.home === a.c ? m.hs : m.as, gb = m.home === a.c ? m.as : m.hs; x += Math.sign(gb - ga); s += gb - ga; } return x || s; };
   return st.sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || h2h(a, b));
 }
+// semestre e categoria sem 3º turno: já teve semifinal sem ele ou tem 7 times (com 7, os dois turnos ocupam o calendário)
+const semTerceiro = (season, cat) => { const ms = matches.filter(m => m.season === season && m.cat === cat);
+  return !ms.some(m => turnoN(m.comp) === 3) && (ms.some(m => /semif/i.test(m.comp)) || new Set(ms.filter(m => turnoN(m.comp)).flatMap(m => [m.home, m.away])).size >= 7); };
 function bonusTurno(season, cat, comp) {
-  const oficial = (B.D.BONUS || {})[comp];
+  const oficial = (B.D.BONUS || {})[comp];   // valor da tabela do site, quando foi lido (manual.js)
   if (oficial) return { ...oficial };
   const bonus = {}, n = turnoN(comp);
-  if (n !== 3) return bonus;
+  if (n < (semTerceiro(season, cat) ? 2 : 3)) return bonus;
   const comps = [...new Set(matches.filter(m => m.season === season && m.cat === cat && turnoN(m.comp)).map(m => m.comp))].sort((a, b) => turnoN(a) - turnoN(b));
   for (const c of comps) { if (turnoN(c) >= n) break;
     tabelaTurno(matches.filter(m => m.comp === c), bonusTurno(season, cat, c)).slice(0, 2).forEach(o => bonus[o.c] = (bonus[o.c] || 0) + 1); }
   return bonus;
 }
-B.bonusTurno = bonusTurno; B.tabelaTurno = tabelaTurno;
-const campaign = (season, cat) => standings(fin.filter(m => m.season === season && m.cat === cat && !isKO(m.comp)));
+B.bonusTurno = bonusTurno; B.tabelaTurno = tabelaTurno; B.semTerceiro = semTerceiro;
+// gols de bolsa (por time que não é o dele): contam na ficha, não na artilharia do semestre
+B.golsBolsa = (p, f) => (B.D.BG || []).reduce((t, [j, , q, n]) => q === p && B.byId[j] && f(B.byId[j]) ? t + n : t, 0);
+// legenda das siglas, embaixo das tabelas
+const SIGLA = { Pts: 'pontos', J: 'jogos', V: 'vitórias', E: 'empates', D: 'derrotas', GP: 'gols feitos', GC: 'gols sofridos', SG: 'saldo de gols', '%': 'aproveitamento', 'Aprov.': 'aproveitamento', 'G/J': 'gols por jogo' };
+B.legenda = (...l) => `<p class="muted small" style="margin:10px 0 0">${l.map(k => `${k}:&nbsp;${SIGLA[k].replace(/ /g, "&nbsp;")}`).join(' · ')}</p>`;
+const campaign = (season, cat) => tabelaTurno(fin.filter(m => m.season === season && m.cat === cat && !isKO(m.comp)));
 const rankOf = (st, c) => st.findIndex(x => x.c === c);
 
 // ---------- Campeões ----------
@@ -154,7 +164,7 @@ PAGES.tabelas = q => {
     : r.type === 'finalistas' ? `Finalistas: ${r.finalists.map(c => clink(c, season)).join(' e ')}`
     : `${officialTitle(r) ? 'Campeão' : 'Melhor campanha'}: ${clink(r.champ, season)}${r.vice ? `. Vice: ${clink(r.vice, season)}` : ''}`;
   $('#app').innerHTML = `<div class="tab__topo"><h1>Tabelas</h1>
-      <label class="tab__sel">Temporada <select id="tabT">${seasons.map(t => `<option value="${esc(t)}" ${t === season ? 'selected' : ''}>${esc(B.semLabel(t))}</option>`).join('')}</select></label></div>
+      <label class="tab__sel">Temporada <select id="tabT" aria-label="Temporada">${seasons.map(t => `<option value="${esc(t)}" ${t === season ? 'selected' : ''}>${esc(B.semLabel(t))}</option>`).join('')}</select></label></div>
     <div class="seg tab__seg" role="tablist" aria-label="Categoria">${catsSem.map(c => `<a class="segl ${c === cat ? 'on' : ''}" href="${link({ cat: c, fase: 'geral' })}">${esc(c)}</a>`).join('')}</div>
     <div class="tab__fases" role="tablist" aria-label="Fase">${fases.map(([k, n]) => `<a class="tab__f ${k === fase ? 'on' : ''}" href="${link({ fase: k })}">${esc(n)}</a>`).join('')}</div>
     ${situacao ? `<p class="tab__sit">${situacao}</p>` : ''}
@@ -166,18 +176,20 @@ PAGES.tabelas = q => {
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
     { k: 'gp', h: 'GP', n: 1 }, { k: 'gc', h: 'GC', n: 1 }, { k: 'sg', h: 'SG', n: 1 }, { k: 'ap', h: '%', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j), sort: false },
   ];
-  const alvo = $('#tabC');
+  const alvo = $('#tabC'), siglas = B.legenda('Pts', 'J', 'V', 'E', 'D', 'GP', 'GC', 'SG', '%');
+  document.querySelector('.tab__f.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  alvo.innerHTML = '<div></div>'; const quadro = alvo.firstElementChild;   // a tabela se redesenha ao ordenar: as notas e os jogos ficam fora dela
   if (fase === 'geral') {
-    alvo.insertAdjacentHTML('beforebegin', '');
-    table(cols, zero(campaign(season, cat)), { sortKey: null })(alvo);
-    alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.' + (season === '2020-2º sem' ? ' Neste semestre a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota.' : '') + '</p>');
+    table(cols, zero(campaign(season, cat)), { sortKey: null })(quadro);
+    alvo.insertAdjacentHTML('beforeend', siglas + '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.' + (season === '2020-2º sem' ? ' Neste semestre a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota.' : '') + '</p>');
   } else if (fase === 'mm') {
     alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
   } else {
     const c = turnos[+fase.slice(1)];
     const bon = bonusTurno(season, cat, c);
-    table(cols.map(x => x.k === 'c' ? { ...x, f: r => clink(r.c, season) + (r.bonus ? ` <span class="muted small" title="bônus por 1º ou 2º lugar em turno anterior">+${r.bonus}</span>` : '') } : x), tabelaTurno(ms.filter(m => m.comp === c), bon), { sortKey: null })(alvo);
-    if (Object.keys(bon).length) alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">+N = pontos de bônus de turnos anteriores (1º e 2º lugares). Os pontos já incluem o bônus, como na tabela oficial.</p>');
+    table(cols.map(x => x.k === 'c' ? { ...x, f: r => clink(r.c, season) + (r.bonus ? ` <span class="muted small" title="bônus por 1º/2º lugar em turno anterior">+${r.bonus}</span>` : '') } : x), tabelaTurno(ms.filter(m => m.comp === c), bon), { sortKey: null })(quadro);
+    alvo.insertAdjacentHTML('beforeend', siglas);
+    if (Object.keys(bon).length) alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">+N = pontos de bônus por 1º ou 2º lugar em turnos anteriores. Os pontos já incluem o bônus.</p>');
     const jogos = ms.filter(m => m.comp === c).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     alvo.insertAdjacentHTML('beforeend', `<details class="tab__jogos"><summary>Jogos do ${esc(curto(c).toLowerCase())} (${jogos.length})</summary>${jogos.map(matchRow).join('')}</details>`);
   }
@@ -220,7 +232,7 @@ PAGES.clube = (q, parts) => {
   for (const m of ms.filter(m => m.fin)) {
     const side = m.home === c ? 'h' : 'a';
     for (const [p, , pos] of side === 'h' ? m.hl : m.al) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; o.j++; o.gk ||= pos === 'g'; }
-    for (const [k, s, p] of m.ev) if (s === side && p) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
+    for (const [k, s, p] of m.ev) if (s === side && p && k !== 'O') { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
   }
   // antes da 1ª rodada: elenco publicado no site
   if (sel === seasons[0] && !ms.some(m => m.fin)) for (const p of B.D.EL?.[c] || []) if (PI[p]) sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 };
@@ -232,7 +244,7 @@ PAGES.clube = (q, parts) => {
     <div class="kpis">
       <div class="kpi"><div class="num">${st.j || 0}</div><div class="lbl">Jogos</div></div>
       <div class="kpi"><div class="num">${st.v || 0}-${st.e || 0}-${st.d || 0}</div><div class="lbl">V-E-D</div></div>
-      <div class="kpi"><div class="num">${pct(st.pts, 3 * st.j)}</div><div class="lbl">Aproveitamento</div></div>
+      <div class="kpi"><div class="num">${pct(3 * st.v + st.e, 3 * st.j)}</div><div class="lbl">Aproveitamento</div></div>
       <div class="kpi"><div class="num">${st.gp || 0}</div><div class="lbl">Gols marcados</div></div>
       <div class="kpi"><div class="num">${st.gc || 0}</div><div class="lbl">Gols sofridos</div></div>
     </div>
@@ -243,6 +255,7 @@ PAGES.clube = (q, parts) => {
     { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },
     { k: 'y', h: '<span class="cardY"></span>', n: 1 }, { k: 'r', h: '<span class="cardR"></span>', n: 1 },
   ], Object.values(sq), { sortKey: 'g' })($('#tsq'));
+  $('#tsq').insertAdjacentHTML('afterend', B.legenda('J'));
 };
 
 // ---------- Página: Goleiros ----------
@@ -277,10 +290,11 @@ PAGES.goleiros = q => {
   const t = table([
     { k: 'p', h: 'Goleiro', f: r => plink(r.p), sv: r => pname(r.p) }, { k: 'j', h: 'J', n: 1 },
     { k: 'gs', h: 'Sofridos', n: 1 }, { k: 'media', h: 'Média', n: 1, f: r => dec(r.gs, r.j) },
-    { k: 'cs', h: 'Sem sofrer', n: 1 }, { k: 'csp', h: '% s/ sofrer', n: 1, f: r => pct(r.cs, r.j), sv: r => r.cs / r.j },
+    { k: 'cs', h: 'Sem sofrer', n: 1 }, { k: 'csp', h: '% sem levar gol', n: 1, f: r => pct(r.cs, r.j), sv: r => r.cs / r.j },
     { k: 'ap', h: 'Aprov.', n: 1, f: r => pct(3 * r.v + r.e, 3 * r.j) },
   ], rows, { sortKey: 'media' });
   t($('#tgk'));
+  $('#tgk').insertAdjacentHTML('afterend', B.legenda('J', 'Aprov.'));
   // menor média primeiro
   const th = $('#tgk th[data-k="media"]'); if (th) th.click();
 };
@@ -302,7 +316,9 @@ function streaks() {
   for (const k in out) out[k].sort((a, b) => b.n - a.n).splice(10);
   return out;
 }
+let htmlRecordes = '';
 PAGES.recordes = () => {
+  if (htmlRecordes) { $('#app').innerHTML = htmlRecordes; return; }   // os dados não mudam com o app aberto: calcula uma vez só
   const byDiff = fin.slice().sort((a, b) => Math.abs(b.hs - b.as) - Math.abs(a.hs - a.as) || (b.hs + b.as) - (a.hs + a.as)).slice(0, 10);
   const byGoals = fin.slice().sort((a, b) => (b.hs + b.as) - (a.hs + a.as) || b.date.localeCompare(a.date)).slice(0, 10);
   const pm = {};
@@ -314,12 +330,12 @@ PAGES.recordes = () => {
   const longevity = allPlayers().map(p => aggregate(p)).sort((a, b) => b.seasons.size - a.seasons.size || b.j - a.j).slice(0, 10);
   const clubCamp = [];
   for (const r of champions) for (const x of r.st) if (x.j >= 8) clubCamp.push({ ...x, season: r.season, cat: r.cat });
-  const bestCamp = clubCamp.sort((a, b) => b.pts / b.j - a.pts / a.j || b.sg - a.sg).slice(0, 10);
+  const bestCamp = clubCamp.sort((a, b) => (3 * b.v + b.e) / b.j - (3 * a.v + a.e) / a.j || b.sg - a.sg).slice(0, 10);
   const S = streaks();
   const L = (rows, left, right) => `<table>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td class="wrapcell">${left(r)}</td><td class="n num" style="font-size:20px;font-weight:700">${right(r)}</td></tr>`).join('')}</table>`;
   const mlink = m => `<a href="#/jogo/${encodeURIComponent(m.id)}">${esc(B.curto(cname(m.home)))} ${m.hs} × ${m.as} ${esc(B.curto(cname(m.away)))}</a><div class="muted small">${fmtDate(m.date)} · ${esc(m.cat)}</div>`;
   const per = r => `<div class="muted small">${fmtDate(r.from)} a ${fmtDate(r.to)}</div>`;
-  $('#app').innerHTML = `<div class="hero"><div><h1>Recordes e curiosidades</h1><div class="muted">Desde ${fmtDate(matches[0].date)}</div></div>
+  $('#app').innerHTML = htmlRecordes = `<div class="hero"><div><h1>Recordes e curiosidades</h1><div class="muted">Desde ${fmtDate(matches[0].date)}</div></div>
     <div class="filters"><a class="btn" href="#/goleiros">🧤 Goleiros</a><a class="btn" href="#/campeoes">🏆 Campeões</a></div></div>
     <div class="grid g3 sec">
       <div class="card"><h2>💥 Maiores goleadas</h2>${L(byDiff, mlink, m => '+' + Math.abs(m.hs - m.as))}</div>
@@ -329,7 +345,7 @@ PAGES.recordes = () => {
       <div class="card"><h2>🔥 Mais vitórias seguidas</h2>${L(S.win, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🛡️ Mais jogos invicto</h2>${L(S.unb, r => plink(r.p) + per(r), r => r.n)}</div>
       <div class="card"><h2>🎯 Mais jogos seguidos marcando</h2>${L(S.score, r => plink(r.p) + per(r), r => r.n)}</div>
-      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(r.pts, 3 * r.j))}</div>
+      <div class="card"><h2>🏅 Melhores campanhas de clube</h2>${L(bestCamp, r => `${clink(r.c, r.season)}<div class="muted small">${esc(r.season)} · ${esc(r.cat)} · ${r.v}V ${r.e}E ${r.d}D</div>`, r => pct(3 * r.v + r.e, 3 * r.j))}</div>
       <div class="card"><h2>🗓️ Mais temporadas</h2>${L(longevity, s => `${plink(s.p)}<div class="muted small">${s.j} jogos</div>`, s => s.seasons.size)}</div>
     </div>
     ${curiosidades(L, mlink, per)}`;
@@ -483,6 +499,7 @@ PAGES.jogadores = q => {
   origPlayers(q);
   const f = document.querySelector('.hero .filters');
   f?.insertAdjacentHTML('beforeend', '<a class="btn" href="#/goleiros">🧤 Goleiros</a><a class="btn" href="#/comparar">⚖️ Comparar</a>');
+  $('#ptbl')?.insertAdjacentHTML('afterend', B.legenda('J', 'G/J', 'V', 'E', 'D', 'Aprov.'));
 };
 const origHome = PAGES.home;
 PAGES.home = q => {

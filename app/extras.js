@@ -37,7 +37,7 @@ function experiencia(m) {
       <div class="muted small">${tot.com} de ${ps.length} jogadores já jogaram uma final</div>
       ${top.length ? `<div class="exp__l">${top.map(x => `${plink(x.p)} <span class="muted small">${x.tl ? `🏆 ${x.tl}` : ''}${x.tl && x.fn > x.tl ? ' · ' : ''}${x.fn > x.tl ? `${x.fn} ${x.fn === 1 ? 'final' : 'finais'}` : ''}</span>`).join('<br>')}</div>` : '<div class="muted small">Ninguém do elenco jogou uma final antes.</div>'}</div>`;
   };
-  return `<div class="card sec"><h2>Experiência em finais</h2><p class="muted small">Títulos e finais que os jogadores de cada elenco já tinham antes deste semestre (finais publicadas no site, desde 2024).</p>
+  return `<div class="card sec"><h2>Experiência em finais</h2><p class="muted small">Títulos e finais que os jogadores de cada elenco já tinham antes deste semestre (finais com jogo publicado no site, desde 2025).</p>
     <div class="exp">${lado(m.home)}${lado(m.away)}</div></div>`;
 }
 
@@ -68,7 +68,7 @@ PAGES.jogo = (q, parts) => {
   // experiência em finais: em jogos de mata-mata
   if (/semif|fina[il]|lugar/i.test(m.comp)) {
     const alvo = [...document.querySelectorAll('#app .card h2')].find(h => /Como chegam/.test(h.textContent))?.closest('.card') || document.querySelector('#app .card:last-child');
-    alvo?.insertAdjacentHTML('afterend', experiencia(m));
+    (alvo?.closest('.grid') || alvo)?.insertAdjacentHTML('afterend', experiencia(m));   // depois da grade inteira, não dentro de uma coluna
   }
 };
 
@@ -77,13 +77,13 @@ const z = arr => { const n = arr.length || 1, mu = arr.reduce((a, b) => a + b, 0
 const grupoDe = det => /goleiro/i.test(det) ? 'gol' : /zagueiro/i.test(det) ? 'zag' : /lateral/i.test(det) ? 'lat' : /volante|meia/i.test(det) ? 'meio' : /atacante/i.test(det) ? 'ata' : null;
 function numeros(season, cat) {
   const ms = fin.filter(m => m.season === season && m.cat === cat);
-  const P = {}, T = {};
+  const P = {}, T = {}, novo = (p, c) => P[p] ||= { p, c, j: 0, g: 0, gb: 0, pm: 0, dest: 0, pos: {}, gkj: 0, gs: 0, cs: 0 };
   for (const m of ms) for (const [side, list, c] of [['h', m.hl, m.home], ['a', m.al, m.away]]) {
     (T[c] ||= { c, j: 0, y: 0, r: 0, sg: 0 }).j++;
     const gp = side === 'h' ? m.hs : m.as, gc = side === 'h' ? m.as : m.hs; T[c].sg += gp - gc;
     const gks = list.filter(x => x[2] === 'g'), expl = gks.some(x => x[4] != null);
     for (const [p, , pos, , gs] of list) {
-      const o = P[p] ||= { p, c, j: 0, g: 0, gb: 0, pm: 0, dest: 0, pos: {}, gkj: 0, gs: 0, cs: 0 };
+      const o = novo(p, c);
       o.j++; o.c = c; o.pm += gp - gc; o.pos[pos] = (o.pos[pos] || 0) + 1;
       if (pos === 'g' && (expl ? gs != null : gks.length === 1)) { const v = expl ? gs : gc; o.gkj++; o.gs += v; if (!v) o.cs++; }
     }
@@ -92,8 +92,9 @@ function numeros(season, cat) {
       if (k === 'Y') T[c].y++; if (k === 'R' || k === 'Y2') T[c].r++;
     }
   }
-  for (const m of ms) { const su = SU[m.id]; if (su && su[2] && P[su[2]]) P[su[2]].dest++; }
+  for (const m of ms) { const su = SU[m.id]; if (su && su[2]) novo(su[2], su[1] === 'h' ? m.home : m.away).dest++; }   // também quem faltou na escalação do site
   for (const o of Object.values(P)) {
+    o.c = B.timeNoSemestre(o.p, season, cat) || o.c;   // jogo de bolsa não muda o time dele
     const top = Object.entries(o.pos).sort((a, b) => b[1] - a[1])[0]?.[0];
     o.grupo = grupoDe(POSDET[o.p] || '') || { g: 'gol', d: 'zag', m: 'meio', a: 'ata' }[top] || 'meio';
     if (o.grupo !== 'gol' && top === 'g' && o.pos.g > o.j / 2) o.grupo = 'gol';
@@ -129,11 +130,11 @@ PAGES.premios = q => {
   const { ms, P, T } = numeros(season, cat);
   const jogosTime = Object.fromEntries(T.map(t => [t.c, t.j]));
   const encerrado = season !== seasons[0] || (B.champions || []).some(r => r.season === season && r.cat === cat && r.match && isFinal(r.match.comp));
-  const top = (arr, f, info, n = 3) => arr.slice().sort(f).slice(0, n).map((p, i) => `<div class="pr__l">${['🥇', '🥈', '🥉'][i]} ${plink(p.p)} <span class="muted small">${esc(B.curto(cname(p.c)))}</span> <b>${info(p)}</b></div>`).join('') || '<div class="muted small">—</div>';
+  const top = (arr, f, info, n = 3) => arr.slice().sort(f).slice(0, n).map((p, i) => `<div class="pm__l">${['🥇', '🥈', '🥉'][i]} ${plink(p.p)} <span class="muted small">${esc(B.curto(cname(p.c)))}</span> <b>${info(p)}</b></div>`).join('') || '<div class="muted small">—</div>';
   const minGk = Math.max(4, Math.ceil(0.4 * Math.max(0, ...T.map(t => t.j))));
   const disc = T.map(t => ({ ...t, pts: (t.y + 3 * t.r) / t.j })).sort((a, b) => a.pts - b.pts);
   const s = selecao(P, jogosTime, T);
-  const card = (ic, t, corpo, sub = '') => `<div class="card pr"><h3>${ic} ${t}</h3>${sub ? `<div class="muted small">${sub}</div>` : ''}${corpo}</div>`;
+  const card = (ic, t, corpo, sub = '') => `<div class="card pm"><h3>${ic} ${t}</h3>${sub ? `<div class="muted small">${sub}</div>` : ''}${corpo}</div>`;
   $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div>
     <div class="hero"><div><h1>🏅 Prêmios do semestre</h1><div class="muted">${esc(B.semLabel(season))} · ${encerrado ? 'campeonato encerrado' : 'parcial, até a última rodada publicada'}</div></div>
       <div class="filters"><select id="prT">${seasons.map(t => `<option value="${esc(t)}" ${t === season ? 'selected' : ''}>${esc(B.semLabel(t))}</option>`).join('')}</select>
@@ -142,8 +143,8 @@ PAGES.premios = q => {
       ${card('⚽', 'Artilheiro', top(P.filter(p => p.g - p.gb), (a, b) => (b.g - b.gb) - (a.g - a.gb) || a.j - b.j, p => `${p.g - p.gb} gols`), 'como na artilharia oficial: gols de bolsa por outro time não contam')}
       ${card('🧤', 'Goleiro menos vazado', top(P.filter(p => p.gkj >= minGk), (a, b) => a.gs / a.gkj - b.gs / b.gkj || b.gkj - a.gkj, p => `${dec(p.gs, p.gkj)} por jogo`), `mínimo de ${minGk} jogos no gol`)}
       ${card('⭐', 'Mais vezes destaque', top(P.filter(p => p.dest), (a, b) => b.dest - a.dest || a.j - b.j, p => `${p.dest}×`), 'nas súmulas lidas')}
-      ${card('🏃', 'Mais jogos', top(P, (a, b) => b.j - a.j || b.g - a.g, p => `${p.j} jogos`))}
-      ${card('🕊️', 'Time mais disciplinado', disc.slice(0, 3).map((t, i) => `<div class="pr__l">${['🥇', '🥈', '🥉'][i]} ${badge(t.c)} ${esc(B.curto(cname(t.c)))} <b>${t.y} 🟨 ${t.r} 🟥</b></div>`).join(''), 'menos cartões por jogo (vermelho vale 3)')}
+      ${card('🏃', 'Mais jogos', top(P.filter(p => p.j), (a, b) => b.j - a.j || b.g - a.g, p => `${p.j} jogos`))}
+      ${card('🕊️', 'Time mais disciplinado', disc.slice(0, 3).map((t, i) => `<div class="pm__l">${['🥇', '🥈', '🥉'][i]} ${badge(t.c)} ${esc(B.curto(cname(t.c)))} <b>${t.y} 🟨 ${t.r} 🟥</b></div>`).join(''), 'menos cartões por jogo (vermelho vale 3)')}
       ${card('🛡️', 'Mais jogos sem sofrer gol', top(P.filter(p => p.cs), (a, b) => b.cs - a.cs || a.gs / a.gkj - b.gs / b.gkj, p => `${p.cs} jogos`))}
     </div>
     <div class="card sec"><h2>Seleção do semestre · 4-3-3</h2>

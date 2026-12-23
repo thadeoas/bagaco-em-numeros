@@ -15,7 +15,8 @@ const dec = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
 const apelido = n => String(n || '').split(/\s+[-–]\s+/)[0].trim();
 const APELIDOS = {}; for (const n of Object.values(D.P)) { const k = apelido(n).toLowerCase(); APELIDOS[k] = (APELIDOS[k] || 0) + 1; }
 const pcurto = s => { const n = pname(s), a = apelido(n); return a && APELIDOS[a.toLowerCase()] === 1 ? a : n; };
-const plink = s => { const n = pname(s), c = pcurto(s); return `<a href="#/jogador/${encodeURIComponent(s)}"${c !== n ? ` title="${esc(n)}"` : ''}>${esc(c)}</a>`; };
+// atleta que pediu para sair do app (ferramentas/ocultar.mjs, só na cópia publicada): aparece sem nome e sem link
+const plink = s => { if (/^reservado-\d+$/.test(s)) return '<span class="muted">Atleta reservado</span>'; const n = pname(s), c = pcurto(s); return `<a href="#/jogador/${encodeURIComponent(s)}"${c !== n ? ` title="${esc(n)}"` : ''}>${esc(c)}</a>`; };
 const CATS = ['Sênior', 'Master', 'Super Master'];
 // Siglas e cores para clubes sem escudo disponível.
 const CORES = { chelsea: '#034694', 'man. united': '#da291c', 'manchester united': '#da291c', liverpool: '#c8102e', 'man. city': '#6cabdd', 'manchester city': '#6cabdd',
@@ -71,7 +72,7 @@ document.addEventListener('error', event => {
 // M: [slug, date, time, season, cat, comp, home, away, hs, as, finished, hLineup, aLineup, events]
 const matches = D.M.map(r => ({
   id: r[0], date: r[1], time: r[2], season: r[3], cat: r[4], comp: r[5], home: r[6], away: r[7],
-  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [], sumula: r[17] || null, local: r[18] || null,
+  hs: r[8], as: r[9], fin: !!r[10], hl: r[11], al: r[12], ev: r[13], pen: r[14] || null, coord: r[15] || null, com: r[16] || [], sumula: r[17] || null, local: r[18] || null, todos: r[19] || null,   // todos: escalações completas, com os reservados
 }));
 const byId = Object.fromEntries(matches.map(m => [m.id, m]));
 // gols de jogadores de bolsa, lidos dos comentários dos jogos (scraper/bolsa.py)
@@ -190,8 +191,8 @@ function barChart(items, { a, b, la, lb }) {
 }
 
 const filtersHTML = (cat, season, extra = '') => `<div class="filters">
-  <select id="fcat"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
-  <select id="fsea"><option value="">Todas as temporadas</option>${seasons.map(s => `<option value="${esc(s)}" ${s === season ? 'selected' : ''}>${esc(semLabel(s))}</option>`).join('')}</select>${extra}</div>`;
+  <select id="fcat" aria-label="Categoria"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
+  <select id="fsea" aria-label="Temporada"><option value="">Todas as temporadas</option>${seasons.map(s => `<option value="${esc(s)}" ${s === season ? 'selected' : ''}>${esc(semLabel(s))}</option>`).join('')}</select>${extra}</div>`;
 const bindFilters = (base) => {
   const go = () => { const p = new URLSearchParams(); if ($('#fcat').value) p.set('cat', $('#fcat').value); if ($('#fsea').value) p.set('t', $('#fsea').value); location.hash = base + (p.toString() ? '?' + p : ''); };
   $('#fcat').onchange = go; $('#fsea').onchange = go;
@@ -231,8 +232,8 @@ function pageHome(q) {
       <div class="card"><h2>🏆 Aproveitamento</h2>${list(top('aprov', 10, s => s.j >= minJ), s => pct(s.pts, 3 * s.j), s => `${s.j} jogos (mín. ${minJ})`)}</div>
       <div class="card"><h2>🎯 Gols por jogo</h2>${list(top('gpj', 10, s => s.j >= minJ), s => dec(s.g, s.j), s => `${s.g} gols em ${s.j} jogos`)}</div>
       <div class="card"><h2><span class="cardY"></span> Mais amarelos</h2>${list(top('y'), s => s.y, s => `${s.r} vermelho(s)`)}</div>
-      <div class="card"><h2>📅 Últimos jogos</h2>${ms.slice(-8).reverse().map(matchRow).join('')}</div>
-    </div>`;
+      </div>
+    <div class="card sec"><h2>📅 Últimos jogos</h2>${ms.slice(-8).reverse().map(m => matchRow(m)).join('')}</div>`;
   bindFilters('#/');
 }
 
@@ -254,7 +255,7 @@ function pagePlayers(q) {
 }
 
 function pagePlayer(p) {
-  const x = PI[p];
+  const x = Object.hasOwn(PI, p) ? PI[p] : null;
   if (!x) { $('#app').innerHTML = '<div class="empty">Jogador não encontrado.</div>'; return; }
   const s = aggregate(p);
   const bySeason = seasons.slice().reverse().map(se => ({ label: se, ...aggregate(p, m => m.season === se) })).filter(r => r.j || r.g);
@@ -394,7 +395,7 @@ function pageMatches(q) {
 const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 const GRAFIAS = [[/VILLAREAL/g, 'VILLARREAL'], [/SEVILHA/g, 'SEVILLA'], [/GENOVA/g, 'GENOA'], [/TOTTENHAN/g, 'TOTTENHAM'], [/WESTHAM/g, 'WEST HAM'], [/WOLVER?HAPTON/g, 'WOLVERHAMPTON'], [/BURLEY/g, 'BURNLEY']];
 function goleiroBolsa(m, side) {
-  const lista = side === 'h' ? m.hl : m.al;
+  const lista = side === 'h' ? m.todos?.[0] || m.hl : m.todos?.[1] || m.al;
   if (!lista.length || lista.some(x => x[2] === 'g') || !m.com?.length) return null;
   const alvo = semAcento(cname(side === 'h' ? m.home : m.away).split(/ [-–] /)[0]), outro = semAcento(cname(side === 'h' ? m.away : m.home).split(/ [-–] /)[0]);
   const apelidos = t => [t, ...t.split(' ').filter(w => w.length > 3 && !outro.split(' ').includes(w))];
@@ -417,11 +418,11 @@ function goleiroBolsa(m, side) {
 }
 
 function pageMatch(id) {
-  const m = byId[id];
+  const m = Object.hasOwn(byId, id) ? byId[id] : null;
   if (!m) { $('#app').innerHTML = '<div class="empty">Jogo não encontrado.</div>'; return; }
   const evs = side => m.ev.filter(e => e[1] === side);
   const evIcon = k => ({ G: '⚽', P: '⚽ <span class="muted small">(pên.)</span>', O: '⚽ <span class="muted small">(contra)</span>', Y: '<span class="cardY"></span>', R: '<span class="cardR"></span>', Y2: '<span class="cardY"></span><span class="cardR"></span>' })[k];
-  const evList = side => evs(side).map(([k, , p, b]) => `<div class="evt">${evIcon(k)} ${p ? plink(p) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
+  const evList = side => evs(side).map(([k, , p, b, res]) => `<div class="evt">${evIcon(k)} ${p || res ? plink(p || res) : '<span class="muted">sem autor</span>'}${b ? ' <span class="pill">bolsa</span>' : ''}</div>`).join('') || '<div class="muted small">—</div>';
   const goalsOf = side => m.ev.filter(e => e[1] === side && (e[0] === 'G' || e[0] === 'P' || e[0] === 'O')).length;
   const missing = m.fin ? Math.max(0, m.hs - goalsOf('h')) + Math.max(0, m.as - goalsOf('a')) : 0;
   const parcial = (D.PARCIAL || {})[m.id];   // só quem tem gol, cartão ou destaque na súmula
@@ -431,7 +432,7 @@ function pageMatch(id) {
     <div class="muted small"><a href="#/jogos?t=${encodeURIComponent(m.season)}">Jogos</a> › ${esc(m.comp)}</div>
     ${(D.PREVISTOS || {})[m.id] ? '' : ''}
     <div class="card sec"><div class="muted small" style="text-align:center">${fmtDate(m.date)} · ${esc(m.time)} · ${esc(m.cat)}${m.local ? ' · ' + esc(m.local) : ''}</div>
-      <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
+      <div class="score"><div class="team">${badge(m.home)}<br>${esc(cname(m.home))}</div><h1 class="sr">${esc(cname(m.home))} × ${esc(cname(m.away))}</h1><div class="big">${m.fin ? `${m.hs} × ${m.as}` : 'vs'}${m.pen ? `<div class="muted small">pênaltis ${m.pen[0]} × ${m.pen[1]}</div>` : ''}</div><div class="team">${badge(m.away)}<br>${esc(cname(m.away))}</div></div>
       ${(() => { const esc0 = !m.fin && (D.ESC || {})[m.id]; const su = (D.SU || {})[m.id] || (esc0 ? [null, null, null, esc0[0], esc0.slice(1)] : null); if (!su) return ''; const [nome, lado, pid, arb, as] = su;
         return `<div class="sumario">${nome ? `<div><span>⭐ Destaque do jogo</span><b>${pid ? plink(pid) : esc(nome)}</b>${lado ? ` <span class="muted small">${esc(cname(lado === 'h' ? m.home : m.away))}</span>` : ''}</div>` : ''}<div><span>${esc0 ? 'Arbitragem escalada' : 'Árbitro'}</span><b>${esc(arb)}</b>${as?.length ? ` <span class="muted small">assistentes ${as.map(esc).join(' e ')}</span>` : ''}</div></div>`; })()}
       ${missing ? `<div class="note">ℹ️ ${missing === 1 ? '1 gol deste jogo está' : missing + ' gols deste jogo estão'} sem autor no site oficial, por isso não entram na artilharia.</div>` : ''}</div>
@@ -447,8 +448,8 @@ function pageMatch(id) {
     })()}
     ${m.sumula ? `<details class="card sec sumula"><summary><b>Súmula do jogo</b> <span class="muted small">foto do site oficial: bolsa, presenças, árbitro e destaque do jogo</span></summary><a href="${esc(m.sumula)}" target="_blank" rel="noopener"><img src="${esc(m.sumula)}" alt="Súmula de ${esc(cname(m.home))} × ${esc(cname(m.away))}" loading="lazy"></a><div class="muted small">Toque na imagem para abrir em tamanho real.</div></details>` : ''}
     ${m.fin ? `<div class="grid g2 sec">
-      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.hl)}${gkBolsa('h')}</div>
-      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.al)}${gkBolsa('a')}</div>
+      <div class="card"><h3>${esc(cname(m.home))}</h3>${evList('h')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.todos?.[0] || m.hl)}${gkBolsa('h')}</div>
+      <div class="card"><h3>${esc(cname(m.away))}</h3>${evList('a')}<h3 style="margin-top:16px">Escalação</h3>${lineup(m.todos?.[1] || m.al)}${gkBolsa('a')}</div>
     </div>` : ''}`;
 }
 
@@ -494,8 +495,9 @@ let sel = 0;
 $('#q').addEventListener('input', () => {
   const v = norm($('#q').value.trim());
   const box = $('#qres');
-  if (!v) { box.hidden = true; return; }
-  const hits = index.filter(i => i.k.includes(v)).slice(0, 12);
+  if (!/[a-z0-9]/.test(v)) { box.hidden = true; return; }
+  const ps = v.split(/[\s-]+/).filter(Boolean);   // palavras em qualquer ordem
+  const hits = index.filter(i => ps.every(p => i.k.includes(p))).slice(0, 12);
   sel = 0;
   box.innerHTML = hits.map((h, i) => `<a href="#/jogador/${encodeURIComponent(h.p)}" class="${i === 0 ? 'sel' : ''}">${esc(pname(h.p))} <span class="muted small">${esc(mainCat(h.p))}</span></a>`).join('') || '<div class="muted small" style="padding:10px 14px">Nada encontrado</div>';
   box.hidden = false;
@@ -504,9 +506,11 @@ $('#q').addEventListener('keydown', e => {
   const links = [...$('#qres').querySelectorAll('a')];
   if (!links.length) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach((l, i) => l.classList.toggle('sel', i === sel)); }
-  if (e.key === 'Enter' && links[sel]) { location.hash = links[sel].getAttribute('href'); }
+  if (e.key === 'Enter' && links[sel]) links[sel].click();
+  if (e.key === 'Escape') $('#qres').hidden = true;
 });
-document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#qres').hidden = true; });
+// tocar num resultado fecha a lista mesmo quando a pessoa já está na página dele
+document.addEventListener('click', e => { if (e.target.closest('#qres a')) { $('#q').value = ''; $('#q').blur(); $('#qres').hidden = true; } else if (!e.target.closest('.search')) $('#qres').hidden = true; });
 
 // ---------- Rotas ----------
 function route() {
@@ -516,7 +520,7 @@ function route() {
   const parts = (path || '/').split('/').filter(Boolean).map(dec);
   const name = parts[0] || 'home';
   const navOf = { historia: 'mais', presenca: 'mais', prelecao: 'mais', vestiario: 'mais', premios: 'mais', conferir: 'mais', avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', eu: 'mais', retrospectiva: 'mais', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (navOf[name] || name)));
+  document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === (navOf[name] || name); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);
   // só volta ao topo quando muda de página; trocar aba, filtro ou time na mesma página mantém a posição

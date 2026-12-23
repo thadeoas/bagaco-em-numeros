@@ -29,7 +29,7 @@ const FORMS = {
 const chaveF = c => 'bagaco-ffin-form-' + c;
 const formacao = cfg => { try { const f = localStorage.getItem(chaveF(cfg.c)); if (FORMS[f]) return f; } catch {} return cfg.form || '4-4-2'; };
 const PJ = (x, y) => { const sc = 0.7 + 0.3 * y / 100; return [50 + (x - 50) * sc, 7 + 0.87 * y]; };
-const idade = p => { const n = F[p]?.n; if (!n) return null; const [a, mm] = n.split('-').map(Number); return 2026 - a - (12 < mm ? 1 : 0); };
+const idade = p => { const n = F[p]?.n; if (!n) return null; const [a, mm] = n.split('-').map(Number); const [ha, hm] = B.hoje().split('-').map(Number); return ha - a - (hm < mm ? 1 : 0); };
 const foto = p => { const f = ROSTO[p] ? 'rostos/' + ROSTO[p] : F[p]?.f, ini = B.pcurto(p).slice(0, 2).toUpperCase(); return f ? `<img class="av" src="${esc(f)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'av av--i\\'>${esc(ini)}</span>'">` : `<span class="av av--i">${esc(ini)}</span>`; };
 // time atual de cada jogador no semestre: o que mais aparece nos últimos 5 jogos dele
 // (quem mudou de time no meio do semestre fica no novo; uma bolsa isolada não muda o time)
@@ -124,7 +124,7 @@ function campo(cfg) {
       ${parceiros.length ? `<div class="f27__fsub" style="margin-top:6px">Mais jogou junto: ${parceiros.map(([o, q]) => `${esc(B.pcurto(o.p))} (${q})`).join(', ')}</div>` : ''}
       <div class="f27__acoes"><button type="button" class="f27__bt ${TROCA === sel.p ? 'on' : ''}" data-fftroca="${esc(sel.p)}">${TROCA === sel.p ? '✋ Agora toque em quem vai trocar' : '🔄 Trocar de lugar'}</button>
       <a href="#/jogador/${encodeURIComponent(sel.p)}">Ver perfil completo ›</a></div></div></div>`
-    : '<div class="f27__dica">✋ Arraste uma carta e solte em cima de outra para trocar (no campo ou com o banco). Toque para abrir a carta.</div>';
+    : '<div class="f27__dica">✋ Toque numa carta para abrir. Para trocar, segure a carta um instante e arraste até a outra (no campo ou no banco).</div>';
   return `<div class="f27__top"><span class="f27__bt0">FORMAÇÃO</span>${Object.keys(FORMS).map(f => `<button type="button" class="f27__bt ${f === fm ? 'on' : ''}" data-ffform="${f}">${f}</button>`).join('')}</div>
     <div class="f27__hud">
       <div class="f27__hb f27__hb--larga"><span>ENTROSAMENTO <small>jogos juntos nos últimos 4 semestres</small></span><b>${entros}</b><span class="f27__barra"><i style="width:${entros}%"></i></span></div>
@@ -144,14 +144,19 @@ const gram = (() => { const pts = l => l.map(([x, y]) => PJ(x, y).map(v => v.toF
 // arrastar uma carta e soltar em cima de outra troca os dois (campo↔campo, banco↔campo)
 function ligarArrasto(raiz, aoTrocar) {
   raiz.querySelectorAll('[data-ffc]').forEach(card => {
-    card.style.touchAction = 'none';
     card.addEventListener('pointerdown', ev => {
       if (ev.button > 0) return;
-      const x0 = ev.clientX, y0 = ev.clientY, origem = card.dataset.ffc; let fant = null, alvo = null;
+      // no dedo, passar por cima da carta rola a página; só arrasta depois de segurar um instante
+      const dedo = ev.pointerType !== 'mouse';
+      const x0 = ev.clientX, y0 = ev.clientY, origem = card.dataset.ffc; let fant = null, alvo = null, pronto = !dedo, zoom = 1;   // zoom: na TV a página fica maior e as medidas da tela não são as do CSS
+      const segura = dedo ? setTimeout(() => { pronto = true; card.classList.add('c27--sel'); navigator.vibrate?.(15); }, 300) : 0;
+      const naoRola = e => { if (pronto) e.preventDefault(); };
+      if (dedo) card.addEventListener('touchmove', naoRola, { passive: false });
       const mover = e => {
         if (!fant && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;   // ainda é um toque
-        if (!fant) { const r = card.getBoundingClientRect(); fant = card.cloneNode(true); fant.classList.add('c27--fant'); Object.assign(fant.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 1000, pointerEvents: 'none', opacity: '.9' }); document.body.appendChild(fant); card.style.opacity = '.35'; fant._dx = x0 - r.left; fant._dy = y0 - r.top; }
-        fant.style.left = (e.clientX - fant._dx) + 'px'; fant.style.top = (e.clientY - fant._dy) + 'px';
+        if (!pronto) return soltar();   // a pessoa está rolando a página
+        if (!fant) { zoom = card.offsetWidth ? raiz.getBoundingClientRect().width / raiz.offsetWidth : 1; const r = card.getBoundingClientRect(); fant = card.cloneNode(true); fant.classList.add('c27--fant'); Object.assign(fant.style, { position: 'fixed', left: r.left / zoom + 'px', top: r.top / zoom + 'px', width: r.width / zoom + 'px', height: r.height / zoom + 'px', zIndex: 1000, pointerEvents: 'none', opacity: '.9' }); document.body.appendChild(fant); card.style.opacity = '.35'; fant._dx = x0 - r.left; fant._dy = y0 - r.top; }
+        fant.style.left = (e.clientX - fant._dx) / zoom + 'px'; fant.style.top = (e.clientY - fant._dy) / zoom + 'px';
         // perto da borda da tela, rola a página (para levar uma carta do banco até o ataque no celular)
         const borda = 70, h = window.innerHeight; clearInterval(raiz._rola);
         if (e.clientY < borda || e.clientY > h - borda) { const v = e.clientY < borda ? -12 : 12; raiz._rola = setInterval(() => window.scrollBy(0, v), 16); }
@@ -160,11 +165,12 @@ function ligarArrasto(raiz, aoTrocar) {
         alvo = sob && sob !== card && raiz.contains(sob) ? sob : null; alvo?.classList.add('c27--alvo');
         e.preventDefault();
       };
-      const soltar = () => {
+      const soltar = e => {
+        const cancelou = e?.type === 'pointercancel';
         document.removeEventListener('pointermove', mover); document.removeEventListener('pointerup', soltar); document.removeEventListener('pointercancel', soltar);
-        clearInterval(raiz._rola);
+        clearInterval(raiz._rola); clearTimeout(segura); card.removeEventListener('touchmove', naoRola); if (card.dataset.ffc !== SEL) card.classList.remove('c27--sel');
         if (!fant) return;   // foi só um toque: o clique normal abre a carta
-        fant.remove(); card.style.opacity = ''; card._arrastou = true; setTimeout(() => card._arrastou = false, 50);
+        alvo = cancelou ? (alvo?.classList.remove('c27--alvo'), null) : alvo; fant.remove(); card.style.opacity = ''; card._arrastou = true; setTimeout(() => card._arrastou = false, 50);
         if (alvo) { alvo.classList.remove('c27--alvo'); aoTrocar(origem, alvo.dataset.ffc); }
       };
       document.addEventListener('pointermove', mover, { passive: false }); document.addEventListener('pointerup', soltar); document.addEventListener('pointercancel', soltar);
@@ -199,8 +205,8 @@ PAGES.jogo = (q, parts) => {
   origJogo(q, parts);
   const m = B.byId[parts[1]]; if (!m || !ehFinal(m) || m.season !== SEM) return;
   SEL = null;
-  const ref = document.querySelector('#app .filters.sec') || document.querySelector('#app .score') || document.querySelector('#app .hero');
-  ref?.after(blocoFinal(m));
+  // depois do placar, dos gols e das escalações
+  document.querySelector('#app').append(blocoFinal(m));
 };
 B.blocoFinalFifa = blocoFinal;
 B.TIME_ATUAL = TIME_ATUAL;

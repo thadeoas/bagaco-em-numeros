@@ -12,7 +12,9 @@ B.eu = eu;
 
 const enc = encodeURIComponent;
 const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f'´`’]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// busca: cada palavra digitada tem de aparecer no nome, em qualquer ordem, sem acento nem hífen
+B.achaNome = (nome, busca) => { const n = norm(nome), ps = norm(busca).split(' ').filter(Boolean); return ps.length > 0 && ps.every(p => n.includes(p)); };
 const clubeDe = a => a.side === 'h' ? a.m.home : a.m.away, advDe = a => a.side === 'h' ? a.m.away : a.m.home;
 const ordem = (a, b) => (a.m.date + a.m.time).localeCompare(b.m.date + b.m.time);
 const jogosDe = (p, f) => (PI[p]?.apps || []).filter(a => f(a.m) && resultFor(a.m, a.side)).sort(ordem);
@@ -37,7 +39,7 @@ function escolher(box, ir, menos) {
   box.innerHTML = `<input class="eu__q" type="search" placeholder="Digite o nome ou o apelido" autocomplete="off" aria-label="Procurar jogador"><div class="eu__l"></div>`;
   const inp = box.querySelector('input'), l = box.querySelector('.eu__l');
   const pinta = () => {
-    const v = norm(inp.value.trim()), r = v ? recentes.filter(o => o.k.includes(v) && o.p !== menos) : [];
+    const v = norm(inp.value), r = v ? recentes.filter(o => o.p !== menos && B.achaNome(o.k, v)) : [];
     l.innerHTML = r.slice(0, 20).map(o => `<button type="button" class="eu__o" data-p="${esc(o.p)}">${foto(o.p, 'eu__m')}<span><b>${esc(pname(o.p))}</b><small>${esc(cname(timeEm(o.p, o.ult)))}, ${esc(o.ult.m.cat)}, ${esc(o.ult.m.season)}</small></span></button>`).join('')
       || (v ? '<p class="muted small">Ninguém com esse nome. Tente o apelido que aparece na súmula.</p>' : '');
   };
@@ -85,13 +87,14 @@ function cartaoInicio(p) {
   const cart = prox ? B.cartoes(sem).flatMap(c => [
     ...c.susp.filter(x => x.p === p && (x.jul || times[c.cat])).map(x => `${x.cumprida ? 'Expulso' : 'Suspenso'} na ${c.cat} (${x.motivo})${B.situacaoSusp(x) ? ': ' + B.situacaoSusp(x) : ''}`), ...c.pend.filter(x => x.p === p).map(() => `Pendurado na ${c.cat}, com 4 amarelos`)]) : [];
   const campeao = (B.titles[p] || []).filter(r => r.season === sem);
-  const jogo = (m, t) => `<a class="eu__jogo" href="#/jogo/${enc(m.id)}"><span>${t}</span><b>${B.badge(m.home)} ${esc(cname(m.home))} ${m.fin ? `${m.hs} × ${m.as}` : '×'} ${esc(cname(m.away))} ${B.badge(m.away)}</b><span>${fmtDate(m.date)}${m.fin ? '' : ', ' + esc(m.time)}</span></a>`;
+  const jogo = (m, t) => `<a class="eu__jogo" href="#/jogo/${enc(m.id)}"><span>${t}</span><b>${B.badge(m.home)} ${esc(curto(m.home))} ${m.fin ? `${m.hs} × ${m.as}` : '×'} ${esc(curto(m.away))} ${B.badge(m.away)}</b><span>${fmtDate(m.date)}${m.fin ? '' : ', ' + esc(m.time)}</span></a>`;
   return `<section class="card eu" aria-label="Meu perfil">
     <div class="eu__topo">${foto(p, 'eu__f')}<div><h2><a href="#/jogador/${enc(p)}">${esc(pcurto(p))}</a></h2>
       <div class="muted small">${meus.length ? Object.entries(times).map(([c, t]) => `${esc(cname(t))} ${esc(c)}`).join(' e ') + ', ' + esc(semCurto(sem)) : `Último jogo em ${fmtDate(ult.m.date)}, pelo ${esc(cname(timeEm(p, ult)))}`}</div>
       ${campeao.length ? `<div class="eu__camp">Campeão ${campeao.map(r => 'da ' + esc(r.cat)).join(' e ')}</div>` : ''}</div>
       <a class="eu__troca" href="#/eu">Trocar</a></div>
     ${js.length ? `<div class="eu__n">${num(s.j, s.j === 1 ? 'jogo' : 'jogos')}${g ? (g.j ? num(g.gs, sofridos(g, s.j)) : num(0, 'jogos contados no gol')) : num(s.g, s.g === 1 ? 'gol' : 'gols')}${num(pct(s.pts, 3 * s.j), 'aproveitamento')}${num(`${s.y}/${s.r}`, 'amarelos / vermelhos')}</div>` : ''}
+    ${todos.length > js.length ? `<div class="muted small" style="margin-bottom:8px">Desde ${todos[0].m.date.slice(0, 4)}: ${pl(todos.length, 'jogo', 'jogos')}${g ? '' : ` e ${pl(aggregate(p).g, 'gol', 'gols')}`}</div>` : ''}
     ${cart.map(c => `<div class="eu__cart">${esc(c)}</div>`).join('')}
     ${prox ? jogo(prox, 'Próximo jogo') : js.length ? jogo(ult.m, 'Último jogo') : ''}
     <div class="eu__b"><a class="btn" href="#/jogador/${enc(p)}">Minha ficha</a>${ano >= sem.slice(0, 4) - 1 ? `<a class="btn" href="#/retrospectiva/${enc(p)}">Minha retrospectiva ${ano}</a>` : ''}</div>
@@ -133,8 +136,8 @@ function retro(p, ano) {
   const clubes = [...new Map(js.map(a => [clubeDe(a), a.m])).entries()].map(([c, m]) => ({ c, cat: m.cat }));
   const linhas = [];   // [destaque, texto, complemento (data, semestre, jogos)]
   for (const r of (B.titles[p] || []).filter(r => r.season.startsWith(ano))) linhas.push(['Campeão', `${cname(r.champ)} ${r.cat}`, semCurto(r.season)]);
-  // posição na artilharia do ano, na categoria em que foi melhor
-  const rk = g ? [] : CATS.map(cat => { const fc = m => f(m) && m.cat === cat, n = aggregate(p, fc).g; return n && { cat, n, pos: 1 + B.allPlayers().filter(q => aggregate(q, fc).g > n).length }; }).filter(r => r && r.pos <= 10).sort((a, b) => a.pos - b.pos);
+  // posição na artilharia do ano, na categoria em que foi melhor (gol de bolsa não conta, como na artilharia oficial)
+  const rk = g ? [] : CATS.map(cat => { const fc = m => f(m) && m.cat === cat, de = q => aggregate(q, fc).g - B.golsBolsa(q, fc), n = de(p); return n && { cat, n, pos: 1 + B.allPlayers().filter(q => de(q) > n).length }; }).filter(r => r && r.pos <= 10).sort((a, b) => a.pos - b.pos);
   if (rk[0]) linhas.push([`${rk[0].pos}º na artilharia`, `${pl(rk[0].n, 'gol', 'gols')} na ${rk[0].cat} no ano`]);
   const dest = Object.entries(B.D.SU || {}).filter(([id, x]) => x[2] === p && B.byId[id] && f(B.byId[id])).length;
   if (dest) linhas.push(['Destaque do jogo', `escolhido ${pl(dest, 'vez', 'vezes')} na súmula`]);
@@ -152,7 +155,7 @@ function retro(p, ano) {
   const uj = js.at(-1);
   if (linhas.length < 5) linhas.push([js.length === 1 ? 'O jogo' : 'Último jogo', `${curto(uj.m.home)} ${uj.m.hs} × ${uj.m.as} ${curto(uj.m.away)}`, `em ${fmtDate(uj.m.date).slice(0, 5)}`]);
   const nums = [[s.j, s.j === 1 ? 'jogo' : 'jogos'], ...(g ? [[g.gs, sofridos(g, s.j)], g.j ? [g.cs, 'sem sofrer gol'] : [0, 'jogos contados no gol']] : [[s.g, s.g === 1 ? 'gol' : 'gols'], s.g > 2 ? [dec(s.g, s.j), 'gols por jogo'] : [js.filter(a => !(a.side === 'h' ? a.m.as : a.m.hs)).length, 'time sem sofrer gol']]),
-    [pct(s.pts, 3 * s.j), 'aproveitamento'], [`${s.v}-${s.e}-${s.d}`, 'V-E-D'], [`${s.y}/${s.r}`, 'amarelos / vermelhos']];
+    [pct(s.pts, 3 * s.j), 'aproveitamento'], [`${s.v}-${s.e}-${s.d}`, 'vitórias, empates\ne derrotas'], [`${s.y}/${s.r}`, 'amarelos / vermelhos']];
   return { p, ano, clubes, nums, linhas: linhas.slice(0, 5) };
 }
 const carregar = src => new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });

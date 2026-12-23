@@ -78,12 +78,12 @@ function arbitro(q, lidos, k) {
   const nome = (ap[0] && nomeArb(SU[ap[0].id][3])) || (as[0] && nomeArb((SU[as[0].id][4] || []).find(a => norm(a) === k))) || k;
   const conta = (ms, f) => ms.reduce((s, m) => s + m.ev.filter(e => f(e[0])).length, 0);
   const media = (ms, f) => ms.length ? conta(ms, f) / ms.length : 0;
-  const isY = x => x === 'Y' || x === 'Y2', isR = x => x === 'R' || x === 'Y2', isG = x => x === 'G' || x === 'P' || x === 'O';
+  const isY = x => x === 'Y' || x === 'Y2', isR = x => x === 'R' || x === 'Y2', golsDe = ms => ms.reduce((s, m) => s + (m.hs || 0) + (m.as || 0), 0);   // pelo placar: há gols sem autor
   const back = '#/sumulas?' + new URLSearchParams({ ...Object.fromEntries(q), a: '' }).toString().replace(/&?a=$/, '');
   const porCat = {}; for (const m of ap) (porCat[m.cat] ||= []).push(m);
   const linhaCat = Object.entries(porCat).map(([c, ms]) => {
     const todos = lidos.filter(m => m.cat === c);
-    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${conta(ms, isY)}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(conta(ms, isG), ms.length)} <span class="muted small">(${dec(conta(todos, isG), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
+    return `<tr><td>${esc(c)}</td><td class="n">${ms.length}</td><td class="n">${conta(ms, isY)}</td><td class="n">${dec(conta(ms, isY), ms.length)} <span class="muted small">(${dec(conta(todos, isY), todos.length)})</span></td><td class="n">${dec(golsDe(ms), ms.length)} <span class="muted small">(${dec(golsDe(todos), todos.length)})</span></td><td class="n">${conta(ms, isR)}</td></tr>`;
   }).join('');
   // times com ele apitando
   const t = {};
@@ -112,7 +112,7 @@ function arbitro(q, lidos, k) {
 // ---------- Resumo da rodada para o WhatsApp ----------
 const gols = (m, side) => {
   const c = {};
-  for (const [k, l, p, x] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = p ? B.pcurto(p) + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
+  for (const [k, l, p, , res] of m.ev) if ((k === 'G' || k === 'P' || k === 'O') && l === side) { const n = res ? 'Atleta reservado' : p ? B.pcurto(p) + (k === 'O' ? ' (contra)' : k === 'P' ? ' (pên.)' : '') : 'sem autor'; c[n] = (c[n] || 0) + 1; }
   return Object.entries(c).map(([n, q]) => n + (q > 1 ? ` ${q}x` : '')).join(', ');
 };
 const textoRodada = data => {
@@ -134,7 +134,7 @@ const textoRodada = data => {
       const gh = gols(m, 'h'), ga = gols(m, 'a');
       if (gh) s += `  ⚽ ${cname(m.home)}: ${gh}\n`;
       if (ga) s += `  ⚽ ${cname(m.away)}: ${ga}\n`;
-      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? B.pcurto(e[2]) : '?');
+      const verm = m.ev.filter(e => e[0] === 'R' || e[0] === 'Y2').map(e => e[2] ? B.pcurto(e[2]) : e[4] ? 'Atleta reservado' : '?');
       if (verm.length) s += `  🟥 ${verm.join(', ')}\n`;
       const su = SU[m.id]; if (su?.[0]) s += `  ⭐ Destaque: ${su[2] ? B.pcurto(su[2]) : su[0]}\n`;
     }
@@ -142,8 +142,9 @@ const textoRodada = data => {
     const sea = l[0].season, comp = l[0].comp;
     const daFase = matches.filter(m => m.season === sea && m.cat === c && m.comp === comp && m.date <= data);
     // com o bônus de turno, como na página Tabelas
-    const st = B.tabelaTurno ? B.tabelaTurno(daFase, B.bonusTurno(sea, c, comp)) : [];
-    if (st.length && !/semi|fina[il]/i.test(comp)) s += `\n📊 _Classificação${/\dº\s*turno/i.test(comp) ? ` do ${comp.match(/\dº\s*turno/i)[0].toLowerCase()}` : ''}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} ${x.pts === 1 ? 'pt' : 'pts'} (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n';
+    const st = B.tabelaTurno(daFase, B.bonusTurno(sea, c, comp)), bon = st.filter(x => x.bonus);
+    if (st.length && !/semi|fina[il]|lugar|coloc/i.test(comp)) s += `\n📊 _Classificação${/\dº\s*turno/i.test(comp) ? ` do ${comp.match(/\dº\s*turno/i)[0].toLowerCase()}` : ''}_\n` + st.map((x, i) => `${i + 1}. ${cname(x.c)} – ${x.pts} ${x.pts === 1 ? 'pt' : 'pts'} (${x.j}j, SG ${x.sg > 0 ? '+' : ''}${x.sg})`).join('\n') + '\n'
+      + (bon.length ? `_Já com o bônus por 1º ou 2º lugar nos turnos anteriores: ${bon.map(x => `${B.curto(cname(x.c))} +${x.bonus}`).join(', ')}_\n` : '');
     const camp = (B.champions || []).find(r => r.season === sea && r.cat === c && r.champ && r.match?.date === data);
     if (camp) s += `\n🏆 *${cname(camp.champ)} campeão da ${c}!*\n`;
     const art = {};
@@ -209,8 +210,8 @@ PAGES.conferir = () => {
   const semLeitura = fin.filter(m => m.date >= '2024-02-01' && !SU[m.id]).sort((a, b) => b.date.localeCompare(a.date));
   // temporada atual: gols sem autor e times sem goleiro na escalação
   const atual = seasons[0], doSem = fin.filter(m => m.season === atual);
-  const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && e[2]).length; return g('h') < m.hs || g('a') < m.as; });
-  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.hl], ['a', m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
+  const semAutor = doSem.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s && (e[2] || e[4])).length; return g('h') < m.hs || g('a') < m.as; });
+  const semGol = []; for (const m of doSem) if (!B.D.PARCIAL?.[m.id]) for (const [s, l] of [['h', m.todos?.[0] || m.hl], ['a', m.todos?.[1] || m.al]]) if (l.length && !l.some(x => x[2] === 'g')) semGol.push([m, s === 'h' ? m.home : m.away]);
   // em qualquer semestre: mais gols lançados do que o placar (erro no site)
   const aMais = fin.filter(m => { const g = s => m.ev.filter(e => (e[0] === 'G' || e[0] === 'P' || e[0] === 'O') && e[1] === s).length; return g('h') > m.hs || g('a') > m.as; });
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;

@@ -15,6 +15,11 @@
     ['tottenham-master-newcastle-master-2026-10-17', 'h', ['tadeo-goleiro', '01', 'g', 1, 2]],
     ['tottenham-master-chelsea-master-2026-11-07', 'h', ['tadeo-goleiro', '01', 'g', 1, 0]],
     ['tottenham-master-arsenal-master-2026-11-14', 'h', ['tadeo-goleiro', '01', 'g', 1, 2]],
+    // 3º lugar Master de 12/12: jogaram de bolsa pelo Burnley (comentário da página do jogo); Cidão no gol
+    ['chelsea-master-burnley-master', 'a', ['cidao-goleiro', '01', 'g', 1, 3, 1]],
+    ['chelsea-master-burnley-master', 'a', ['martoni', '', 'a', 1, null, 1]],
+    ['chelsea-master-burnley-master', 'a', ['niltinho', '', 'd', 1, null, 1]],
+    ['chelsea-master-burnley-master', 'a', ['abdalla', '', 'd', 1, null, 1]],
     // Chelsea 2 x 1 Arsenal (26/09): Tadeo e Cacu dividiram o gol, cada um meio tempo; o gol sofrido foi com o Cacu
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['tadeo-goleiro', '01', 'g', 0, 0, 1]],
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1, 1]],
@@ -165,6 +170,16 @@
     D.M.push([id, data, hora, S, cat, comp, h, a, null, null, 0, [], [], []]);
     D.PREVISTOS[id] = 1;
   }
+})();
+
+// ---------- Semifinais publicadas como "3º Turno" ----------
+// 27/06/2026: o site pôs as 4 semifinais do 1º semestre de 2026 na competição "3º Turno". Na Sênior o 3º turno já tinha os seus
+// 9 jogos (1º Villa × 4º Fulham, 2º City × 3º Liverpool); a Master, com 7 times, não teve 3º turno (1º Newcastle × 4º Chelsea, 2º Burnley × 3º Tottenham).
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  const SEMIS = { 'aston-villa-sênior-fulham-sênior-2026-06-27': 'Sênior', 'manchester-city-sênior-liverpool-sênior-2026-06-27': 'Sênior',
+    'newcastle-master-chelsea-master-2026-06-27': 'Master', 'burnley-master-tottenham-master-2026-06-27': 'Master' };
+  for (const m of D.M) if (SEMIS[m[0]]) m[5] = `Campeonato Inglês 2026 – Semifinais – ${SEMIS[m[0]]} – 1º Semestre`;
 })();
 
 // ---------- Gols de bolsa que o robô não reconheceu ----------

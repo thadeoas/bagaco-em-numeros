@@ -82,6 +82,15 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - Saíram: Distribuição 2027 (`diretoria.js` agora só mostra um aviso), Vestiário, Preleção, `impacto.js`, a resposta de quem joga em 2027 e as notas do "Modo FIFA", que virou "Time em campo".
 - A ferramenta completa continua existindo fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta: o repositório é público e o `conferir.mjs` reprova.
 
+## Atleta que pede para sair do app (23/12/2026)
+
+- **Como usar**: no GitHub, Settings → Secrets and variables → Actions → New repository secret, nome `OCULTAR_ATLETAS`, valor com os ids separados por vírgula ou espaço (o id é o fim do endereço da página do atleta, `#/jogador/<id>`). Depois, em Actions, rodar "Publicar app". O segredo guardado não pode ser lido de volta: anotar a lista fora do repositório, porque para mudar é preciso escrever a lista inteira de novo. Para voltar atrás, tirar o id e publicar.
+- **Como funciona**: `ferramentas/ocultar.mjs` roda só na publicação e troca os dados na cópia que vai ao ar. O repositório não muda, o robô atualiza à vontade e o atleta não volta. Quem tem cadastro de linha e de goleiro (`D.MESMA`) sai dos dois. Se um id não existe ou se sobra o nome em algum arquivo, a publicação para e o app fica como estava.
+- **O que fica**: placar, gols, cartões e tabelas não mudam. No jogo aparece "Atleta reservado", sem link; nas listas, na busca e nos recordes ele não aparece.
+- **LIMITE: não é sigilo.** Isso tira do app. O nome continua nos dados deste repositório público e no histórico dele, continua no site oficial, e quem comparar o app com o repositório descobre quem foi.
+- **O que conferir com os olhos**: as fotos (súmula, artes de destaques, álbuns) vêm do site e podem mostrar o nome. Texto com o nome civil que o cadastro não tem, apelido solto ou só o primeiro nome (Avisos, Quem faz parte, notícias, comentários) também pode ficar.
+- Teste: `node ferramentas/testar-ocultar.mjs` (aceita ids para testar outros atletas).
+
 ## Presença por link (23/12/2026)
 
 - `app/presenca.js`: `#/presenca` (minhas listas e criar), `#/presenca/<time>` (jogador, sem login), o mesmo com `?chave=` (coordenador; a chave sai do endereço e fica no aparelho) e `#/presenca/exemplo` (só no aparelho, para demonstrar).
@@ -148,7 +157,16 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Retrospectiva** (`#/retrospectiva/<jogador>?ano=2026`): imagem 1080 × 1350 feita em canvas. Só entram fotos guardadas no app (`rostos/`, `img/`): foto de outro site bloqueia a exportação da imagem. Artilharia do ano = gols por categoria no ano civil, somando os dois semestres.
 - **Letras**: mínimo de 12px no app; nas cartas do modo FIFA, 10,5px no celular e 11px no computador. O Modo reunião tem tamanhos próprios, maiores a partir de 1800px de largura (TV).
 - **Título por jogador** (confirmado pelo Thadeo em 23/12/2026): só conta para quem terminou o semestre no time campeão, ou seja, o time do último jogo dele naquele semestre e categoria. Jogo de bolsa não conta como time (marca `1` no fim da linha em `ESCALACOES`, `manual.js`). Para voltar à regra antiga (todos que jogaram pelo campeão), trocar `CRITERIO_TITULO` em `features.js` para `'qualquer'`.
-- **Suspensos** (`cartoes` em `site.js`, 23/12/2026): refeito pelo art. 36 do Regulamento e art. 27 do Código. Conta por jogos do time do atleta, 5º amarelo mais vermelho = 2 jogos, o que sobra passa para o campeonato seguinte, e o expulso fica na lista "a confirmar" até voltar a uma escalação. As penas da Comissão não estão nos dados.
+- **Suspensos** (`cartoes` em `site.js`, 23/12/2026): refeito pelo art. 36 do Regulamento e art. 27 do Código. Conta por jogos do time do atleta, 5º amarelo mais vermelho = 2 jogos, o que sobra passa para o campeonato seguinte, e o expulso fica na lista "a confirmar" até voltar a uma escalação. As penas da Comissão não estão nos dados. No Início e em Suspensos aparece também a dívida do campeonato anterior de quem não voltou a jogar.
+
+## Contas corrigidas (23/12/2026)
+
+- **Bônus de turno** (art. 34, par. 1º): o 1º e o 2º de cada turno levam 1 ponto para o **3º** turno; no 2º turno os pontos começam do zero. Em 2024-1, 2024-2 e 2025-1 a liga usava outra conta, com bônus já no 2º turno: vale o `D.BONUS`. Sem 3º turno (Master com 7 times: 2024-2, 2025-1 e 2026-1), o bônus entra no 2º turno e os 4 primeiros vão à semifinal. O regulamento de 2026 não escreve esse caso: foi deduzido das semifinais publicadas (2025-1: Espanyol só é 4º com o bônus; 2024-2: Sampdoria só é 1º com ele).
+- **Semifinais de 27/06/2026**: o site as pôs como "3º Turno"; a competição é corrigida por id em `manual.js`.
+- **Desempate**: a aba Geral também usa o confronto direto (pontos, depois saldo). Faltam os cartões, que ainda não decidiram nenhum caso.
+- **Gol de bolsa** (`B.golsBolsa`): conta na ficha e não conta na artilharia do semestre (Início, Prêmios, Resumo, História e posição na Retrospectiva).
+- **Prêmios**: o time ao lado do nome é o do semestre (`B.timeNoSemestre`), não o do último jogo, que pode ter sido de bolsa.
+- **A acertar antes da 1ª rodada de 2027**: expulso que não volta a jogar some da lista depois da 1ª rodada do time novo (achado em teste com datas simuladas).
 
 ## Conferência completa com o site e as súmulas (23/12/2026)
 - As 945 páginas de jogo do site foram relidas e batem com o app em placar, data, gols, cartões, escalações e pênaltis. A exceção é Chelsea 3 x 0 Burnley Master (3º lugar, 12/12/2026), que o site publicou sem data nem hora.

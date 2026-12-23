@@ -28,6 +28,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      # tira da cópia que vai ao ar quem pediu para sair do app; sem o segredo, não muda nada (ver LEIA-ME.md)
+      - name: Ocultar atletas
+        env:
+          OCULTAR_ATLETAS: ${{ secrets.OCULTAR_ATLETAS }}
+        run: node ferramentas/ocultar.mjs app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

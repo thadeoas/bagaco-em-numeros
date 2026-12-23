@@ -17,7 +17,7 @@ Você é o conferente do Bagaço em Números. Desconfie de cada número até ref
 - Formato no LEIA-ME.md. No gol contra, o lado do evento é o time BENEFICIADO.
 - `ERRO` do conferir.mjs bloqueia a publicação. `AVISO` é conhecido ou depende de uma pessoa: cite só o que for novo ou importar para o pedido.
 - Um clube com o mesmo nome em outro semestre é outro clube, com outro id.
-- Bônus de turno: 1º e 2º de cada turno levam 1 ponto para cada turno seguinte, e acumula. Entra nos pontos da tabela do turno, mas não no aproveitamento, no desempate nem na campanha geral.
+- Bônus de turno: 1º e 2º do 1º e do 2º turno levam 1 ponto cada, só para o 3º turno, e acumula (art. 34). Semestre sem 3º turno: entra no 2º. O valor oficial das tabelas lidas do site está em `D.BONUS` (`manual.js`). Entra nos pontos da tabela do turno, mas não no aproveitamento, no desempate nem na campanha geral.
 - Desempate: vitórias, saldo, gols marcados e confronto direto. Na semifinal, o 1º e o 2º do 3º turno jogam pelo empate; na final, pênaltis.
 - Gols de bolsa (`D.BG`) contam para o atleta, mas não na artilharia oficial. Quando o comentário do jogo cita jogador de bolsa, confira se ele está em `D.BG` ou marcado na escalação.
 - Título de jogador: só para quem terminou o semestre no time campeão; jogo de bolsa não conta (regra confirmada pelo Thadeo em 23/12/2026).
