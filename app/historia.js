@@ -65,7 +65,7 @@ const NUMERO = { '2019-2º sem': 75, '2023-1º sem': 81, '2023-2º sem': 82, '20
 const HOMENAGEM = { '2023-2º sem': 'José Ricardo Maltempi, o Zé Ricardo', '2024-1º sem': 'Edson Rivetti', '2024-2º sem': 'Heitor Kasuto Morisawa', '2025-1º sem': 'Silvio Yunes', '2025-2º sem': 'João Riquetto', '2026-1º sem': 'Dilson de Castilho', '2026-2º sem': 'Robson Cassemiro dos Santos' };
 const NOTA = {
   '2021-2º sem': `O site guarda só as fotos das finais. ${fora('https://www.flickr.com/photos/turmadobagaco2-fotos2021/', 'Ver as fotos')}`,
-  '2022-1º sem': `O site guarda só os vídeos das finais: ${fora('https://youtu.be/zg1cYJkDeDc', 'Sênior')}, ${fora('https://youtu.be/S-Ebgbfr4BU', 'Master')} e ${fora('https://youtu.be/V5p_FQG6enA', 'Super Master')}.`,
+  '2022-1º sem': `Finalistas pelos títulos dos vídeos das finais, sem o resultado: ${fora('https://youtu.be/zg1cYJkDeDc', 'Sênior')}, ${fora('https://youtu.be/S-Ebgbfr4BU', 'Master')} e ${fora('https://youtu.be/V5p_FQG6enA', 'Super Master')}.`,
   '2023-1º sem': 'O regulamento previa semifinais e finais, mas o site só tem os jogos dos turnos.',
 };
 // gols do semestre como na artilharia da liga: gol de bolsa por outro time não conta

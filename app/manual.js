@@ -244,6 +244,13 @@
 // ---------- Campeões anunciados no site oficial ----------
 // Para semestres em que o site não publicou o jogo da final. Fonte: artes "Parabéns, campeão" da galeria do site
 // (/galeria/2026-1o-semestre-campeonato-ingles/), conferidas em 22/12/2026. Se o jogo da final aparecer, ele vale mais.
+// Só os finalistas são conhecidos: títulos dos vídeos das finais do 1º sem 2022 (youtu.be/zg1cYJkDeDc, S-Ebgbfr4BU e V5p_FQG6enA),
+// que o site oficial publicou na notícia "Videos das Finais". Lidos em 23/12/2026; o placar não aparece no título.
+window.BAGACO.FINALISTAS = {
+  '2022-1º sem|Sênior': ['bragantino-senior', 'atletico-mineiro-senior'],
+  '2022-1º sem|Master': ['atletico-mineiro-master', 'bragantino-master'],
+  '2022-1º sem|Super Master': ['fluminense-super-master', 'bragantino-super-master'],
+};
 window.BAGACO.CAMP = {
   // 2024: artes "Parabéns, campeão" na biblioteca do site, lidas em 23/12/2026 (uploads/2024/06/...2024-06-29-as-17.24.46 e 17.29.24;
   // uploads/2024/12/...2024-12-14-as-15.28.20 e 15.28.22). As artes só trazem o campeão; o vice é o outro vencedor de semifinal

@@ -98,6 +98,8 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   }
   const oficial = (B.D.CAMP || {})[season + '|' + cat];
   if (oficial && !officialTitle(row)) row = { season, cat, st, leader: row.leader, type: 'oficial', ...oficial };
+  const finalistas = (B.D.FINALISTAS || {})[season + '|' + cat];
+  if (finalistas && row.type === 'campanha') row = { season, cat, st, leader: row.leader, type: 'finalistas', finalists: finalistas };
   row.lastDate = lastDate;
   champions.push(row);
 }
