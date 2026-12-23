@@ -62,13 +62,15 @@ function cartoes(season) {
     abertas.push(...Object.values(deste));
   }
   const cats = [...new Set(matches.filter(m => m.season === season).map(m => m.cat))];
+  const semElenco = !matches.some(m => m.season === season && (elenco[m.home]?.length || elenco[m.away]?.length));
   return cats.map(cat => {
     const prox = matches.filter(m => m.season === season && m.cat === cat && !m.fin && m.date >= hoje()).sort(cron);
     const zeraNaProxima = !!prox[0] && /semif/i.test(prox[0].comp);
-    // dívida antiga: entra sempre a do campeonato anterior; as mais velhas, só de quem está inscrito agora
+    // dívida antiga: entra sempre a do campeonato anterior; as mais velhas, só de quem está inscrito agora.
+    // Enquanto o site não publica os elencos não dá para saber quem está inscrito: entram todas as que faltam cumprir.
     const susp = abertas.map(x => ({ ...x, de: x.club, club: clubeDe(x, season) || x.club, semTime: !clubeDe(x, season) }))
       .map(x => ({ ...x, cat: x.semTime ? x.cat : B.D.C[x.club]?.[1] || x.cat }))
-      .filter(x => x.cat === cat && (x.season === season || (x.faltam > 0 && x.season === anterior) || (!acabou && (x.season === anterior || (!x.semTime && x.faltam > 0))))).map(x => ({ ...x, motivo: x.motivos.join(' e '), prox: x.semTime ? null : prox.find(m => m.home === x.club || m.away === x.club) || null,
+      .filter(x => x.cat === cat && (x.season === season || (x.faltam > 0 && x.season === anterior) || (!acabou && (x.season === anterior || !x.semTime || (semElenco && x.faltam > 0))))).map(x => ({ ...x, motivo: x.motivos.join(' e '), prox: x.semTime ? null : prox.find(m => m.home === x.club || m.away === x.club) || null,
       // jogo do time que já passou e não tem resultado no site: não dá para saber se cumpriu nele
       semResultado: matches.find(m => m.season === x.season && !m.fin && m.date < hoje() && cron(x.m, m) < 0 && (m.home === x.de || m.away === x.de)) || null,
       cumprida: x.faltam <= 0, passa: x.faltam > 0 && acabou, volta: x.faltam > 0 && x.semTime && x.season !== season }));
