@@ -1048,6 +1048,10 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .camp-t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 16px Montserrat, sans-serif; margin: 3px 0; }
 .camp-t a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 @media (max-width: 760px) { #tch { display: none; } .camp-l { display: block; } }
+
+/* Time em campo: sem o quadro da nota, os três quadros dividem a linha */
+@media (min-width: 761px) { .ffin .f27__hud { grid-template-columns: 2fr 1fr 1fr; } }
+
 /* ---------- Presença por link (presenca.js) ---------- */
 .pr { max-width: 720px; margin: 0 auto; }
 .pr__j { background: #0f254c; color: #fff; border-radius: 16px; padding: 18px; margin-top: 14px; display: grid; gap: 4px; border-bottom: 4px solid #efbf39; }
@@ -1061,7 +1065,8 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .pr__n .btn { min-height: 48px; font-size: 16px; justify-content: center; overflow-wrap: anywhere; }
 .pr__m { margin: 10px 0 0; font-weight: 600; } .pr__m:empty { display: none; } .pr__m--e { color: var(--loss); }
 .pr__r h3 { margin: 14px 0 4px; } .pr__r h3:first-child { margin-top: 0; }
-.pr__l { margin: 0; padding-left: 26px; columns: 2; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.pr__l li { margin-left: 28px; }
+.pr__l { margin: 0; padding-left: 0; columns: 2; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
 .pr__k { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-size: 13px; color: var(--muted); }
 .pr__k b { display: block; font: 800 26px Montserrat, sans-serif; color: var(--ink); }
 .pr__s { font-size: 16px; } .pr__z { display: flex; flex-wrap: wrap; gap: 8px; } .pr__z .btn { min-height: 44px; }
@@ -1069,7 +1074,7 @@ main.wrap { padding-top: 24px; padding-bottom: 32px; }
 .pr__i > span:first-child { min-width: 0; overflow-wrap: anywhere; } .pr__i > span:last-child { flex: none; } .pr__i small { display: block; color: var(--loss); font-size: 13px; } .pr__i .btn { min-height: 40px; }
 .pr__3 { display: flex; gap: 6px; } .pr__3 button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted); font: 700 17px Montserrat, sans-serif; cursor: pointer; }
 .pr__f { margin-top: 12px; min-height: 44px; }
-details.card > summary { font: 700 17px Montserrat, sans-serif; cursor: pointer; min-height: 28px; }
+.pr details.card > summary { font: 700 17px Montserrat, sans-serif; cursor: pointer; min-height: 28px; }
 .pr__fo { display: grid; gap: 12px; margin-top: 12px; } .pr__fo label { display: grid; gap: 4px; font-weight: 600; }
 .pr__fo input, .pr__fo select, .pr__fo textarea { font: inherit; font-size: 16px; width: 100%; box-sizing: border-box; min-width: 0; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .pr__fo .btn { min-height: 46px; justify-content: center; }

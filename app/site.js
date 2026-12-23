@@ -204,7 +204,6 @@ PAGES.mais = () => {
       ${item('#/avisos', '📣', 'Avisos da liga', 'Festa, eleição, inscrições 2027, uniformes')}${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
     </div>
     <h3 class="sec">Diretoria</h3><div class="menu">
-      ${B.ehDiretoria?.() ? item('#/diretoria', '🧩', 'Distribuição dos times 2027', 'Sugestão de times equilibrados para a Copa Gigantes da América') : ''}
       ${item('#/conferir', '🔎', 'Conferir', 'O que ficou em dúvida nas súmulas e nos dados')}
     </div>
     <h3 class="sec">Institucional</h3><div class="menu">

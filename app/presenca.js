@@ -16,7 +16,7 @@ const enc = encodeURIComponent;
 const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const OP = [['s', 'Vou', '✓'], ['n', 'Não vou', '✕'], ['t', 'Ainda não sei', '?']];
 const COMPLETO = 11;
-const alfa = (a, b) => a.n.localeCompare(b.n, 'pt-BR');
+const alfa = (a, b) => a.n.localeCompare(b.n, 'pt-BR', { numeric: true });
 const sab = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
 const jogoTxt = g => [sab(g.data), g.hora && 'às ' + g.hora.replace(':', 'h').replace('h00', 'h')].filter(Boolean).join(' ');
 const linkDe = (id, chave) => location.origin + location.pathname + '#/presenca/' + enc(id) + (chave ? '?chave=' + enc(chave) : '');
@@ -109,7 +109,7 @@ PAGES.presenca = (q, parts) => {
     if (v.ocupado) return; v.ocupado = true; v.msg = 'Enviando…'; v.falha = false; pintar();
     const certo = receber(await pedir(id, { time: id, chave: id === EX ? undefined : chave(), ...corpo }));
     v.ocupado = false; if (!vale()) return;
-    if (certo && ok) ok(); pintar();
+    if (certo && ok) ok(); pintar(); if (!certo) $('.pr__m')?.scrollIntoView({ block: 'center' });
   };
   const responder = (j, r) => enviar({ acao: 'responder', jogo: v.e.time.jogo.id, jogador: j, r }, () => { v.msg = 'Resposta guardada.'; });
   const atualizar = async () => {
@@ -215,7 +215,7 @@ function nomesColados(txt) {
 function inicio() {
   const app = $('#app'), m = Object.entries(meus()).filter(([, t]) => t.nome), ts = timesDoApp();
   app.onclick = null;
-  app.innerHTML = topo('Presença', 'O jogador confirma pelo link e o coordenador vê a lista pronta.') + `
+  app.innerHTML = '<div class="pr">' + topo('Presença', 'O jogador confirma pelo link e o coordenador vê a lista pronta.') + `
     ${m.length ? `<div class="menu sec">${m.map(([id, t]) => `<a class="menu__i" href="#/presenca/${enc(id)}"><i>${t.chave ? '📋' : '⚽'}</i><span>${esc(t.nome)}<small>${t.chave ? 'Você coordena esta lista' : 'Responder se vou jogar'}</small></span><b>›</b></a>`).join('')}</div>` : ''}
     <div class="menu sec"><a class="menu__i" href="#/presenca/${EX}"><i>👀</i><span>Ver um exemplo<small>Mexa à vontade, nada é enviado</small></span><b>›</b></a></div>
     ${PLANILHA ? `<details class="card sec"><summary>Sou coordenador: criar a lista do meu time</summary><form class="pr__fo" id="prCriar">
@@ -223,7 +223,7 @@ function inicio() {
       <label>Nome do time<input name="nome" required maxlength="40"></label><label>Código dos coordenadores<input name="codigo" required autocomplete="off"></label>
       <p class="muted small">Peça o código à Diretoria. Depois dá para mudar os nomes.</p><button class="btn on">Criar a lista</button><p class="pr__m" role="status"></p></form></details>`
     : '<div class="card sec"><p>As listas de verdade ainda não foram ligadas. Por enquanto, veja o exemplo.</p></div>'}
-    <div class="card sec"><h2>Privacidade</h2><p class="small">Quem tem o link do time vê os nomes e as respostas. Não pedimos telefone, e-mail nem senha.</p></div>`;
+    <div class="card sec"><h2>Privacidade</h2><p class="small">Quem tem o link do time vê os nomes e as respostas. Não pedimos telefone, e-mail nem senha.</p></div></div>`;
   const f = $('#prCriar'); if (!f) return;
   f.base.onchange = () => { const t = ts[f.base.value]; if (t) f.nome.value = `${cname(t.c)} ${t.cat}`; };
   f.onsubmit = async ev => {
