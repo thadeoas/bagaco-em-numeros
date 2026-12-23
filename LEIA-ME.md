@@ -175,4 +175,4 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **2º semestre de 2020:** a liga dava 3 pontos por vitória, 2 por empate e 1 por derrota (`pontosDe` em `features.js`).
 - **Gols de bolsa:** 4 que o robô não reconhecia estão em `manual.js`. A artilharia do Início não conta gol de bolsa, igual à oficial.
 - **Goleiro de bolsa citado só no comentário** aparece na página do jogo, sem entrar na conta de jogos do atleta (`goleiroBolsa` em `app.js`).
-- As diferenças entre a foto da súmula e o site não mudam o app sem o ok do Thadeo. A lista fica fora do repositório, com ele.
+- As diferenças entre a foto da súmula e o site não mudam o app sem o ok do Thadeo. Em 23/12/2026 ele liberou os casos claros: estão em `CARTOES_SUMULA` e `ESCALACOES` (`manual.js`), que o robô não apaga. Por isso esses cartões não batem com a página do site, de propósito. As dúvidas ficam fora do repositório.

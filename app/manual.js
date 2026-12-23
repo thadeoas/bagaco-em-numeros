@@ -25,6 +25,10 @@
     ['chelsea-master-arsenal-master-2026-09-26', 'h', ['cacu-goleiro', '01', 'g', 1, 1, 1]],
     // Burnley 2 x 1 Chelsea (24/10): Thadeo no gol do Chelsea como bolsa (comentário do site e súmula)
     ['burnley-master-chelsea-master-2026-10-24', 'a', ['tadeo-goleiro', '01', 'g', 1, null, 1]],
+    // Conferidos na foto da súmula em 23/12/2026, com o ok do Thadeo (ver CARTOES_SUMULA abaixo)
+    ['manchester-city-sênior-everton-sênior-2026-12-05', 'h', ['charles', '14', 'm', 1, null, 1]],
+    ['liverpool-sênior-everton-sênior-2026-11-28', 'a', ['diego-goleiro', '01', 'g', 1, null, 1]],
+    ['atalanta-sênior-napoli-sênior-2024-08-31', 'h', ['robertinho', '21', 'm', 1, null, 1]],
     // Semifinais 05/12/2026: goleiros de bolsa que o site citou só nos comentários (Robson, 06/12) e estão na súmula
     // Tottenham: Thadeo jogou o jogo todo no gol (confirmado por ele em 06/12); o Julio estava presente, mas no banco
     ['tottenham-master-chelsea-master-2026-12-05', 'h', ['tadeo-goleiro', '01', 'g', 1, 1, 1]],
@@ -180,6 +184,42 @@
   const SEMIS = { 'aston-villa-sênior-fulham-sênior-2026-06-27': 'Sênior', 'manchester-city-sênior-liverpool-sênior-2026-06-27': 'Sênior',
     'newcastle-master-chelsea-master-2026-06-27': 'Master', 'burnley-master-tottenham-master-2026-06-27': 'Master' };
   for (const m of D.M) if (SEMIS[m[0]]) m[5] = `Campeonato Inglês 2026 – Semifinais – ${SEMIS[m[0]]} – 1º Semestre`;
+})();
+
+// ---------- Cartões que estão na foto da súmula e o site não registrou ----------
+// Autorizado pelo Thadeo em 23/12/2026; cada foto foi olhada duas vezes. Para desfazer um caso, apague a linha dele.
+// [jogo, lado, jogador, cartão (Y amarelo, R vermelho), opcional: evento do site que ele substitui [cartão, jogador]]
+// Se o site corrigir a página, a linha não conta duas vezes.
+(function () {
+  const D = window.BAGACO; if (!D) return;
+  const CARTOES_SUMULA = [
+    ['liverpool-sênior-everton-sênior-2026-11-28', 'a', 'diego-goleiro', 'Y'],
+    ['fulham-sênior-aston-villa-sênior-2026-10-24', 'h', 'andy', 'Y', ['Y', 'deba']],   // o X está na linha do 13 Andy, não na do 12 Deba
+    ['liverpool-sênior-aston-villa-sênior-2026-10-03', 'h', 'kbelo', 'Y'],
+    ['liverpool-sênior-aston-villa-sênior-2026-10-03', 'h', 'duzao-eduardo-pato', 'Y'],
+    ['liverpool-sênior-aston-villa-sênior-2026-10-03', 'h', 'marcelo-fernandes', 'Y'],
+    ['liverpool-sênior-aston-villa-sênior-2026-10-03', 'a', 'andre-oliveira', 'Y'],
+    ['liverpool-sênior-aston-villa-sênior-2026-10-03', 'a', 'edu-eduardo-siqueira', 'Y'],
+    ['newcastle-master-wolverhampton-master-2026-05-16', 'a', 'robson-goleiro', 'R'],   // não jogou na rodada seguinte, como manda a suspensão
+    ['liverpool-sênior-everton-sênior-2026-03-28', 'a', 'marquinhos-urban', 'Y'],
+    ['betis-master-valencia-master-2025-06-14', 'h', 'mauri-morgado', 'Y'],
+    ['sevilla-sênior-celta-de-vigo-sênior-2025-04-05', 'h', 'barata', 'Y'],
+    ['rayo-vallecano-master-espanyol-master-2025-04-05', 'h', 'loro', 'R', ['Y', 'loro']],   // não jogou na rodada seguinte
+    ['atletico-de-madrid-sênior-sevilla-sênior-2025-03-29', 'a', 'cesar-montagno', 'Y'],
+    ['atletico-de-madrid-sênior-sevilla-sênior-2025-03-29', 'a', 'barata', 'Y'],
+    ['celta-de-vigo-sênior-barcelona-sênior-2025-03-15', 'h', 'du-hiroyuki', 'Y'],
+    ['atalanta-sênior-napoli-sênior-2024-08-31', 'h', 'robertinho', 'Y'],
+  ];
+  for (const [id, lado, jog, cartao, troca] of CARTOES_SUMULA) {
+    const m = D.M.find(x => x[0] === id); if (!m || !D.P[jog]) continue;
+    const ev = m[13] ||= [], tem = (k, p) => ev.findIndex(e => e[0] === k && e[1] === lado && e[2] === p);
+    if (tem(cartao, jog) >= 0) continue;
+    if (troca) { const i = tem(...troca); if (i < 0) continue; ev.splice(i, 1); }
+    ev.push([cartao, lado, jog]);
+  }
+  // Escalação: o site põe Du Hiroyuki nos dois times; na súmula ele jogou pelo Celta e, na linha do Barcelona, está "saiu do time"
+  const bar = D.M.find(x => x[0] === 'celta-de-vigo-sênior-barcelona-sênior-2025-03-15');
+  if (bar && bar[11].some(x => x[0] === 'du-hiroyuki')) bar[12] = bar[12].filter(x => x[0] !== 'du-hiroyuki');
 })();
 
 // ---------- Gols de bolsa que o robô não reconheceu ----------
