@@ -23,19 +23,19 @@ Você lê as fotos das súmulas da Turma do Bagaço. Há dois trabalhos: **A**, 
 Resposta: placar, gols, cartões, destaque e arbitragem; presentes e faltas de cada time; diferenças para o site; e o que uma pessoa precisa conferir na folha.
 
 ## B. Fotos do site
-`node ferramentas/conferir.mjs` lista as "súmulas com foto e sem leitura". O endereço da foto é a posição 17 do jogo em `D.M`.
+`node ferramentas/conferir.mjs` lista as "súmulas com foto e sem leitura", com o id do jogo e o endereço da foto. As escalações estão no jogo em `D.M` (posição 11 o mandante, 12 o visitante); use `carregar()` e `jogo()` de `ferramentas/base.mjs`. Não olhe `D.ESC` (arbitragem prevista) antes de ler a foto: no dia, a arbitragem pode mudar.
 
 Baixe com `curl` para uma pasta temporária. Se a rede bloquear o site, use o navegador embutido (procure "Claude_Browser" com ToolSearch): crie a sua própria aba, passe sempre o `tabId`, porque outras IAs podem usar o navegador ao mesmo tempo, e feche só a sua no fim. O zoom da ferramenta só recorta: para ampliar, aumente a imagem na página com `javascript_tool`. Sem acesso à foto, pare e avise.
 
 Se a foto não for a ficha, tente o mesmo endereço sem a letra do fim do nome (`JOGO5a` vira `JOGO5`), confira times e data, e avise.
 
-Registre em `D.SU`, no `app/manual.js`. O primeiro `D.SU = Object.assign` é do semestre mais recente; o segundo, das súmulas antigas:
+Registre em `D.SU`, no `app/manual.js`. O primeiro `D.SU = Object.assign` é do semestre mais recente: jogo novo entra no fim dele. O segundo é das súmulas antigas:
 `"id-do-jogo":["Nome escrito","h ou a","id-do-atleta","Árbitro",["Assistente 1","Assistente 2"]]`
 - `h` é o mandante e `a` o visitante, na ordem dos dados, que pode ser diferente da ordem da folha.
 - O id do atleta tem de estar na escalação daquele time. Confira o número da camisa. Se não achar, deixe `null` no id e avise.
-- Use a grafia dos árbitros que já existe no arquivo ("Maurinho" fica "Maurinho") e a ordem dos assistentes da folha.
+- Árbitros e assistentes: escreva o nome que está na folha, na ordem da folha. Só troque a grafia quando for claramente o mesmo nome que já existe no arquivo (acento, maiúscula). Não junte nomes parecidos: Maurinho, Marinho, Mauro e Mauricinho podem ser pessoas diferentes.
 - Campo em branco ou ilegível é `null`. Se a foto mostrar outro jogo, não registre; avise.
-- Placar diferente do site: avise, não mude. Pode ser decisão da liga, explicada nos comentários do jogo.
+- Placar, gol ou cartão diferente do site: avise, com o que está na foto e o que está no site, e não mude. Pode ser decisão da liga, explicada nos comentários do jogo.
 
 Depois rode `node --check app/manual.js` e `node ferramentas/conferir.mjs`, comparando com o resultado de antes. Não faça commit.
 

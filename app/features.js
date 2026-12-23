@@ -61,7 +61,10 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const semiWinners = new Set(semis.map(winnerOf));
   // a competição "Finais" às vezes inclui a disputa de 3º lugar: a final é o jogo entre os vencedores das semis
   const finals = ms.filter(m => isFinal(m.comp) && m.fin && m.hs != null);
-  const final = finals.find(m => semiWinners.size === 2 && semiWinners.has(m.home) && semiWinners.has(m.away)) || (semiWinners.size ? null : finals[0]);
+  // semifinal empatada sem os pênaltis no site: a final é o único jogo de "Finais" sem ninguém que perdeu a semifinal no placar
+  const perdeu = new Set(semis.filter(m => m.hs !== m.as || byPen(m)).map(m => winnerOf(m) === m.home ? m.away : m.home));
+  const semDerrotado = perdeu.size || ms.some(m => /3º\s*(lugar|coloc)/i.test(m.comp)) ? finals.filter(m => !perdeu.has(m.home) && !perdeu.has(m.away)) : [];
+  const final = finals.find(m => semiWinners.size === 2 && semiWinners.has(m.home) && semiWinners.has(m.away)) || (semiWinners.size ? semDerrotado.length === 1 && semDerrotado[0] : finals[0]) || null;
   const lastDate = ms.reduce((d, m) => m.date > d ? m.date : d, '');
   // só o semestre mais recente pode estar "em andamento"; jogos antigos sem placar são ignorados
   const ongoing = season === seasons[0] && !final;
@@ -140,7 +143,9 @@ PAGES.tabelas = q => {
   const fase = fases.some(f => f[0] === q.get('fase')) ? q.get('fase') : 'geral';
   const r = champions.find(x => x.season === season && x.cat === cat);
   const link = extra => '#/tabelas?' + new URLSearchParams({ t: season, cat, fase, ...extra });
-  const situacao = !r ? '' : r.type === 'andamento' ? `Em andamento. Líder: ${r.leader ? clink(r.leader, season) : '–'}`
+  const jogou = ms.some(m => m.fin), primeiro = ms.map(m => m.date).sort()[0];
+  const zero = lista => jogou ? lista : [...new Set(ms.flatMap(m => [m.home, m.away]))].sort((a, b) => cname(a).localeCompare(cname(b))).map(c => ({ c, pts: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0 }));
+  const situacao = !r ? '' : !jogou ? `O campeonato ainda não começou. Primeiro jogo em ${fmtDate(primeiro)}.` : r.type === 'andamento' ? `Em andamento. Líder: ${r.leader ? clink(r.leader, season) : '–'}`
     : r.type === 'finalistas' ? `Finalistas: ${r.finalists.map(c => clink(c, season)).join(' e ')}`
     : `${officialTitle(r) ? 'Campeão' : 'Melhor campanha'}: ${clink(r.champ, season)}${r.vice ? `. Vice: ${clink(r.vice, season)}` : ''}`;
   $('#app').innerHTML = `<div class="tab__topo"><h1>Tabelas</h1>
@@ -159,7 +164,7 @@ PAGES.tabelas = q => {
   const alvo = $('#tabC');
   if (fase === 'geral') {
     alvo.insertAdjacentHTML('beforebegin', '');
-    table(cols, campaign(season, cat), { sortKey: null })(alvo);
+    table(cols, zero(campaign(season, cat)), { sortKey: null })(alvo);
     alvo.insertAdjacentHTML('beforeend', '<p class="muted small" style="margin:10px 0 0">Soma de todos os turnos, sem mata-mata. Sem os pontos de bônus de turno do regulamento, então pode diferir um pouco da tabela oficial.</p>');
   } else if (fase === 'mm') {
     alvo.innerHTML = mata.map(c => `<h3 class="tab__h3">${esc(curto(c))}</h3>${ms.filter(m => m.comp === c).map(matchRow).join('')}`).join('');
@@ -212,6 +217,8 @@ PAGES.clube = (q, parts) => {
     for (const [p, , pos] of side === 'h' ? m.hl : m.al) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; o.j++; o.gk ||= pos === 'g'; }
     for (const [k, s, p] of m.ev) if (s === side && p) { const o = sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 }; if (k === 'G' || k === 'P') o.g++; if (k === 'Y') o.y++; if (k === 'R' || k === 'Y2') o.r++; }
   }
+  // antes da 1ª rodada: elenco publicado no site
+  if (sel === seasons[0] && !ms.some(m => m.fin)) for (const p of B.D.EL?.[c] || []) if (PI[p]) sq[p] ||= { p, j: 0, g: 0, y: 0, r: 0 };
   const cat = ms[0].cat;
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/tabelas?t=${encodeURIComponent(sel)}">Tabelas</a> ›</div>
     <h1>${B.badge ? B.badge(c) : ''} ${esc(cname(c))}</h1><div class="muted">${esc(cat)} · ${esc(B.semLabel(sel))}</div></div>
@@ -225,7 +232,7 @@ PAGES.clube = (q, parts) => {
       <div class="kpi"><div class="num">${st.gc || 0}</div><div class="lbl">Gols sofridos</div></div>
     </div>
     <div class="grid g2"><div class="card"><h2>Elenco · ${esc(sel)}</h2><div id="tsq"></div></div>
-    <div class="card"><h2>Jogos · ${esc(sel)}</h2>${ms.map(matchRow).join('')}</div></div>`;
+    <div class="card"><h2>Jogos · ${esc(sel)}</h2>${[...ms.filter(m => !m.fin && m.date >= B.hoje()).reverse(), ...ms.filter(m => m.fin || m.date < B.hoje())].map(matchRow).join('')}</div></div>`;
   table([
     { k: 'p', h: 'Jogador', f: r => plink(r.p) + (r.gk ? ' <span class="pill">GOL</span>' : ''), sv: r => pname(r.p) },
     { k: 'j', h: 'J', n: 1 }, { k: 'g', h: 'Gols', n: 1 },

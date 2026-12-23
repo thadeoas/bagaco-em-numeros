@@ -18,7 +18,7 @@ Cópias em `/mnt/project-files/associacao/documentos/` (leia com `pdftotext -lay
 ## Suspensos da rodada
 Lista para coordenadores e Diretoria, com nome, categoria, motivo e quando volta. Conte pelos eventos do semestre (`carregar()` em `ferramentas/base.mjs`; Y amarelo, Y2 segundo amarelo, R vermelho), por categoria, e compare com a página `#/cartoes` do app (função `cartoes` em `app/site.js`). O que mais engana (art. 36):
 - 5º amarelo e vermelho no mesmo jogo são duas partidas.
-- Vermelho suspende nas duas categorias, até cumprir a automática e a pena da Comissão; no fim do campeonato, passa para o seguinte. O app tira o nome depois de um jogo e só olha o semestre atual.
+- Vermelho suspende nas duas categorias, até cumprir a automática e a pena da Comissão; no fim do campeonato, passa para o seguinte. O app faz isso: segue o atleta até o time novo (escalação ou elenco publicado no site) e mantém o expulso na lista, "a confirmar", até ele voltar a jogar. As penas da Comissão o app não conhece.
 - Quem levou o cartão jogando de bolsa cumpre pela própria equipe.
 - O documento de julgamentos pode ser mais antigo que o cartão. Sem decisão publicada, diga "pena desconhecida, confirmar com a Comissão", nunca "liberado".
 

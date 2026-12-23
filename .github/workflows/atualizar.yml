@@ -28,4 +28,5 @@ jobs:
           git config user.name "bagaco-bot"
           git config user.email "bagaco-bot@users.noreply.github.com"
           git commit -m "Dados atualizados até $(grep -o '"updated":"[0-9-]*"' app/data.js | cut -d'"' -f4)"
+          git pull --rebase origin main   # alguém pode ter publicado enquanto o robô lia o site
           git push

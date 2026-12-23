@@ -3,57 +3,21 @@
 //      node ferramentas/testar.mjs --completo  (todas as páginas de atleta, jogo e clube)
 //      node ferramentas/testar.mjs --fotos DIR (também salva imagens: celular, computador, TV e Diretoria)
 //      node ferramentas/testar.mjs --fotos DIR --rotas '#/vestiario,#/diretoria' (imagens de página inteira só dessas rotas, sem os testes)
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
 import { APP, carregar, recontar } from './base.mjs';
+import { base, browser, abrir as abrirApp, ir, fechar, desligarSite } from './navegador.mjs';
 
 const args = process.argv.slice(2), completo = args.includes('--completo');
 const iF = args.indexOf('--fotos'), fotos = iF >= 0 ? path.resolve(args[iF + 1] || 'fotos') : null;
 const iR = args.indexOf('--rotas'), rotas = iR >= 0 ? (args[iR + 1] || '').split(',').filter(Boolean) : null;
 if (rotas && !fotos) { console.error('--rotas precisa de --fotos DIR'); process.exit(2); }
-const require = createRequire(import.meta.url);
-let pw;
-try { pw = require('playwright'); } catch {
-  try { pw = require(path.join(execSync('npm root -g', { encoding: 'utf8' }).trim(), 'playwright')); }
-  catch { console.error('Falta o Playwright: npm i -g playwright && npx playwright install chromium'); process.exit(2); }
-}
-
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const srv = http.createServer((q, r) => {
-  const f = path.join(APP, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
-  if (!f.startsWith(APP + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-});
-await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
-const base = `http://localhost:${srv.address().port}/`;
 
 const erros = [];
 const erro = t => { if (!erros.includes(t)) erros.push(t); };
 const D = carregar();
-const browser = await pw.chromium.launch();
 
-async function abrir(opcoes) {
-  const ctx = await browser.newContext({ serviceWorkers: 'block', ...opcoes });
-  await ctx.route(u => new URL(u).hostname !== 'localhost', r => r.abort());   // só o app, sem depender da internet
-  const p = await ctx.newPage(); p.rota = '#/';
-  p.on('pageerror', e => erro(`erro de JavaScript em ${p.rota}: ${e.message}`));
-  p.on('response', r => { if (r.status() >= 400) erro(`arquivo não encontrado: ${r.url().replace(base, '')}`); });
-  await p.goto(base); await p.waitForFunction(() => window.BG && document.querySelector('#app')?.children.length);
-  return p;
-}
-const ir = async (p, rota) => {
-  p.rota = rota;
-  return p.evaluate(async h => {
-    if (location.hash !== h) { const troca = new Promise(ok => addEventListener('hashchange', ok, { once: true })); location.hash = h; await troca; }
-    await new Promise(ok => setTimeout(ok));
-    const app = document.querySelector('#app'), t = app.innerText;
-    const ruim = t.match(/.{0,25}(\bundefined\b|\bNaN\b|\[object Object\]|\$\{).{0,25}/);
-    return { vazio: t.trim().length < 15, ruim: ruim?.[0].replace(/\s+/g, ' '), sobra: document.documentElement.scrollWidth - innerWidth };
-  }, rota);
-};
+const abrir = o => abrirApp(o, erro);
 const olhar = async (p, rota, tela) => {
   try {
     const r = await ir(p, rota);
@@ -84,7 +48,7 @@ async function fotografar() {
   return n;
 }
 if (rotas) {
-  const n = await fotografar(); await browser.close(); srv.close();
+  const n = await fotografar(); await fechar();
   console.log(`${n} imagens em ${fotos}. Só fotos: os testes não rodaram.`);
   for (const t of erros) console.log('ERRO  ', t);
   process.exit(erros.length ? 1 : 0);
@@ -122,7 +86,7 @@ if (fotos) await fotografar();
 // sem internet: primeira visita, desliga o servidor e abre de novo
 const off = await browser.newContext(); const po = await off.newPage(); await po.goto(base);
 await po.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
-await po.waitForTimeout(800); srv.closeAllConnections(); await new Promise(ok => srv.close(ok));
+await po.waitForTimeout(800); await desligarSite();
 try { await po.reload({ timeout: 10000 }); await po.waitForFunction(() => window.BG && document.querySelector('#app')?.children.length, null, { timeout: 8000 }); }
 catch { erro('o app não abre sem internet depois da primeira visita'); }
 await browser.close();

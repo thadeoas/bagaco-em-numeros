@@ -123,7 +123,7 @@ function selecao(P, jogosTime, T) {
 }
 const chip = (p, info) => p ? `<a class="sel__p" href="#/jogador/${encodeURIComponent(p.p)}">${badge(p.c)}<b>${esc(B.pcurto(p.p))}</b><small>${info(p)}</small></a>` : '';
 PAGES.premios = q => {
-  const season = seasons.includes(q.get('t')) ? q.get('t') : seasons[0];
+  const season = seasons.includes(q.get('t')) ? q.get('t') : seasons.find(s => fin.some(m => m.season === s));   // antes da 1ª rodada, o último com jogos
   const cats = ['Sênior', 'Master', 'Super Master'].filter(c => fin.some(m => m.season === season && m.cat === c));
   const cat = cats.includes(q.get('cat')) ? q.get('cat') : cats[0];
   const { ms, P, T } = numeros(season, cat);

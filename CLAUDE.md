@@ -30,7 +30,7 @@ Trabalho em equipe: `/rodada` fecha a rodada da semana, `/revisar` revisa o app 
 
 Papéis da associação (documentos oficiais, leituras de súmula, tabelas e rascunhos) ficam em `/mnt/project-files/associacao/`, nunca no repositório, que é público.
 
-Ferramentas: `node ferramentas/conferir.mjs` (dados e arquivos) e `node ferramentas/testar.mjs` (abre o app no navegador; `--completo` e `--fotos DIR`). As duas saem com erro se houver algo a corrigir. `node ferramentas/testar-presenca.mjs` testa a presença por link. `ferramentas/sumula.mjs` confere a leitura de uma súmula e `ferramentas/tabela.mjs` monta e confere a tabela de jogos. Fazer merge na `main` publica o app: só com o ok do Thadeo.
+Ferramentas: `node ferramentas/conferir.mjs` (dados e arquivos) e `node ferramentas/testar.mjs` (abre o app no navegador; `--completo` e `--fotos DIR`). As duas saem com erro se houver algo a corrigir. `node ferramentas/testar-presenca.mjs` testa a presença por link. `node ferramentas/resumo.mjs AAAA-MM-DD` escreve o texto da rodada. `python3 ferramentas/ensaio.py` ensaia uma temporada inteira numa cópia em `/tmp`, com dados inventados que nunca vão para `app/`. `ferramentas/sumula.mjs` confere a leitura de uma súmula e `ferramentas/tabela.mjs` monta e confere a tabela de jogos. Fazer merge na `main` publica o app: só com o ok do Thadeo.
 
 ## Identidade visual (igual ao site oficial)
 
