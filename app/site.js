@@ -20,43 +20,60 @@ const rodada = (ms, titulo) => {
     ${Object.entries(porCat).map(([c, l]) => `<div class="muted small sub">${esc(c)}</div>${l.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}`).join('')}</div>`;
 };
 
-// ---------- Cartões: suspensos e pendurados (Regulamento 2º sem 2026, art. 36) ----------
-// 5 amarelos = suspensão na rodada seguinte; amarelos zeram antes da semifinal; vermelho (direto ou 2º amarelo)
-// = suspensão automática na rodada seguinte, nas duas categorias, e julgamento da Comissão de Disciplina.
-// Controle separado por categoria. Suposição: depois de cumprir a suspensão, a contagem de amarelos recomeça.
+// ---------- Cartões: suspensos e pendurados (Regulamento 2º sem 2026, art. 36; Código de Disciplina, art. 27) ----------
+// 5 amarelos = 1 jogo do time dele; vermelho (direto ou 2º amarelo) = 1 jogo do time dele, sem poder jogar em nenhuma
+// categoria, e julgamento da Comissão; os dois no mesmo jogo = 2 jogos. Amarelos zeram antes da semifinal e são contados
+// por categoria. O que não foi cumprido no fim do campeonato passa para o seguinte.
+// O app não conhece as penas da Comissão: depois da automática, o expulso continua na lista, "a confirmar", até voltar a uma escalação.
+// Suposição: depois do 5º amarelo a contagem recomeça.
+const semestreAcabou = s => { const c = (B.champions || []).filter(r => r.season === s); return c.length > 0 && c.every(r => r.champ && r.match) && !matches.some(m => m.season === s && !m.fin && m.date >= hoje); };
 function cartoes(season) {
-  const out = [];
-  for (const cat of [...new Set(matches.filter(m => m.season === season).map(m => m.cat))]) {
-    const ms = matches.filter(m => m.season === season && m.cat === cat && m.fin).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    const semi = matches.filter(m => m.season === season && m.cat === cat && /semif/i.test(m.comp)).map(m => m.date).sort()[0];
-    const ultimo = {}; for (const m of ms) { ultimo[m.home] = m; ultimo[m.away] = m; }
-    const prox = matches.filter(m => m.season === season && m.cat === cat && !m.fin && m.date >= hoje).sort((a, b) => a.date.localeCompare(b.date))[0];
-    const zeraNaProxima = prox && /semif/i.test(prox.comp);
-    const am = {}, susp = [], pend = [];
-    let zerou = false;
-    for (const m of ms) {
-      if (semi && m.date >= semi && !zerou) { for (const k in am) am[k] = 0; zerou = true; }
-      for (const side of ['h', 'a']) {
-        const club = side === 'h' ? m.home : m.away;
-        for (const [k, s, p] of m.ev) {
-          if (s !== side || !p) continue;
-          if (k === 'Y') {
-            am[p] = (am[p] || 0) + 1;
-            if (am[p] >= 5) { am[p] -= 5; if (ultimo[club] === m) susp.push({ p, club, motivo: '5º amarelo', m }); }
-          }
-          if ((k === 'R' || k === 'Y2') && ultimo[club] === m) susp.push({ p, club, motivo: k === 'R' ? 'cartão vermelho' : 'expulso (2º amarelo)', m, jul: true });
-        }
-      }
+  const cron = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+  const anterior = seasons[seasons.indexOf(season) + 1], acabou = semestreAcabou(season);
+  const jogos = matches.filter(m => (m.season === season || m.season === anterior) && m.fin).sort(cron);
+  const semi = {}; for (const m of matches) if (/semif/i.test(m.comp)) { const k = m.season + m.cat; if (!semi[k] || m.date < semi[k]) semi[k] = m.date; }
+  const amar = {}, zerou = {}; let abertas = [];
+  for (const m of jogos) {
+    const k = m.season + m.cat, am = amar[k] ||= {}, emCampo = new Set([...m.hl, ...m.al].map(x => x[0]));
+    if (semi[k] && m.date >= semi[k] && !zerou[k]) { for (const p in am) am[p] = 0; zerou[k] = true; }
+    abertas = abertas.filter(x => {
+      if (cron(x.m, m) >= 0) return true;
+      if (emCampo.has(x.p) && (x.jul || x.cat === m.cat)) return false;   // voltou a jogar
+      if (m.cat === x.cat && (m.home === x.club || m.away === x.club)) x.faltam--;
+      return x.faltam > 0 || x.jul;
+    });
+    const deste = {};
+    for (const [t, side, p] of m.ev) {
+      if (!p || !['Y', 'R', 'Y2'].includes(t)) continue;
+      const nova = (motivo, jul) => {
+        const x = deste[p] ||= { p, cat: m.cat, season: m.season, m, club: B.timeNoSemestre(p, m.season, m.cat) || (side === 'h' ? m.home : m.away), motivos: [], faltam: 0, jul: false };
+        x.motivos.push(motivo); x.faltam++; x.jul ||= jul;
+      };
+      if (t === 'Y') { am[p] = (am[p] || 0) + 1; if (am[p] >= 5) { am[p] -= 5; nova('5º amarelo', false); } }
+      else if (!deste[p]?.jul) nova(t === 'R' ? 'cartão vermelho' : 'expulso (2º amarelo)', true);
     }
-    if (!zeraNaProxima) for (const [p, n] of Object.entries(am)) if (n === 4 && !susp.some(x => x.p === p)) pend.push({ p });
-    out.push({ cat, susp, pend, zeraNaProxima, prox });
+    abertas.push(...Object.values(deste));
   }
-  return out;
+  const cats = [...new Set(matches.filter(m => m.season === season).map(m => m.cat))];
+  return cats.map(cat => {
+    const prox = matches.filter(m => m.season === season && m.cat === cat && !m.fin && m.date >= hoje).sort(cron);
+    const zeraNaProxima = !!prox[0] && /semif/i.test(prox[0].comp);
+    const susp = abertas.filter(x => x.cat === cat && (x.season === season || !acabou)).map(x => ({ ...x, motivo: x.motivos.join(' e '), prox: prox.find(m => m.home === x.club || m.away === x.club) || null,
+      // jogo do time que já passou e não tem resultado no site: não dá para saber se cumpriu nele
+      semResultado: matches.find(m => m.season === x.season && m.cat === cat && !m.fin && m.date < hoje && cron(x.m, m) < 0 && (m.home === x.club || m.away === x.club)) || null,
+      cumprida: x.faltam <= 0, passa: x.faltam > 0 && (acabou || x.season !== season) }));
+    const pend = zeraNaProxima || acabou ? [] : Object.entries(amar[season + cat] || {}).filter(([, n]) => n === 4).map(([p]) => ({ p }));
+    return { cat, susp, pend, zeraNaProxima, prox: prox[0] };
+  });
 }
-B.cartoes = cartoes;
-const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(c.cat)}${c.prox ? ' · próximo jogo ' + fmtDate(c.prox.date) : ''}</div>
-  ${c.susp.length ? c.susp.map(x => `<div class="evt"><span class="cardR"></span> ${plink(x.p)} <span class="muted small">${esc(cname(x.club))} · ${x.motivo}${x.jul ? ' · aguarda julgamento, vale nas duas categorias' : ''}</span></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
-  ${c.zeraNaProxima ? '<div class="muted small">Amarelos zerados para a semifinal.</div>' : c.pend.length ? `<div class="muted small" style="margin-top:4px">Pendurados (4 amarelos): ${c.pend.map(x => plink(x.p)).join(', ')}</div>` : ''}`).join('');
+// situação em texto, igual em todas as telas
+const situacao = x => x.cumprida ? 'já ficou fora do jogo automático, confirmar a pena com a Comissão'
+  : [x.faltam > 1 ? `${x.faltam} jogos de suspensão` : '', x.passa ? (x.semResultado ? `pode ter cumprido em ${fmtDate(x.semResultado.date).slice(0, 5)}, jogo sem resultado no site` : 'cumpre no próximo campeonato') : x.prox ? `fora em ${fmtDate(x.prox.date).slice(0, 5)}` : '', x.jul ? 'aguarda julgamento' : ''].filter(Boolean).join(', ');
+B.cartoes = cartoes; B.situacaoSusp = situacao; B.semestreAcabou = semestreAcabou;
+const cartoesHTML = lista => lista.map(c => `<div class="muted small sub">${esc(c.cat)}</div>
+  ${c.susp.length ? c.susp.map(x => `<div class="susp"><span class="${x.jul ? 'cardR' : 'cardY'}"></span><div>${plink(x.p)} <span class="muted small">${esc(cname(x.club))}</span><div class="muted small">${esc(x.motivo)} em ${fmtDate(x.m.date)}${situacao(x) ? ': ' + situacao(x) : ''}</div></div></div>`).join('') : '<div class="muted small">Ninguém suspenso.</div>'}
+  ${c.zeraNaProxima ? '<div class="muted small">Amarelos zerados para a semifinal.</div>' : c.pend.length ? `<div class="muted small" style="margin-top:4px">Pendurados (4 amarelos): ${c.pend.map(x => plink(x.p)).join(', ')}</div>` : ''}`).join('')
+  + (lista.some(c => c.susp.length) ? '<p class="muted small" style="margin:12px 0 0">Quem levou vermelho não joga em nenhuma das duas categorias e aguarda a Comissão de Disciplina. Suspensão não cumprida passa para o campeonato seguinte.</p>' : '');
 
 // ---------- Placar de sábado: a rodada no estilo do placar de estádio ----------
 const dataExtenso = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
@@ -89,7 +106,7 @@ PAGES.home = () => {
   const ult = jogados.filter(m => m.date === ultData);
   const camp = (B.champions || []).filter(r => r.season === atual && r.st?.length);
   // semestre encerrado: todas as finais decididas e nenhum jogo marcado
-  const encerrado = camp.length > 0 && camp.every(r => r.champ && r.match) && !prox.length;
+  const encerrado = semestreAcabou(atual);
   const artCat = B.artCat || 'Sênior';
   const artilharia = cat => allPlayers().map(p => aggregate(p, m => m.season === atual && m.cat === cat)).filter(s => s.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 10);
   const artHTML = cat => `<table>${artilharia(cat).map((s, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(s.p)}<div class="muted small">${s.j} jogos</div></td><td class="n num" style="font-size:20px;font-weight:700">${s.g}</td></tr>`).join('') || '<tr><td class="muted">Sem gols ainda.</td></tr>'}</table>`;
@@ -163,9 +180,9 @@ PAGES.regras = () => {
   <p class="muted">Resumo do Regulamento do 2º semestre de 2026, usado pelo app nos cálculos. Em caso de dúvida, vale o documento oficial.</p>
   <h2>Pontos e classificação</h2><p>Vitória 3, empate 1, derrota 0. No fim do 1º e do 2º turno os pontos zeram e o 1º e o 2º colocados levam 1 ponto de bônus para o turno seguinte (o bônus não conta no desempate). Desempate: vitórias, saldo, gols marcados, confronto direto (pontos e saldo), menos vermelhos, menos amarelos, sorteio.</p>
   <h2>Formato</h2><p>1º e 2º turnos todos contra todos. No 3º turno, duas chaves de três times. Semifinais: 1º × 4º e 2º × 3º do 3º turno, e <strong>o 1º e o 2º jogam pelo empate</strong>. Final e disputa de 3º lugar sem vantagem: empate vai para os pênaltis.</p>
-  <h2>Cartões</h2><p><strong>5 amarelos</strong> acumulados = suspensão na rodada seguinte. Os amarelos <strong>zeram antes da semifinal</strong> (quem levou o 5º amarelo na última rodada do turno cumpre na semi). <strong>Vermelho</strong> = suspensão automática na rodada seguinte, <strong>nas duas categorias</strong>, mais o que a Comissão de Disciplina decidir. Vermelhos nunca zeram. O controle de cartões é separado por categoria.</p>
+  <h2>Cartões</h2><p><strong>5 amarelos</strong> acumulados = suspensão na rodada seguinte. Os amarelos <strong>zeram antes da semifinal</strong> (quem levou o 5º amarelo na última rodada do turno cumpre na semi). <strong>Vermelho</strong> = suspensão automática na rodada seguinte, <strong>nas duas categorias</strong>, mais o que a Comissão de Disciplina decidir. 5º amarelo e vermelho no mesmo jogo são <strong>2 jogos</strong>. Vermelhos nunca zeram, e a suspensão não cumprida passa para o campeonato seguinte. O controle de cartões é separado por categoria.</p>
   <h2>W.O.</h2><p>Tolerância de 15 minutos. Quem não comparece perde por 0 × 1 e ainda perde 3 pontos no turno; o gol do 1 × 0 vai para o goleiro do time presente.</p>
-  <h2>Como o app calcula</h2><p>Suspensos e pendurados usam os cartões publicados nas súmulas do site. O app não sabe as penas extras da Comissão de Disciplina e supõe que, depois de cumprir a suspensão, a contagem de amarelos recomeça. As tabelas de cada turno já incluem o bônus. A aba Geral soma só os resultados, sem bônus, por isso pode diferir da oficial.</p>
+  <h2>Como o app calcula</h2><p>Suspensos e pendurados usam os cartões publicados nas súmulas do site. O app não sabe as penas extras da Comissão de Disciplina: quem foi expulso continua na lista, com a pena a confirmar, até voltar a jogar. O que não foi cumprido passa para o campeonato seguinte. O app supõe que, depois do 5º amarelo, a contagem recomeça. As tabelas de cada turno já incluem o bônus. A aba Geral soma só os resultados, sem bônus, por isso pode diferir da oficial.</p>
   ${reg ? `<p><a href="${esc(reg.url)}" target="_blank" rel="noopener">Abrir o regulamento completo (PDF) ↗</a></p>` : ''}</article>`;
 };
 

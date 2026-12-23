@@ -192,7 +192,7 @@ function suspensos(N, A) {
   const c = (B.cartoes ? B.cartoes(SEM) : []).flatMap(x => x.susp.map(s => ({ ...s, cat: x.cat })));
   const nos = new Set([...N.P, ...A.P].map(p => p.p));
   const rel = c.filter(s => nos.has(s.p) || s.club === N.c || s.club === A.c);
-  return rel.length ? rel.map(s => `<div class="pr__l">🟥 ${plink(s.p)} <span class="muted small">${esc(nm(s.club))} · ${esc(s.motivo)}${s.jul ? ' · aguarda julgamento' : ''}</span></div>`).join('') : '<p class="small">✅ Ninguém dos dois elencos está suspenso para a final, pelas contas do app (cartões publicados no site).</p>';
+  return rel.length ? rel.map(s => `<div class="pr__l">🟥 ${plink(s.p)} <span class="muted small">${esc(nm(s.club))} · ${esc(s.motivo)}${B.situacaoSusp(s) ? ' · ' + esc(B.situacaoSusp(s)) : ''}</span></div>`).join('') : '<p class="small">✅ Ninguém dos dois elencos está suspenso para a final, pelas contas do app (cartões publicados no site).</p>';
 }
 // ---------- quem do seu time faz gol neles ----------
 function nossosCarrascos(N, A) {

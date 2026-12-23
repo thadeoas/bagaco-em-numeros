@@ -201,7 +201,7 @@ const curto = n => n.replace(/^Manchester /, 'Man. ').replace(/^Atletico de Madr
 const CATCURTA = { 'Sênior': 'Sênior', 'Master': 'Master', 'Super Master': 'S. Master' };
 const matchRow = (m, o = {}) => `<a class="match-row" href="#/jogo/${encodeURIComponent(m.id)}">
   <span class="dt"><b>${o.soHora ? esc(m.time) : fmtDate(m.date).slice(0, 5)}</b><small>${esc(CATCURTA[m.cat] || m.cat)}</small></span>
-  <span class="h"><span class="nm" title="${esc(cname(m.home))}">${esc(curto(cname(m.home)))}</span>${badge(m.home)}</span><span class="sc ${m.fin ? '' : 'sc--vs'}">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '×'}${m.pen ? `<small>pên. ${m.pen[0]}-${m.pen[1]}</small>` : ''}</span><span class="a">${badge(m.away)}<span class="nm" title="${esc(cname(m.away))}">${esc(curto(cname(m.away)))}</span></span></a>`;
+  <span class="h"><span class="nm" title="${esc(cname(m.home))}">${esc(curto(cname(m.home)))}</span>${badge(m.home)}</span><span class="sc ${m.fin ? '' : 'sc--vs'}">${m.fin ? `${m.hs}<i>×</i>${m.as}` : '×'}${!m.fin && m.date < hoje() ? '<small>sem<br>placar</small>' : ''}${m.pen ? `<small>pên. ${m.pen[0]}-${m.pen[1]}</small>` : ''}</span><span class="a">${badge(m.away)}<span class="nm" title="${esc(cname(m.away))}">${esc(curto(cname(m.away)))}</span></span></a>`;
 const diaExtenso = d => { const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 
 // ---------- Páginas ----------
@@ -315,7 +315,7 @@ function pagePlayer(p) {
   const camisa = Object.entries(nums).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
   // posição: a detalhada da lista da Diretoria (lateral, volante...); sem ela, a das escalações
   const posDet = (window.BAGACO_POSDET || {})[p] || '', posTxt = posDet && !isGK && !/goleiro/i.test(posDet) ? posDet : mainPos(p);
-  const desc = [posTxt && mainCat(p) ? `${posTxt} na ${mainCat(p)}` : posTxt || mainCat(p), `${s.seasons.size} ${s.seasons.size === 1 ? 'temporada' : 'temporadas'}`, s.g ? `${rank}º maior artilheiro da história` : ''].filter(Boolean).join(', ');
+  const desc = [posTxt && mainCat(p) ? `${posTxt} na ${mainCat(p)}` : posTxt || mainCat(p), `${s.seasons.size} ${s.seasons.size === 1 ? 'temporada' : 'temporadas'}`, s.g ? `${rank === 1 ? '' : rank + 'º '}maior artilheiro da história` : ''].filter(Boolean).join(', ');
   $('#app').innerHTML = `
     <nav class="migalha"><a href="#/jogadores">Jogadores</a></nav>
     <div class="hero ficha pf">
