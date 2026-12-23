@@ -94,6 +94,7 @@ function numeros(season, cat) {
   }
   for (const m of ms) { const su = SU[m.id]; if (su && su[2]) novo(su[2], su[1] === 'h' ? m.home : m.away).dest++; }   // também quem faltou na escalação do site
   for (const o of Object.values(P)) {
+    o.c = B.timeNoSemestre(o.p, season, cat) || o.c;   // jogo de bolsa não muda o time dele
     const top = Object.entries(o.pos).sort((a, b) => b[1] - a[1])[0]?.[0];
     o.grupo = grupoDe(POSDET[o.p] || '') || { g: 'gol', d: 'zag', m: 'meio', a: 'ata' }[top] || 'meio';
     if (o.grupo !== 'gol' && top === 'g' && o.pos.g > o.j / 2) o.grupo = 'gol';

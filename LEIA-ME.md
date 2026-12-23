@@ -165,6 +165,8 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Semifinais de 27/06/2026**: o site as pôs como "3º Turno"; a competição é corrigida por id em `manual.js`.
 - **Desempate**: a aba Geral também usa o confronto direto (pontos, depois saldo). Faltam os cartões, que ainda não decidiram nenhum caso.
 - **Gol de bolsa** (`B.golsBolsa`): conta na ficha e não conta na artilharia do semestre (Início, Prêmios, Resumo, História e posição na Retrospectiva).
+- **Prêmios**: o time ao lado do nome é o do semestre (`B.timeNoSemestre`), não o do último jogo, que pode ter sido de bolsa.
+- **A acertar antes da 1ª rodada de 2027**: expulso que não volta a jogar some da lista depois da 1ª rodada do time novo (achado em teste com datas simuladas).
 
 ## Conferência completa com o site e as súmulas (23/12/2026)
 - As 945 páginas de jogo do site foram relidas e batem com o app em placar, data, gols, cartões, escalações e pênaltis. A exceção é Chelsea 3 x 0 Burnley Master (3º lugar, 12/12/2026), que o site publicou sem data nem hora.
