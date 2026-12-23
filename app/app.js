@@ -410,7 +410,11 @@ function goleiroBolsa(m, side) {
   // "GOLEIRO ARANHA JOGOU PARA O UNITED"
   for (const [, nome, , time] of txt.matchAll(new RegExp('\\bGOLEIRO\\s+([A-Z]+)\\s+(?=JOG)' + meio, 'g'))) if (doTime(time)) return quem(nome);
   // "CIDAO GOLEIRO E FULANO JOGARAM PARA O ARSENAL"
-  for (const [, antes, , time] of txt.matchAll(new RegExp("(?<!GOLEIRO, )\\b([A-Z][A-Z' ]*?)\\s*[-–]?\\s*\\(?GOLEIRO\\b\\)?" + meio, 'g'))) {
+  // sem lookbehind: iPhone com iOS anterior ao 16.4 não entende e a página do jogo não abriria
+  const re = new RegExp("\\b([A-Z][A-Z' ]*?)\\s*[-–]?\\s*\\(?GOLEIRO\\b\\)?" + meio, 'g');
+  for (let r; (r = re.exec(txt));) {
+    if (txt.slice(0, r.index).endsWith('GOLEIRO, ')) { re.lastIndex = r.index + 1; continue; }
+    const antes = r[1], time = r[3];
     const nome = antes.split(/\bE\b|\bBOLSA\b|\bJOG[A-Z]+\b|\bDISSE\b|\bAMARELO\b/).pop().trim();
     if (doTime(time) && nome && nome.split(' ').length <= 3 && !/\b(PARA|PEL[OA]|[OA]S?|DE|FORAM)\b/.test(nome)) return quem(nome);
   }

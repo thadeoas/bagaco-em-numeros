@@ -465,7 +465,7 @@ async function shareCard(p) {
   const url = URL.createObjectURL(blob);
   const box = $('#cardPreview');
   box.innerHTML = `<img src="${url}" alt="Cartão de ${esc(pname(p))}" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:12px auto">
-    <div style="text-align:center"><a class="btn" href="${url}" download="bagaco-${esc(p)}.png">⬇️ Baixar imagem</a></div>`;
+    <div style="text-align:center"><a class="btn" href="${url}" download="bagaco-${esc(p)}.png">⬇️ Baixar imagem</a><p class="muted small">Ou segure o dedo na imagem para salvar ou mandar.</p></div>`;
   box.hidden = false;
 }
 B.drawCard = drawCard; B.keeperStats = keeperStats;

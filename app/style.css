@@ -1124,3 +1124,5 @@ a[href="#/mais"]:not([data-nav]) { display: inline-block; padding: 4px 6px 4px 0
 /* TV e projetor: tudo maior, para ler de longe */
 @media (min-width: 1800px) { html:not(:has(.mesa--tv)) { zoom: 1.45; } }
 .hi-du .club-crest, .hi-cla__t .club-crest { flex: none; }
+/* iPhone: campo com letra menor que 16px faz o Safari aproximar a tela sozinho ao tocar */
+@supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
