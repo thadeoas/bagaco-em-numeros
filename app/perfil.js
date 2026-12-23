@@ -24,7 +24,7 @@ const sofridos = (g, j) => (g.gs === 1 ? 'gol sofrido' : 'gols sofridos') + (g.j
 const timeEm = (p, a) => B.timeNoSemestre(p, a.m.season, a.m.cat);
 // só fotos guardadas no app: servem sem internet e podem entrar na imagem do cartão
 const fotoDe = p => { const r = (window.BAGACO_ROSTO || {})[p], f = B.D.F?.[p]?.f; return r ? 'rostos/' + r : f && !/^https?:/.test(f) ? f : null; };
-const iniciais = p => pcurto(p).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+const iniciais = p => pcurto(p).split(/[^\p{L}\d]+/u).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
 const foto = (p, c) => fotoDe(p) ? `<img class="${c}" src="${esc(fotoDe(p))}" alt="">` : `<span class="${c} eu__ini" aria-hidden="true">${esc(iniciais(p))}</span>`;
 const curto = c => B.curto(cname(c));
 const semCurto = s => s.replace(/^\d{4}-/, '').replace('sem', 'semestre');
@@ -32,12 +32,12 @@ const semCurto = s => s.replace(/^\d{4}-/, '').replace('sem', 'semestre');
 // ---------- Meu perfil: escolher quem sou ----------
 const opcoes = B.allPlayers().map(p => ({ p, k: norm(pname(p)), ult: jogosDe(p, () => true).at(-1) })).filter(o => o.ult);
 const recentes = opcoes.slice().sort((a, b) => b.ult.m.season.localeCompare(a.ult.m.season) || a.k.localeCompare(b.k));
-// lista com busca; "ir" recebe o jogador tocado
-function escolher(box, ir) {
+// lista com busca; "ir" recebe o jogador tocado; "menos" fica fora da lista
+function escolher(box, ir, menos) {
   box.innerHTML = `<input class="eu__q" type="search" placeholder="Digite o nome ou o apelido" autocomplete="off" aria-label="Procurar jogador"><div class="eu__l"></div>`;
   const inp = box.querySelector('input'), l = box.querySelector('.eu__l');
   const pinta = () => {
-    const v = norm(inp.value.trim()), r = v ? recentes.filter(o => o.k.includes(v)) : [];
+    const v = norm(inp.value.trim()), r = v ? recentes.filter(o => o.k.includes(v) && o.p !== menos) : [];
     l.innerHTML = r.slice(0, 20).map(o => `<button type="button" class="eu__o" data-p="${esc(o.p)}">${foto(o.p, 'eu__m')}<span><b>${esc(pname(o.p))}</b><small>${esc(cname(timeEm(o.p, o.ult)))}, ${esc(o.ult.m.cat)}, ${esc(o.ult.m.season)}</small></span></button>`).join('')
       || (v ? '<p class="muted small">Ninguém com esse nome. Tente o apelido que aparece na súmula.</p>' : '');
   };
@@ -51,6 +51,21 @@ PAGES.eu = () => {
     <div class="card sec"><h2>${p ? 'Trocar' : 'Quem é você?'}</h2><div id="euBusca"></div><p class="small" id="euAviso" role="alert"></p></div>`;
   escolher($('#euBusca'), q => { if (gravar(EU_K, q)) location.hash = '#/'; else $('#euAviso').textContent = NAO_GUARDOU; });
   if (p) $('#euSair').onclick = () => { gravar(EU_K, null); PAGES.eu(); };
+};
+
+// ---------- Comparar: escolher digitando o nome, em vez de uma lista com centenas ----------
+const comparar = PAGES.comparar;
+PAGES.comparar = q => {
+  const val = k => { const p = q.get(k); return p && Object.hasOwn(PI, p) ? p : ''; };
+  const a = q.has('a') ? val('a') : eu() || '', b = val('b');
+  comparar(new URLSearchParams({ a, b }));
+  const caixa = $('#ca')?.closest('.filters'); if (!caixa) return;
+  const ir = (x, y) => { location.hash = `#/comparar?a=${enc(x)}&b=${enc(y)}`; };
+  const lado = (p, k) => `<div class="card cmp__p">${p ? `${foto(p, 'eu__m')}<a href="#/jogador/${enc(p)}"><b>${esc(pname(p))}</b></a><button class="btn" data-tira="${k}" aria-label="Trocar ${esc(pname(p))}">Trocar</button>` : `<div class="cmp__q" data-lado="${k}"></div>`}</div>`;
+  caixa.outerHTML = `<div class="cmp__2 sec">${lado(a, 'a')}${lado(b, 'b')}</div>`;
+  if (!a || !b) $('#app .empty').textContent = a || b ? 'Falta escolher um jogador.' : 'Escolha dois jogadores.';
+  $('#app').querySelectorAll('[data-lado]').forEach(x => escolher(x, p => x.dataset.lado === 'a' ? ir(p, b) : ir(a, p), x.dataset.lado === 'a' ? b : a));
+  $('#app').querySelectorAll('[data-tira]').forEach(x => x.onclick = () => x.dataset.tira === 'a' ? ir('', b) : ir(a, ''));
 };
 
 // ---------- Meu perfil: cartão no Início ----------
