@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem internet.
 // Sempre tenta a rede primeiro, assim os dados novos aparecem assim que publicados.
-const CACHE = 'bagaco-v118';
+const CACHE = 'bagaco-v119';
 const ESPERA = 6000;   // sinal ruim no campo: depois disso, abre com o que está guardado no aparelho
 let fraco = 0;         // hora em que a rede demorou demais: por 30 s os outros arquivos quase não esperam
 // sem repetir arquivo na lista: addAll falha inteiro com um item repetido e o app fica sem o modo offline
