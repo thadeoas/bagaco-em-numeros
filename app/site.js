@@ -243,7 +243,7 @@ PAGES.mais = () => {
     if (dest.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Destaque do jogo (${dest.length})</h2>${dest.sort((a, b) => b.date.localeCompare(a.date)).map(m => B.matchRow(m)).join('')}<div class="muted small">Lido das fotos das súmulas, publicadas no site desde fevereiro de 2024.</div></div>`);
     const outro = (B.D.MESMA || {})[p];
     if (outro && sub) sub.insertAdjacentHTML('beforeend', ` · também tem estatísticas separadas como <a href="#/jogador/${encodeURIComponent(outro)}">${esc(B.pname(outro))}</a>`);
-    if (co.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && (r.type === 'final' || r.type === 'final-penaltis')) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
+    if (co.length) ancora?.insertAdjacentHTML('afterend', `<div class="card sec"><h2>Coordenador</h2>${co.map(c => `<div class="evt">${B.badge(c.club)} <a href="#/clube/${encodeURIComponent(c.club)}?t=${encodeURIComponent(c.season)}">${esc(cname(c.club))}</a> <span class="muted small">${esc(c.cat)} · ${esc(c.season)}${(B.champions || []).some(r => r.season === c.season && r.champ === c.club && B.officialTitle(r)) ? ' · 🏆 campeão' : ''}</span></div>`).join('')}</div>`);
   };
 })();
 

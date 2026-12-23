@@ -127,4 +127,5 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Fim de semestre**: com as finais decididas e sem jogos marcados, o Início mostra os campeões e o link dos prêmios, e esconde suspensos e pendurados (continuam em Mais).
 - **Menu Mais**: Vestiário e Preleção saíram do menu (`MOSTRAR_NO_MENU` em `vestiario.js`). "Distribuição dos times 2027" só aparece no aparelho que já abriu `#/diretoria` pelo link ou ligou a planilha (`B.ehDiretoria`). Não é senha.
 - **Hoje**: usar sempre `B.hoje()` (horário de Brasília), nunca `toISOString()` direto.
-- Faltam no site os resultados das disputas de 3º lugar de 12/12/2026 e a leitura das súmulas das duas finais.
+- **Campeões do 1º sem 2026** (`D.CAMP` em `manual.js`): Fulham (Sênior) e Burnley (Master). O site não publicou as finais como jogo; os campeões estão nas artes da galeria `/galeria/2026-1o-semestre-campeonato-ingles/`. O app mostrava Newcastle na Master pela melhor campanha, e estava errado. Ao fim de cada semestre, conferir a galeria e a página Classificação.
+- **3º lugar de 12/12/2026**: Master, Chelsea 3 × 0 Burnley (súmula em foto). Sênior: sem súmula nem colocação no site em 22/12.

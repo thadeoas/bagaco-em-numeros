@@ -45,6 +45,7 @@ const rankOf = (st, c) => st.findIndex(x => x.c === c);
 
 // ---------- Campeões ----------
 // Regra observada nos dados: mata-mata empatado -> avança o time de melhor campanha.
+const officialTitle = r => ['final', 'final-penaltis', 'oficial'].includes(r.type);
 const champions = [];
 for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   const ms = matches.filter(m => m.season === season && m.cat === cat);
@@ -77,10 +78,11 @@ for (const season of seasons.slice().reverse()) for (const cat of CATS) {
   } else {
     row = { ...row, type: 'campanha', champ: st[0]?.c, vice: st[1]?.c };
   }
+  const oficial = (B.D.CAMP || {})[season + '|' + cat];
+  if (oficial && !officialTitle(row)) row = { season, cat, st, leader: row.leader, type: 'oficial', ...oficial };
   row.lastDate = lastDate;
   champions.push(row);
 }
-const officialTitle = r => r.type === 'final' || r.type === 'final-penaltis';
 // títulos por jogador (só finais decididas)
 const titles = {};
 for (const r of champions) if (officialTitle(r)) {
@@ -92,7 +94,7 @@ for (const r of champions) if (officialTitle(r)) {
     }
   }
 }
-B.champCard = r => champCard(r); B.champions = champions; B.titles = titles; B.standings = standings;
+B.officialTitle = officialTitle; B.champCard = r => champCard(r); B.champions = champions; B.titles = titles; B.standings = standings;
 
 const howLabel = r => ({
   final: `Venceu a final ${r.match ? `(${r.match.home === r.champ ? `${r.match.hs} × ${r.match.as}` : `${r.match.as} × ${r.match.hs}`})` : ''}`,
@@ -100,6 +102,7 @@ const howLabel = r => ({
   finalistas: r.match ? `Final ${r.match.hs} × ${r.match.as} · pênaltis não registrados no site` : 'Final não registrada no site',
   campanha: 'Melhor campanha (sem final registrada)',
   andamento: 'Em andamento',
+  oficial: 'Campeão anunciado pela liga (placar da final não publicado)',
 })[r.type];
 
 function champCard(r) {
@@ -113,7 +116,7 @@ function champCard(r) {
   }
   return `<div class="card champ ${officialTitle(r) ? 'gold' : ''}"><div class="muted small">${esc(r.cat)} · ${esc(r.season)}</div>
     <h3 style="margin:4px 0">${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}</h3>
-    <div class="muted small">${howLabel(r)}${r.vice ? ` · Vice: ${clink(r.vice, r.season)}` : ''}</div></div>`;
+    <div class="muted small">${howLabel(r)}${r.vice ? ` · Vice: ${clink(r.vice, r.season)}` : ''}${r.terceiro ? ` · 3º: ${clink(r.terceiro, r.season)}` : ''}</div></div>`;
 }
 
 // ---------- Página: Tabelas ----------
@@ -169,9 +172,9 @@ PAGES.campeoes = () => {
   const rows = champions.filter(r => r.type !== 'andamento').reverse();   // mais recente primeiro
   const tt = Object.entries(titles).map(([p, l]) => ({ p, n: l.length, list: l })).sort((a, b) => b.n - a.n || pname(a.p).localeCompare(pname(b.p)));
   $('#app').innerHTML = `<div class="hero"><div><h1>Campeões</h1>
-    <div class="muted">🏆 = venceu a final · ⭐ = melhor campanha (quando não há final registrada no site)</div></div></div>
+    <div class="muted">🏆 = campeão · ⭐ = melhor campanha: o site não informa quem ganhou a final, então o campeão pode ter sido outro</div></div></div>
     <div class="card sec"><div id="tch"></div></div>
-    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só finais disputadas (2025 em diante no site) e jogadores que entraram em campo pelo campeão no semestre</div><div id="ttit"></div></div>`;
+    <div class="card sec"><h2>🏆 Jogadores com mais títulos</h2><div class="muted small" style="margin-bottom:8px">Contando só campeões confirmados no site (2025 em diante) e jogadores que entraram em campo pelo campeão no semestre</div><div id="ttit"></div></div>`;
   table([
     { k: 'season', h: 'Semestre' }, { k: 'cat', h: 'Categoria' },
     { k: 'champ', h: 'Campeão', f: r => r.type === 'finalistas' ? r.finalists.map(c => clink(c, r.season)).join(' × ') + ' <span class="muted small">(finalistas)</span>' : `${officialTitle(r) ? '🏆' : '⭐'} ${clink(r.champ, r.season)}`, sort: false },
