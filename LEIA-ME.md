@@ -121,7 +121,7 @@ Em ordem de impacto:
 1. **Escalar o time do sábado** a partir de quem confirmou na presença por link (a presença foi feita em 23/12/2026, ver a seção dela).
 2. **Suspensões na área do coordenador**: a lista de suspensos e pendurados já existe (Mais → Suspensos e pendurados e no Início); falta levar para a escalação do coordenador.
 3. **"Meu perfil" fixo** (feito em 23/12/2026, `app/perfil.js`): o jogador escolhe quem é uma vez, e o Início abre com os números dele, o próximo jogo e a situação de cartões.
-4. **Aviso de rodada nova**: notificação quando sair resultado ou escala.
+4. **Aviso de rodada nova** (feito em 24/12/2026, falta ligar; ver "Notificações").
 5. **Craque da rodada por voto**: mesmo esquema de link sem login da presença.
 
 ## Tabelas com seletores (04/12/2026)
@@ -201,3 +201,14 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Avisar um erro** (`#/erro`, `app/formularios.js`, link no rodapé e em Conferir): já diz de que tela a pessoa veio. Com a planilha ligada, vai para a aba `erros`; sem ela, abre o WhatsApp com o texto pronto.
 - **Inscrição 2027** (`#/inscricao`): FECHADA, porque pede dados pessoais e a Diretoria ainda não aprovou. Exemplo em `#/inscricao/exemplo`. Para abrir: planilha ligada, `INSCRICAO_ABERTA = true` na planilha (e publicar nova versão dela) e `ABERTA = true` em `formularios.js`. O botão aparece sozinho no aviso de inscrições. As abas `erros` e `inscricoes` não podem ser lidas pelo endereço público.
 - O art. 50 do Regulamento diz que a Lista de Espera tem formulário próprio: confirmar com a Diretoria se este serve.
+
+## Notificações (24/12/2026)
+
+- **O que chega**: os resultados da rodada e a escala (jogos, horários e, se já saiu, a arbitragem de `D.ESC`). Com a arbitragem preenchida a escala sai logo; sem ela, na véspera. A pessoa escolhe todos os jogos ou só os times dela (`#/notificacoes`).
+- **Caminho**: `ferramentas/notificacoes.mjs` roda no `publicar.yml`, depois da conferência e do `ocultar.mjs`, e escreve `notificacoes.json` só na cópia que vai ao ar. De hora em hora, das 8h às 21h, `presenca/avisos.gs` (no mesmo Apps Script da presença) lê esse arquivo e acorda os aparelhos inscritos. O toque vai sem texto; o `sw.js` lê o mesmo arquivo e monta a notificação.
+- **Onde ficam os aparelhos**: na aba "aparelhos" da planilha, só com o endereço de entrega e os times. A chave de assinatura nasce no Apps Script (Propriedades do script) e nunca vem para o repositório.
+- **Para ligar**: instalar a planilha com `presenca/avisos.gs` junto, executar `ligarNotificacoes` uma vez no editor e autorizar, pôr o endereço em `PLANILHA` (`app/presenca.js`) e trocar `LIGADA` para `true` em `app/notificacoes.js`. Enquanto estiver `false`, só o exemplo funciona e o item não aparece no Mais. Para parar os envios: `desligarNotificacoes`.
+- **Correções**: placar corrigido depois não gera outra notificação. Resultado que faltava na rodada gera.
+- **iPhone**: só com o app instalado na tela de início e iOS 16.4 ou mais novo.
+- **Virada do semestre**: quem escolheu um time que acabou volta a receber de todos os jogos, e a tela pede o time novo.
+- Teste: `node ferramentas/testar-notificacoes.mjs`. A entrega em aparelho de verdade só dá para conferir depois de ligar.

@@ -1155,3 +1155,8 @@ label.btn[for=dirArq] { display: inline-flex; align-items: center; cursor: point
 .pr__fo { position: relative; }
 .pr__fo .pr__ok { grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-weight: 400; }
 .pr__fo .pr__ok input { width: 22px; height: 22px; margin: 0; }
+/* Notificações */
+.nt fieldset { border: 0; margin: 10px 0 0; padding: 0; } .nt legend { font-weight: 700; padding: 0; }
+.nt__o { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; } .nt__o input { width: 20px; height: 20px; flex: none; accent-color: var(--brand); }
+.nt__b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .nt__b .btn { min-height: 46px; font-size: 16px; }
+.nt__m { font-weight: 600; } .nt__m:empty { display: none; }
