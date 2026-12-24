@@ -178,7 +178,9 @@ PAGES.noticia = (q, parts) => {
 PAGES.pagina = (q, parts) => {
   const p = SITE.paginas.find(x => x.id === parts[1]);
   if (!p) { $('#app').innerHTML = '<div class="empty">Página não encontrada.</div>'; return; }
-  $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div>
+  // as duas páginas institucionais de história são abertas pela História do Bagaço
+  const hist = ['nossa-historia', 'fundacao'].includes(p.id);
+  $('#app').innerHTML = `<div class="muted small"><a href="#/${hist ? 'historia' : 'mais'}">${hist ? 'História do Bagaço' : 'Mais'}</a> ›</div>
     <article class="card sec rich"><h1 class="art-t">${p.icone} ${esc(p.titulo)}</h1>${p.html || '<p class="muted">Sem conteúdo.</p>'}
     <p class="muted small"><a href="${esc(p.link)}" target="_blank" rel="noopener">Ver no site oficial ↗</a></p></article>`;
 };
@@ -211,24 +213,33 @@ const tema = () => { try { return localStorage.getItem('bagaco-tema') || 'claro'
 PAGES.mais = () => {
   const item = (href, ic, t, sub = '') => `<a class="menu__i" href="${href}"><i>${ic}</i><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><b>›</b></a>`;
   const nh = SITE.noticias.filter(ehHomenagem).length;
+  const pags = ids => SITE.paginas.filter(p => ids.includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo), p.id === 'quem-faz-parte' ? 'Presidência, diretoria e conselhos' : '')).join('');
   $('#app').innerHTML = `<div class="hero"><div><h1>Turma do Bagaço</h1><div class="muted">Fundada em 1983</div></div></div>
-    <h3 class="sec">Fique por dentro</h3><div class="menu">
-      ${item('#/noticias', '📰', 'Notícias', SITE.noticias[0] ? 'Última: ' + esc(SITE.noticias[0].titulo) : '')}
-      ${item('#/noticias?f=homenageados', '🎖️', 'Homenageados', nh ? nh + (nh === 1 ? ' homenagem' : ' homenagens') : '')}
-      ${SITE.paginas.filter(p => ['destaques', 'eventos', 'galeria-de-fotos', 'bagaco-tv'].includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo))).join('')}
-    </div>
     <h3 class="sec">Campeonato</h3><div class="menu">
-      ${item('#/regras', '📘', 'Regras do campeonato', 'Resumo do regulamento')}
+      ${item('#/avisos', '📣', 'Avisos da liga', B.AVISOS ? esc(B.avisosEmOrdem()[0].titulo) : '')}
       ${item('#/cartoes', '🟥', 'Suspensos e pendurados')}
+      ${item('#/premios', '🏅', 'Prêmios e seleção do semestre', 'Artilheiro, goleiro, destaques e a seleção pelos números')}
+      ${item('#/campeoes', '🏆', 'Campeões')}
+      ${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}
+      ${item('#/regras', '📘', 'Regras do campeonato', 'Resumo do regulamento')}
+    </div>
+    <h3 class="sec">Números</h3><div class="menu">
+      ${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
+    </div>
+    <h3 class="sec">Turma</h3><div class="menu">
+      ${item('#/historia', '📜', 'História do Bagaço', 'Fundação, linha do tempo, rivais e recordes')}
+      ${item('#/noticias', '📰', 'Notícias', SITE.noticias[0] ? 'Última: ' + esc(SITE.noticias[0].titulo) : '')}
+      ${pags(['galeria-de-fotos', 'quem-faz-parte'])}
+    </div>
+    ${B.instalado?.() ? '' : `<div class="menu sec">${item('#/instalar', '📲', 'Instalar no celular', 'Passo a passo para iPhone e Android')}</div>`}
+    <details class="menu sec menu--resto"><summary class="menu__i"><i>➕</i><span>Ver tudo<small>Súmulas, simulador, documentos, ouvidoria e mais</small></span><b>›</b></summary>
+      ${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}
+      ${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}
       ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento e estatuto em PDF')}
-      ${item('#/avisos', '📣', 'Avisos da liga', 'Festa, eleição, inscrições 2027, uniformes')}${item('#/resumo', '📤', 'Resumo da rodada', 'Texto pronto para o WhatsApp')}${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}${item('#/recordes', '📈', 'Recordes e curiosidades')}${item('#/campeoes', '🏆', 'Campeões')}${item('#/goleiros', '🧤', 'Goleiros')}${item('#/comparar', '⚖️', 'Comparar jogadores')}
-    </div>
-    <h3 class="sec">Diretoria</h3><div class="menu">
+      ${item('#/noticias?f=homenageados', '🎖️', 'Homenageados', nh ? nh + (nh === 1 ? ' homenagem' : ' homenagens') : '')}
+      ${pags(['destaques', 'eventos', 'bagaco-tv', 'comissao-de-disciplina', 'ouvidoria'])}
       ${item('#/conferir', '🔎', 'Conferir', 'Dúvidas nos dados')}
-    </div>
-    <h3 class="sec">Institucional</h3><div class="menu">
-      ${SITE.paginas.filter(p => ['quem-faz-parte', 'nossa-historia', 'fundacao', 'comissao-de-disciplina', 'ouvidoria'].includes(p.id)).map(p => item('#/pagina/' + p.id, p.icone, esc(p.titulo), p.id === 'quem-faz-parte' ? 'Presidência, diretoria e conselhos' : '')).join('')}
-    </div>
+    </details>
     <h3 class="sec">Aparência</h3><div class="card"><div class="small">Cores do app neste aparelho</div>
       <div class="tema-op">${[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao celular']].map(([k, n]) => `<button class="btn ${tema() === k ? 'on' : ''}" data-tema="${k}">${n}</button>`).join('')}</div></div>
     <p class="muted small sec">Conteúdo institucional copiado do site oficial ${SITE.atualizado ? 'em ' + fmtDate(SITE.atualizado) : ''}. Estatísticas calculadas a partir dos jogos publicados.</p>`;

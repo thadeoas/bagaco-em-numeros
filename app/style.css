@@ -1126,3 +1126,15 @@ a[href="#/mais"]:not([data-nav]) { display: inline-block; padding: 4px 6px 4px 0
 .hi-du .club-crest, .hi-cla__t .club-crest { flex: none; }
 /* iPhone: campo com letra menor que 16px faz o Safari aproximar a tela sozinho ao tocar */
 @supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
+
+/* ---------- Menu Mais recolhido e página Instalar ---------- */
+.menu--resto summary { list-style: none; cursor: pointer; }
+.menu--resto summary::-webkit-details-marker { display: none; }
+.menu--resto:not([open]) summary { border-bottom: 0; }
+.menu--resto summary b { transition: transform .15s; }
+.menu--resto[open] summary b { transform: rotate(90deg); }
+.passos summary { font: 700 18px Montserrat, sans-serif; cursor: pointer; }
+.passos ol { margin: 12px 0 0; padding-left: 22px; }
+.passos li { margin: 8px 0; line-height: 1.5; }
+.inst__end { font-weight: 600; margin: 4px 0 12px; overflow-wrap: anywhere; }
+@media (min-width: 761px) { .search__res { left: auto; min-width: 340px; } }

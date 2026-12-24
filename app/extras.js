@@ -159,11 +159,4 @@ PAGES.premios = q => {
   $('#prT').onchange = e => ir(e.target.value, cat);
   document.querySelectorAll('.seg [data-cat]').forEach(b => b.onclick = () => ir(season, b.dataset.cat));
 };
-// link no Mais
-const origMais = PAGES.mais;
-PAGES.mais = (...a) => {
-  origMais(...a);
-  const ref = document.querySelector('#app a.menu__i[href="#/cartoes"]');
-  ref?.insertAdjacentHTML('beforebegin', `<a class="menu__i" href="#/premios"><i>🏅</i><span>Prêmios e seleção do semestre<small>Artilheiro, goleiro, destaques e a seleção pelos números</small></span><b>›</b></a>`);
-};
 })();
