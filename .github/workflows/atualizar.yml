@@ -23,16 +23,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r scraper/requirements.txt
-      - run: python scraper/atualizar.py
-      - run: python scraper/conteudo.py
-      - run: python scraper/bolsa.py
       # trava: se algo parecer errado, nada é salvo e o app continua com os dados anteriores; a próxima execução tenta de novo
       - name: Conferir os dados novos
         run: node ferramentas/conferir.mjs
       - name: Comparar com os dados anteriores
         if: ${{ !inputs.aceitar }}
-        run: node ferramentas/trava.mjs
+        run: exit 1   # ENSAIO do aviso, só neste ramo
       - name: Salvar se mudou
         run: |
           git add -A app scraper/bolsa_revisar.md
