@@ -96,7 +96,7 @@ const AVISOS = [
       ['Master', '46 a 60 anos', [['Anderson R. Chaves', 'Boca'], ['Lino M. Pires', 'Lino'], ['Roberto J. da Silva', 'Januário']]],
       ['Super Master', 'acima de 60 anos', [['Nelson M. Filho', 'Martoni'], ['José R. Abdalla', 'Abdalla'], ['Edson Rivetti', 'Rivetti']]]].map(([c, f, l]) =>
       `<div><b>${c}</b> <span class="muted small">${f}</span>${l.map(([n, a]) => `<div class="tl"><span>${pl(a, n)}</span><span class="muted small">${esc(n)}</span></div>`).join('')}</div>`).join('')}</div>` },
-  { id: 'inscricoes-2027', ic: '📝', titulo: 'Inscrições abertas – Campeonato 2027', data: '2026-11-27', tipo: 'Comunicado',
+  { id: 'inscricoes-2027', ate: '2027', ic: '📝', titulo: 'Inscrições abertas – Campeonato 2027', data: '2026-11-27', tipo: 'Comunicado',
     resumo: 'Quem quiser jogar em 2027 precisa avisar a Diretoria de Esportes.',
     corpo: () => `<p>As inscrições para a temporada de 2027 já começaram, nas categorias <b>Sênior, Master e Super Master</b>. Todo bagaceiro que quiser participar precisa informar a <b>Diretoria de Esportes</b> da sua categoria para garantir o nome na <b>lista de espera</b>.</p>` },
   { id: 'uniformes', ic: '👕', titulo: 'Ação social: venda dos uniformes', data: '2026-11-27', tipo: 'Ação social',
@@ -107,13 +107,17 @@ const AVISOS = [
     corpo: () => `<p>O patrocinador tem:</p><ul><li>banner no site</li><li>divulgação nas redes sociais</li><li>patrocínio na camisa</li><li>backdrop (lona) para as fotos</li><li>faixa no meio do campo</li><li>uma camisa de patrocinador</li><li>logo no Troféu Bagaço</li></ul><p>Fale com os diretores.</p>` },
 ];
 const hoje = B.hoje;
-const ordem = () => { const h = hoje(); const f = AVISOS.filter(a => a.tipo === 'Evento' && a.data >= h).sort((a, b) => a.data.localeCompare(b.data)); return [...f, ...AVISOS.filter(a => !f.includes(a)).sort((a, b) => b.data.localeCompare(a.data))]; };
+// "ate": fica no topo até o primeiro jogo realizado daquele ano. Depois vêm os próximos eventos, os comunicados e, no fim, os eventos que já passaram
+const passou = a => a.tipo === 'Evento' && a.data < hoje();
+const noTopo = a => a.ate && !B.matches.some(m => m.fin && m.season.startsWith(a.ate));
+const ordem = () => { const grupo = a => noTopo(a) ? 0 : passou(a) ? 3 : a.tipo === 'Evento' ? 1 : 2;
+  return [...AVISOS].sort((a, b) => grupo(a) - grupo(b) || (grupo(a) === 1 ? a.data.localeCompare(b.data) : b.data.localeCompare(a.data))); };
 
 PAGES.avisos = q => {
   const sel = q.get('a');
   const l = ordem();
   $('#app').innerHTML = `<div class="hero"><div><div class="muted small"><a href="#/mais">Mais</a> ›</div><h1>📣 Avisos da liga</h1><div class="muted">Comunicados oficiais da Turma do Bagaço, em texto.</div></div></div>
-    ${l.map(a => { const fut = a.tipo === 'Evento' && a.data >= hoje(); return `<details class="card sec aviso" id="av-${a.id}" ${sel === a.id || (!sel && fut) ? 'open' : ''}><summary><span class="aviso__ic">${a.ic}</span><span><b>${esc(a.titulo)}</b><span class="muted small"> · ${esc(a.tipo)}${fut ? ' · ' + (a.data === hoje() ? '<b>hoje</b>' : fmtDate(a.data)) : ''}</span><br><span class="small">${esc(a.resumo)}</span></span></summary><div class="aviso__c">${a.corpo()}</div></details>`; }).join('')}`;
+    ${l.map((a, i) => { const fut = a.tipo === 'Evento' && a.data >= hoje(); return `${passou(a) && !(i && passou(l[i - 1])) ? '<h3 class="sec">Já aconteceu</h3>' : ''}<details class="card sec aviso" id="av-${a.id}" ${sel === a.id || (!sel && fut) ? 'open' : ''}><summary><span class="aviso__ic">${a.ic}</span><span><b>${esc(a.titulo)}</b><span class="muted small"> · ${esc(a.tipo)}${passou(a) ? ' · ' + fmtDate(a.data) : fut ? ' · ' + (a.data === hoje() ? '<b>hoje</b>' : fmtDate(a.data)) : ''}</span><br><span class="small">${esc(a.resumo)}</span></span></summary><div class="aviso__c">${a.corpo()}</div></details>`; }).join('')}`;
   if (sel) document.getElementById('av-' + sel)?.scrollIntoView({ block: 'start' });
 };
 // no Início: chamada para o próximo evento (até 10 dias antes)
@@ -125,5 +129,5 @@ PAGES.home = (...args) => {
   const alvo = document.querySelector('#app .placar');
   if (ev && alvo) alvo.insertAdjacentHTML('beforebegin', `<a class="aviso-faixa" href="#/avisos?a=${ev.id}">${ev.ic} <b>${esc(ev.titulo)}</b> · ${ev.data === h ? 'hoje' : fmtDate(ev.data)} <span>ver detalhes ›</span></a>`);
 };
-B.AVISOS = AVISOS;
+B.AVISOS = AVISOS; B.avisosEmOrdem = ordem;
 })();

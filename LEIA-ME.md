@@ -176,3 +176,12 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Gols de bolsa:** 4 que o robô não reconhecia estão em `manual.js`. A artilharia do Início não conta gol de bolsa, igual à oficial.
 - **Goleiro de bolsa citado só no comentário** aparece na página do jogo, sem entrar na conta de jogos do atleta (`goleiroBolsa` em `app.js`).
 - As diferenças entre a foto da súmula e o site não mudam o app sem o ok do Thadeo. Em 23/12/2026 ele liberou os casos claros: estão em `CARTOES_SUMULA` e `ESCALACOES` (`manual.js`), que o robô não apaga. Por isso esses cartões não batem com a página do site, de propósito. As dúvidas ficam fora do repositório.
+
+## Busca, menu e instalação (24/12/2026)
+
+- **Busca**: acha jogadores e times (um por nome e categoria, abrindo no semestre mais recente).
+- **Jogos por time** (`#/jogos?time=Arsenal`): filtra pelo nome curto do time. Em "Todas as temporadas" soma os semestres.
+- **Mais**: os itens mais usados ficam à vista e o resto em "Ver tudo". Item novo entra direto em `PAGES.mais`, em `site.js`. Nossa História e Fundação abrem pela História do Bagaço.
+- **Instalar no celular** (`#/instalar`, `app/instalar.js`): some do menu quando o app já está instalado.
+- **Avisos**: evento que passou desce sozinho para "Já aconteceu". `ate: '2027'` prende o aviso no topo até o primeiro jogo realizado do ano.
+- **Prévia do link no WhatsApp**: `app/img/capa.jpg` (1200 × 630), com números arredondados para não envelhecer a cada rodada. O WhatsApp guarda a prévia antiga por um tempo.

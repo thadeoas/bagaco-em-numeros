@@ -55,7 +55,7 @@ if (rotas) {
 }
 
 const PRINCIPAIS = ['#/', '#/jogos', '#/tabelas', '#/tabelas?fase=mm', '#/jogadores', '#/goleiros', '#/recordes', '#/campeoes', '#/comparar', '#/premios', '#/noticias', '#/avisos', '#/resumo',
-  '#/sumulas', '#/simulador', '#/conferir', '#/documentos', '#/regras', '#/cartoes', '#/mais', '#/presenca', '#/presenca/exemplo', '#/historia', '#/historia?v=campeoes', '#/historia?v=rivalidades', '#/historia?v=recordes', '#/vestiario', '#/prelecao', '#/diretoria'];
+  '#/sumulas', '#/simulador', '#/conferir', '#/documentos', '#/regras', '#/cartoes', '#/mais', '#/instalar', '#/jogos?time=Arsenal', '#/presenca', '#/presenca/exemplo', '#/historia', '#/historia?v=campeoes', '#/historia?v=rivalidades', '#/historia?v=recordes', '#/vestiario', '#/prelecao', '#/diretoria'];
 const passo = l => completo ? l : l.filter((_, i) => i % Math.ceil(l.length / 40) === 0);
 const mob = await abrir({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const ativos = await mob.evaluate(() => BG.allPlayers());
@@ -80,6 +80,8 @@ for (const r of PRINCIPAIS) await olhar(pc, r, 'computador');
 if (!(await pc.locator('[data-nav]').count())) erro('menu sem itens');
 const alvo = D.P[ativos[0]]; await pc.fill('#q', alvo);
 if (!(await pc.locator('#qres a').count())) erro(`a busca não achou "${alvo}"`);
+const umTime = D.C[D.M.at(-1)[6]][0].split(/ [-–] /)[0]; await pc.fill('#q', umTime);
+if (!(await pc.locator('#qres a[href^="#/clube/"]').count())) erro(`a busca não achou o time "${umTime}"`);
 
 if (fotos) await fotografar();
 

@@ -57,7 +57,7 @@ const linha = () => {
     ${TEMPO.map(([era, itens]) => `<section class="hi-era"><h2>${era}</h2>${itens.map(([q, t, x, f, leg, link]) => `<article class="hi-it${f ? ' hi-it--foto' : ''}">
       <div class="hi-tx"><div class="hi-q">${q}</div><h3>${t}</h3><p>${typeof x === 'function' ? x() : x}</p>${link ? `<p class="small">${link}</p>` : ''}</div>
       ${f ? `<figure><img src="img/historia/${f}.jpg" alt="${esc(leg)}" width="${TAM[f][0]}" height="${TAM[f][1]}" loading="lazy"><figcaption>${leg}</figcaption></figure>` : ''}</article>`).join('')}</section>`).join('')}
-    <p class="muted small sec">Resumo da página <a href="#/pagina/nossa-historia">Nossa História</a> e das galerias do site oficial. ${fora(FOTOS, 'Mais fotos históricas')}</p>`;
+    <p class="muted small sec">Resumo dos textos <a href="#/pagina/nossa-historia">Nossa História</a> e <a href="#/pagina/fundacao">Fundação</a> e das galerias do site oficial. ${fora(FOTOS, 'Mais fotos históricas')}</p>`;
 };
 
 // ---------- Campeões por semestre ----------
@@ -190,7 +190,4 @@ PAGES.historia = q => {
   const b = $('#hiBusca'); if (b) B.escolher(b, p => { location.hash = `#/historia?v=rivalidades&j=${enc(p)}`; });
   $('.hi-abas .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 };
-const origMais = PAGES.mais;
-PAGES.mais = (...a) => { origMais(...a);
-  document.querySelector('#app a.menu__i[href="#/campeoes"]')?.insertAdjacentHTML('beforebegin', '<a class="menu__i" href="#/historia"><i>📜</i><span>História do Bagaço<small>Linha do tempo, campeões, rivalidades e recordes</small></span><b>›</b></a>'); };
 })();
