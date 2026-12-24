@@ -537,7 +537,7 @@ function route() {
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
   const parts = (path || '/').split('/').filter(Boolean).map(dec);
   const name = parts[0] || 'home';
-  const navOf = { instalar: 'mais', historia: 'mais', presenca: 'mais', prelecao: 'mais', vestiario: 'mais', premios: 'mais', conferir: 'mais', avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', eu: 'mais', retrospectiva: 'mais', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
+  const navOf = { erro: 'mais', inscricao: 'mais', instalar: 'mais', historia: 'mais', presenca: 'mais', prelecao: 'mais', vestiario: 'mais', premios: 'mais', conferir: 'mais', avisos: 'mais', resumo: 'mais', sumulas: 'mais', simulador: 'tabelas', jogador: 'jogadores', eu: 'mais', retrospectiva: 'mais', jogo: 'jogos', comparar: 'mais', goleiros: 'mais', clube: 'tabelas', campeoes: 'mais', recordes: 'mais', noticias: 'mais', noticia: 'mais', pagina: 'mais', documentos: 'mais', historico: 'home', regras: 'mais', cartoes: 'mais', diretoria: 'mais' };
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === (navOf[name] || name); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#qres').hidden = true; $('#q').value = '';
   (Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.home)(q, parts);

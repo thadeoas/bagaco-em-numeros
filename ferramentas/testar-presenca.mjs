@@ -35,13 +35,15 @@ const folha = () => {
   };
 };
 const CODIGO = 'teste-1234';
-const ctx = vm.createContext({
+const google = {
   SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: k => abas[k] || null, insertSheet: k => abas[k] = folha() }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => t }) },
   Utilities: { getUuid: () => crypto.randomUUID(), sleep() {}, formatDate: d => d.toISOString().slice(0, 19).replace('T', ' ') },
-});
-vm.runInContext(fs.readFileSync(path.join(RAIZ, 'presenca/planilha.gs'), 'utf8').replace("const CODIGO = 'TROQUE-ESTE-CODIGO'", `const CODIGO = '${CODIGO}'`), ctx);
+};
+const ctx = vm.createContext(google), aberto = vm.createContext({ ...google });   // aberto: a mesma planilha com a inscrição liberada
+const gs = fs.readFileSync(path.join(RAIZ, 'presenca/planilha.gs'), 'utf8').replace("const CODIGO = 'TROQUE-ESTE-CODIGO'", `const CODIGO = '${CODIGO}'`);
+vm.runInContext(gs, ctx);
 const post = c => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(c) } }));
 const get = t => JSON.parse(ctx.doGet({ parameter: { time: t } }));
 
@@ -138,6 +140,26 @@ try {
   // link do coordenador em outro aparelho, no escuro
   const a = await celular(`#/presenca/${id}?chave=${ch}`); await a.waitForSelector('.pr__k'); ok(!a.url().includes('chave'), 'chave continua no endereço');
   await a.evaluate(() => localStorage.setItem('bagaco-tema', 'escuro')); await a.reload(); await a.waitForSelector('.pr__k'); await foto(a, '7-coordenador-escuro');
+
+  // avisar um erro: sabe de que jogo a pessoa veio, guarda uma linha e não deixa ninguém ler a aba
+  const er = await celular('#/jogos'); const jg = await er.getAttribute('a.match-row', 'href'); await er.click('a.match-row'); await er.waitForFunction(() => location.hash.startsWith('#/jogo/')); await er.click('#avisarErro'); await er.waitForSelector('#fErro');
+  ok((await er.textContent('#fErro')).includes('Jogo '), 'o aviso não disse de que jogo é'); await er.fill('[name=texto]', '=HYPERLINK("x") o gol foi do <b>Zé</b>'); cair = true; await er.click('#fErro button'); await er.waitForSelector('.pr__m--e'); cair = false;
+  ok(!abas.erros && (await er.inputValue('[name=texto]')).includes('Zé'), 'erro sem conexão perdeu o texto'); await foto(er, '10-avisar-erro'); await er.click('#fErro button'); await er.waitForFunction(() => /Aviso enviado/.test(document.querySelector('#app').textContent));
+  ok(abas.erros.L.length === 2 && abas.erros.L[1][2] === jg && abas.erros.L[1][3].startsWith('HYPERLINK') && !/[<>]/.test(abas.erros.L[1][3]), 'aviso guardado errado: ' + abas.erros.L[1]);
+  ok(!post({ acao: 'erro', texto: 'oi' }).ok, 'aceitou aviso vazio'); for (let i = 0; i < 120; i++) post({ acao: 'erro', texto: 'aviso repetido' }); ok(abas.erros.L.length === 101, 'limite por dia não funcionou: ' + abas.erros.L.length);
+
+  // inscrição: fechada na planilha e no app; aberta, confere cada campo e mantém a ordem de chegada
+  const boa = { acao: 'inscrever', nome: 'Fulano de Teste', celular: '(11) 90000-0000', nascimento: '1975', categoria: 'Master', posicao: 'Meio', vinculo: 'Nunca joguei no Bagaço', autorizo: true };
+  ok(!post(boa).ok && !abas.inscricoes, 'inscrição fechada aceitou dados'); const fe = await celular('#/inscricao'); ok((await fe.textContent('#app')).includes('ainda não abriu') && !await fe.$('#fInsc'), 'o app mostrou a inscrição antes da hora');
+  ok(!(await fe.goto(base + '#/avisos').then(() => fe.content())).includes('Fazer a inscrição'), 'aviso leva à inscrição fechada');
+  vm.runInContext(gs.replace('const INSCRICAO_ABERTA = false', 'const INSCRICAO_ABERTA = true'), aberto); const pa = c => JSON.parse(aberto.doPost({ postData: { contents: JSON.stringify(c) } }));
+  for (const [k, v] of [['nome', 'Fulano'], ['celular', '1234'], ['nascimento', '2020'], ['nascimento', 'x'], ['categoria', 'Outra'], ['posicao', ''], ['vinculo', undefined], ['autorizo', 'sim']]) ok(!pa({ ...boa, [k]: v }).ok, `inscrição aceitou ${k} = ${v}`);
+  const r1 = pa(boa), r2 = pa({ ...boa, celular: '+55 11 90000-0000' }), r3 = pa({ ...boa, celular: '11900000001' }), li = abas.inscricoes.L.slice(1);
+  ok(r1.ok && JSON.stringify(r1) === JSON.stringify(r2) && r3.ok, 'a resposta mostra que o número já estava na lista'); ok(li.map(l => l[0] + l.at(-1)).join() === '1nova,2repetida,3nova', 'ordem ou repetida errada: ' + li.map(l => l[0] + l.at(-1)));
+  ok(!JSON.stringify([aberto.doGet({ parameter: { time: 'inscricoes' } }), aberto.doGet({ parameter: {} })]).includes('Fulano'), 'a inscrição pode ser lida pelo endereço público');
+  const ix = await celular('#/inscricao/exemplo'); await foto(ix, '11-inscricao'); const linhas = abas.inscricoes.L.length;
+  for (const [k, v] of Object.entries(boa)) if (['nome', 'celular', 'nascimento'].includes(k)) await ix.fill(`[name=${k}]`, v); else if (['categoria', 'posicao', 'vinculo'].includes(k)) await ix.selectOption(`[name=${k}]`, v);
+  await ix.check('[name=autorizo]'); await ix.click('#fInsc button'); await ix.waitForFunction(() => /Fim do exemplo/.test(document.querySelector('#app').textContent)); ok(abas.inscricoes.L.length === linhas, 'o exemplo gravou dados');
 
   // exemplo, sem planilha
   const ex = await celular('#/presenca/exemplo'); await ex.waitForSelector('.pr__k'); await foto(ex, '8-exemplo'); await ex.click('[data-a=ver]'); await ex.click('[data-eu]'); await ex.click('.pr__b--s'); await ex.waitForSelector('.pr__b--s.on');

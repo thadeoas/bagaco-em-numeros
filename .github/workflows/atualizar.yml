@@ -4,9 +4,15 @@ on:
   schedule:
     - cron: "17 2 * * 0,1,3"   # dom, seg e qua às 23h17 de Brasília (véspera)
   workflow_dispatch:            # botão "Run workflow" para rodar na hora
+    inputs:
+      aceitar:
+        description: "Aceitar mudança grande (só depois de conferir no site)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  issues: write                 # aviso quando a trava barra os dados
 
 jobs:
   atualizar:
@@ -21,6 +27,12 @@ jobs:
       - run: python scraper/atualizar.py
       - run: python scraper/conteudo.py
       - run: python scraper/bolsa.py
+      # trava: se algo parecer errado, nada é salvo e o app continua com os dados anteriores; a próxima execução tenta de novo
+      - name: Conferir os dados novos
+        run: node ferramentas/conferir.mjs
+      - name: Comparar com os dados anteriores
+        if: ${{ !inputs.aceitar }}
+        run: node ferramentas/trava.mjs
       - name: Salvar se mudou
         run: |
           git add -A app scraper/bolsa_revisar.md
@@ -30,3 +42,21 @@ jobs:
           git commit -m "Dados atualizados até $(grep -o '"updated":"[0-9-]*"' app/data.js | cut -d'"' -f4)"
           git pull --rebase origin main   # alguém pode ter publicado enquanto o robô lia o site
           git push
+      # um aviso só por vez: o GitHub manda e-mail ao responsável; quando os dados voltam ao normal, o aviso fecha sozinho
+      - name: Avisar
+        if: ${{ always() && !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FALHOU: ${{ failure() }}
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITULO="Atualização dos dados parada"
+          N=$(gh issue list --state open --author "app/github-actions" --json number,title --jq "map(select(.title == \"$TITULO\"))[0].number // empty")
+          if [ "$FALHOU" = "true" ]; then
+            if [ -z "$N" ]; then
+              gh issue create --title "$TITULO" --assignee "${{ github.repository_owner }}" --body "O robô não conseguiu ler o site ou a conferência barrou os dados novos. O app continua no ar com os dados anteriores e o robô tenta de novo na próxima vez. O motivo está em $EXECUCAO"
+            fi
+          elif [ -n "$N" ]; then
+            gh issue close "$N" --comment "Os dados voltaram a atualizar: $EXECUCAO"
+          fi

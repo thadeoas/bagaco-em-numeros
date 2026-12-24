@@ -243,5 +243,5 @@ PAGES.mais = (...a) => {
   origMais(...a); if (!PLANILHA) return;
   document.querySelector('#app .hero')?.insertAdjacentHTML('afterend', '<div class="menu sec"><a class="menu__i" href="#/presenca"><i>✋</i><span>Presença<small>Confirmar se vou jogar e ver a lista do time</small></span><b>›</b></a></div>');
 };
-B.presenca = { nomesColados, textoLista, elencoDoApp, timesDoApp };
+B.presenca = { ligada: !!PLANILHA, pedir, nomesColados, textoLista, elencoDoApp, timesDoApp };
 })();

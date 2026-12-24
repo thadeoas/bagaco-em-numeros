@@ -1,10 +1,10 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem internet.
 // Sempre tenta a rede primeiro, assim os dados novos aparecem assim que publicados.
-const CACHE = 'bagaco-v121';
+const CACHE = 'bagaco-v122';
 const ESPERA = 6000;   // sinal ruim no campo: depois disso, abre com o que está guardado no aparelho
 let fraco = 0;         // hora em que a rede demorou demais: por 30 s os outros arquivos quase não esperam
 // sem repetir arquivo na lista: addAll falha inteiro com um item repetido e o app fica sem o modo offline
-const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manual.js', './conteudo.js', './site.js', './posicoes.js', './diretoria.js', './simulador.js', './sumulas.js', './avisos.js', './instalar.js', './extras.js', './final-fifa.js', './perfil.js', './presenca.js', './historia.js', './historia.css', './rostos.js', './img/logo-topo.webp', './fontes/montserrat.woff2', './fontes/roboto.woff2', './manifest.json', './icon-192.png'];
+const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manual.js', './conteudo.js', './site.js', './posicoes.js', './diretoria.js', './simulador.js', './sumulas.js', './avisos.js', './instalar.js', './extras.js', './final-fifa.js', './perfil.js', './presenca.js', './formularios.js', './historia.js', './historia.css', './rostos.js', './img/logo-topo.webp', './fontes/montserrat.woff2', './fontes/roboto.woff2', './manifest.json', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
