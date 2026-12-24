@@ -62,7 +62,15 @@ function ligar(codigo) {
       try {
         const d = JSON.parse(await e.target.files[0].text()); if (d.tipo !== 'bagaco-diretoria') throw 0;
         const novo = JSON.parse(d.dados[K] || '{}'), meu = JSON.parse(localStorage.getItem(K) || '{}');
-        localStorage.setItem(K, JSON.stringify(juntar(meu, novo))); location.reload();
+        // versão final de outra pessoa passa a valer: pergunta antes, e a montagem deste aparelho fica em Versões
+        let guardar = null;
+        if (obj(novo.final) && !meu.final && obj(meu.times) && Object.keys(meu.times).length) {
+          if (confirm('Este arquivo tem uma versão final fechada. Usar os times dela?\n\nOs seus times ficam guardados em Versões, em 3. Times, com o nome "Minha montagem".')) guardar = JSON.parse(JSON.stringify(meu.times));
+          else delete novo.final;
+        }
+        const tudo = juntar(meu, novo), quando = new Date().toISOString();
+        if (guardar) for (const [cat, x] of Object.entries(guardar)) if (Array.isArray(x?.t)) ((tudo.versoes ||= {})[cat] ||= []).push({ n: 'Minha montagem', quando, autor: tudo.eu || '', t: x.t, s: x.s || [], fix: {} });
+        localStorage.setItem(K, JSON.stringify(tudo)); location.reload();
       } catch (x) { alert('Esse arquivo não é o dos ajustes da Diretoria.'); }
     };
   };
