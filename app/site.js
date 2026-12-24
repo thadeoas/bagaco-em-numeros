@@ -230,6 +230,7 @@ PAGES.mais = () => {
       ${item('#/historia', '📜', 'História do Bagaço', 'Fundação, linha do tempo, rivais e recordes')}
       ${item('#/noticias', '📰', 'Notícias', SITE.noticias[0] ? 'Última: ' + esc(SITE.noticias[0].titulo) : '')}
       ${pags(['galeria-de-fotos', 'quem-faz-parte'])}
+      ${item('#/diretoria', '🔒', 'Área da Diretoria', 'Montagem dos times de 2027, com senha')}
     </div>
     ${B.instalado?.() ? '' : `<div class="menu sec">${item('#/instalar', '📲', 'Instalar no celular', 'Passo a passo para iPhone e Android')}</div>`}
     <details class="menu sec menu--resto"><summary class="menu__i"><i>➕</i><span>Ver tudo<small>Súmulas, simulador, documentos, ouvidoria e mais</small></span><b>›</b></summary>
