@@ -217,7 +217,8 @@ PAGES.conferir = () => {
   const bloco = (t, sub, itens) => `<div class="card sec"><h2>${t} <span class="muted">(${itens.length})</span></h2>${sub ? `<p class="muted small">${sub}</p>` : ''}${itens.length ? `<ul class="conf">${itens.join('')}</ul>` : '<p class="muted small">Nada para conferir. ✅</p>'}</div>`;
   const total = DUVIDAS.length + raros.length + dSem.length + dFora.length + semAutor.length + semGol.length + aMais.length;
   $('#app').innerHTML = `<div class="muted small"><a href="#/mais">Mais</a> ›</div><div class="hero"><div><h1>🔎 Conferir</h1>
-    <div class="muted">${total} pontos em dúvida nas súmulas e nos dados do site. Quem souber a resposta manda para o Thadeo, que corrige no app.</div></div></div>
+    <div class="muted">${total} pontos em dúvida nas súmulas e nos dados do site. Quem souber a resposta avisa, e a correção entra no app depois de conferida.</div></div></div>
+    <p><a class="btn on" href="#/erro?de=conferir">Sei uma resposta</a></p>
     ${bloco('Nomes em dúvida', 'Casos que só quem conhece a turma resolve.', DUVIDAS.map(([t, n, q]) => `<li><b>${esc(n)}</b> <span class="pill">${t === 'arb' ? 'arbitragem' : 'atleta'}</span><br><span class="small">${esc(q)}</span></li>`))}
     ${bloco('Árbitros que só aparecem uma vez', 'Pode ser nome lido errado na foto ou apelido diferente de alguém que já apita.', raros.map(a => `<li><b>${esc(a.n)}</b><br>${mlink(a.ms[0])}</li>`))}
     ${bloco('Destaque fora da escalação', 'O destaque escrito na súmula não aparece na escalação publicada no site.', dFora.map(([m, p]) => `<li>${plink(p)}<br>${mlink(m)}</li>`))}

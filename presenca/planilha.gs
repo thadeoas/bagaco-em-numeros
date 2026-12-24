@@ -1,6 +1,8 @@
 /**
- * Bagaço em Números – presença por link.
+ * Bagaço em Números – presença por link, avisos de erro e inscrição.
  * Guarda os times, o próximo jogo de cada um e quem confirmou. O jogador responde sem login.
+ * Guarda também, em abas próprias, os avisos de erro mandados pelo app e as inscrições (só com INSCRICAO_ABERTA).
+ * Avisos e inscrições só entram: nenhum pedido do app consegue ler essas duas abas.
  *
  * Como instalar (uma vez só):
  * 1. Crie uma planilha Google vazia (ex.: "Bagaço – Presença").
@@ -15,9 +17,15 @@
  * Quem tem o link de um time vê a lista e responde. Só quem tem a chave do coordenador muda jogo e elenco.
  */
 const CODIGO = 'TROQUE-ESTE-CODIGO';
+// As inscrições pedem dados pessoais (nome, celular, ano de nascimento). Só trocar para true depois do ok da Diretoria,
+// e então Implantar > Gerenciar implantações > editar > Nova versão. A planilha não deve ser compartilhada por link.
+const INSCRICAO_ABERTA = false;
+const LIMITE_DIA = { erros: 100, inscricoes: 150 };   // contra abuso: o endereço é público
 const ABAS = {
   times: ['time', 'chave', 'dados', 'quando'],
   respostas: ['time', 'jogo', 'data', 'jogador', 'nome', 'resposta', 'quem marcou', 'quando'],
+  erros: ['quando', 'tela', 'endereço', 'o que está errado', 'quem avisou', 'situação'],
+  inscricoes: ['ordem', 'quando', 'nome', 'apelido', 'celular', 'nascimento (ano)', 'categoria', 'posição', 'vínculo', 'indicado por', 'observação', 'autorizou o uso dos dados', 'situação'],
 };
 const TEXTO = { s: 'vai', n: 'não vai', t: 'não sabe' };
 
@@ -78,7 +86,37 @@ function doPost(e) {
   try { return resposta_(agir_(c)); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 
+// linha nova no fim da aba, até o limite do dia
+function anotar_(nome, coluna, fazer) {
+  const sh = aba_(nome), l = sh.getDataRange().getValues().slice(1), dia = agora_().slice(0, 10);
+  if (l.filter(x => String(x[coluna]).slice(0, 10) === dia).length >= LIMITE_DIA[nome]) return { ok: false, erro: 'muitos envios hoje, tente amanhã' };
+  gravar_(sh, sh.getLastRow() + 1, fazer(l));
+  return { ok: true };
+}
+function erro_(c) {
+  const texto = limpo_(c.texto, 600);
+  if (texto.length < 5) return { ok: false, erro: 'conte o que está errado' };
+  return anotar_('erros', 0, () => [agora_(), limpo_(c.tela, 120), limpo_(c.rota, 200), texto, limpo_(c.quem, 40), 'novo']);
+}
+const OPCOES = {
+  categoria: ['Sênior', 'Master', 'Super Master'], posicao: ['Goleiro', 'Defesa', 'Meio', 'Ataque'],
+  vinculo: ['Jogo ou joguei em 2026', 'Já fui do Bagaço e quero voltar', 'Nunca joguei no Bagaço'],
+};
+function inscrever_(c) {
+  if (!INSCRICAO_ABERTA) return { ok: false, erro: 'as inscrições pelo app não estão abertas' };
+  const nome = limpo_(c.nome, 80), cel = String(c.celular || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''), ano = Number(c.nascimento), hoje = Number(agora_().slice(0, 4));
+  if (nome.split(' ').length < 2) return { ok: false, erro: 'escreva o nome completo' };
+  if (!/^[1-9]\d{9,10}$/.test(cel)) return { ok: false, erro: 'confira o celular, com DDD' };
+  if (!(ano >= hoje - 95 && ano <= hoje - 18)) return { ok: false, erro: 'confira o ano de nascimento' };
+  for (const k in OPCOES) if (OPCOES[k].indexOf(c[k]) < 0) return { ok: false, erro: 'falta escolher uma opção' };
+  if (c.autorizo !== true) return { ok: false, erro: 'falta autorizar o uso dos dados' };
+  // mandou duas vezes: entra marcado, sem apagar a primeira (vale a ordem dela) e sem contar a quem envia que o número já existe
+  return anotar_('inscricoes', 1, l => [String(l.length + 1), agora_(), nome, limpo_(c.apelido, 40), cel, String(ano), c.categoria, c.posicao, c.vinculo, limpo_(c.indicado, 60), limpo_(c.obs, 300), 'sim', l.some(x => x[4] === cel) ? 'repetida' : 'nova']);
+}
+
 function agir_(c) {
+  if (c.acao === 'erro') return erro_(c);
+  if (c.acao === 'inscrever') return inscrever_(c);
   if (c.acao === 'criar') {
     if (CODIGO === 'TROQUE-ESTE-CODIGO') return { ok: false, erro: 'falta trocar o CODIGO na planilha' };
     if (String(c.codigo || '').trim() !== CODIGO) { Utilities.sleep(1500); return { ok: false, erro: 'código errado' }; }
