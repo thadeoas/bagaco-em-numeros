@@ -52,7 +52,8 @@ jobs:
           EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           TITULO="Atualização dos dados parada"
-          N=$(gh issue list --state open --author "app/github-actions" --json number,title --jq "map(select(.title == \"$TITULO\"))[0].number // empty")
+          # a lista direta, e não a busca do GitHub, que demora a mostrar um aviso novo
+          N=$(gh api "repos/$GH_REPO/issues?state=open&per_page=100" --jq "map(select(.title == \"$TITULO\" and .user.login == \"github-actions[bot]\"))[0].number // empty")
           if [ "$SITUACAO" != "success" ]; then
             if [ -z "$N" ]; then
               gh issue create --title "$TITULO" --assignee "${{ github.repository_owner }}" --body "O robô não conseguiu ler o site ou a conferência barrou os dados novos. O app continua no ar com os dados anteriores e o robô tenta de novo na próxima vez. O motivo está em $EXECUCAO"
