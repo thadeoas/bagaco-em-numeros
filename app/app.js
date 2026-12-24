@@ -388,8 +388,11 @@ function pageMatches(q) {
   const noFiltro = matches.filter(filterFn(cat, season)), nomes = [...new Set(noFiltro.flatMap(m => [curto(cname(m.home)), curto(cname(m.away))]))].sort((a, b) => a.localeCompare(b));
   const time = nomes.includes(q.get('time')) ? q.get('time') : '', fora = !time && q.get('time');   // trocou de semestre e o time não jogou: mostra todos e avisa
   const ms = noFiltro.filter(m => !time || curto(cname(m.home)) === time || curto(cname(m.away)) === time).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  // os totais do app (Início, História) contam só jogo com placar: aqui o que falta aparece separado, para os números baterem
+  const nFeitos = ms.filter(m => m.fin).length, nSem = ms.filter(m => !m.fin && m.date < hoje()).length, nVem = ms.length - nFeitos - nSem;
+  const conta = [nFeitos || !ms.length ? `${nFeitos} ${nFeitos === 1 ? 'jogo' : 'jogos'}${nSem + nVem ? ' com placar' : ''}` : '', nSem ? `${nSem} sem placar no site` : '', nVem ? `${nVem} a jogar` : ''].filter(Boolean).join(', ');
   const selTime = `<select id="ftime" aria-label="Time"><option value="">Todos os times</option>${nomes.map(n => `<option ${n === time ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${ms.length} ${ms.length === 1 ? 'jogo' : 'jogos'}${time ? ', ' + esc(time) : ''}</div></div>${filtersHTML(cat, season, selTime)}</div>
+  $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${conta}${time ? ' · ' + esc(time) : ''}</div></div>${filtersHTML(cat, season, selTime)}</div>
     ${fora ? `<p class="muted sec" role="status">${esc(fora)} não tem jogos neste filtro. Mostrando todos os times.</p>` : ''}
     ${(() => { const dias = []; for (const m of ms) { const d = dias[dias.length - 1]; if (d && d.date === m.date) d.ms.push(m); else dias.push({ date: m.date, ms: [m] }); }
       return dias.map(d => `<section class="dia"><h2 class="dia__t">${esc(diaExtenso(d.date))}</h2><div class="card">${d.ms.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}</div></section>`).join('') || '<div class="empty">Nenhum jogo nesse filtro. Troque a categoria ou o semestre.</div>'; })()}`;
