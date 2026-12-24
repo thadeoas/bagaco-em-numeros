@@ -110,7 +110,7 @@ PAGES.mais = (...a) => {
 
 if (suporta()) {
   // toque na notificação com o app já aberto
-  navigator.serviceWorker.addEventListener('message', e => { const u = e.data?.abrir; if (u && u.startsWith(location.origin + location.pathname)) location.hash = new URL(u).hash; });
+  navigator.serviceWorker.addEventListener('message', e => { const u = e.data?.abrir; if (u && u.startsWith(new URL('./', location.href).href)) location.hash = new URL(u).hash; });
   // o navegador às vezes troca o endereço de entrega sozinho: ao abrir o app, manda o novo
   const eu = ler();
   if (eu && ligada() && Notification.permission === 'granted') navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (!s || s.endpoint !== eu.fim) return ligar(eu.times); }).catch(() => {});

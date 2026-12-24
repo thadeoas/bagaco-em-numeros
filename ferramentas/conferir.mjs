@@ -67,7 +67,7 @@ const SEGREDOS = [[/script\.google\.com\/macros\/s\/[\w-]{20,}/, 'endereço da p
 for (const f of arquivos) { const c = path.join(RAIZ, f); if (!fs.existsSync(c)) continue; const t = fs.readFileSync(c, 'utf8'); for (const [re, nome] of SEGREDOS) if (re.test(t)) erro(`${nome} dentro de ${f}`); }
 
 // nota de atleta não pode voltar ao app público (decisão do Thadeo, 23/12/2026); a ferramenta da Diretoria fica fora do repositório
-for (const f of fs.readdirSync(APP).filter(f => f.endsWith('.js'))) if (/NOTAS_COORD|saldoAjustado|notaAuto|notaNumeros|B\.impacto|BAGACO_PART/.test(ler(f))) erro(`nota de atleta dentro de app/${f}: não publicar`);
+for (const f of arquivos.filter(f => f.startsWith('app/') && fs.existsSync(path.join(RAIZ, f)))) if (/NOTAS_COORD|saldoAjustado|notaAuto|notaNumeros|B\.impacto|BAGACO_PART/.test(fs.readFileSync(path.join(RAIZ, f), 'utf8'))) erro(`nota de atleta dentro de ${f}: não publicar`);
 
 // a versão da Diretoria só pode estar aqui cifrada (ferramentas/cofre.mjs), em qualquer pasta, e a senha nunca
 const cofre = fs.readFileSync(path.join(APP, 'diretoria.bin'));

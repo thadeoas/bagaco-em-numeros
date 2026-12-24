@@ -89,6 +89,7 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 - **Senha**: 7 palavras sorteadas, guardadas só na pasta particular. O arquivo cifrado é público e aceita tentativas sem limite, então nunca usar senha inventada por pessoa. Nunca escrever a senha no repositório, em PR ou em conversa.
 - **Trocar a senha**: trocar as palavras no arquivo da senha, rodar o `cofre.mjs` e publicar. Quem tinha a antiga deixa de entrar no app, mas ela ainda abre o `diretoria.bin` antigo, que fica no histórico do GitHub.
 - **O que a senha não cobre**: as notas dadas por cada diretor ficam no aparelho dele (e na planilha, se for ligada), não no `diretoria.bin`. As versões de antes de 23/12/2026, sem senha, seguem no histórico do repositório. `OCULTAR_ATLETAS` não mexe no `diretoria.bin`.
+- **Versão final fechada**: vale em todas as abas (Mesa, Draft, Atletas e Times). Só "Reabrir para mudanças" libera os times. Trancar fecha também as outras abas do navegador.
 - Teste: `node ferramentas/testar-diretoria.mjs [ARQUIVO_DA_SENHA]`.
 
 ## Atleta que pede para sair do app (23/12/2026)
@@ -189,7 +190,7 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 ## Busca, menu e instalação (24/12/2026)
 
 - **Busca**: acha jogadores e times (um por nome e categoria, abrindo no semestre mais recente).
-- **Jogos por time** (`#/jogos?time=Arsenal`): filtra pelo nome curto do time. Em "Todas as temporadas" soma os semestres.
+- **Jogos por time** (`#/jogos?time=Arsenal`): filtra pelo nome curto do time. Em "Todas as temporadas" soma os semestres. No endereço isso é `t=todas`; sem `t`, abre o semestre atual.
 - **Mais**: os itens mais usados ficam à vista e o resto em "Ver tudo". Item novo entra direto em `PAGES.mais`, em `site.js`. Nossa História e Fundação abrem pela História do Bagaço.
 - **Instalar no celular** (`#/instalar`, `app/instalar.js`): some do menu quando o app já está instalado.
 - **Avisos**: evento que passou desce sozinho para "Já aconteceu". `ate: '2027'` prende o aviso no topo até o primeiro jogo realizado do ano.
@@ -208,7 +209,7 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Caminho**: `ferramentas/notificacoes.mjs` roda no `publicar.yml`, depois da conferência e do `ocultar.mjs`, e escreve `notificacoes.json` só na cópia que vai ao ar. De hora em hora, das 8h às 21h, `presenca/avisos.gs` (no mesmo Apps Script da presença) lê esse arquivo e acorda os aparelhos inscritos. O toque vai sem texto; o `sw.js` lê o mesmo arquivo e monta a notificação.
 - **Onde ficam os aparelhos**: na aba "aparelhos" da planilha, só com o endereço de entrega e os times. A chave de assinatura nasce no Apps Script (Propriedades do script) e nunca vem para o repositório.
 - **Para ligar**: instalar a planilha com `presenca/avisos.gs` junto, executar `ligarNotificacoes` uma vez no editor e autorizar, pôr o endereço em `PLANILHA` (`app/presenca.js`) e trocar `LIGADA` para `true` em `app/notificacoes.js`. Enquanto estiver `false`, só o exemplo funciona e o item não aparece no Mais. Para parar os envios: `desligarNotificacoes`.
-- **Correções**: placar corrigido depois não gera outra notificação. Resultado que faltava na rodada gera.
+- **Correções**: placar corrigido depois não gera outra notificação. Resultado que faltava na rodada gera. Jogo que muda de horário depois do aviso gera outro (o horário faz parte da chave).
 - **iPhone**: só com o app instalado na tela de início e iOS 16.4 ou mais novo.
 - **Virada do semestre**: quem escolheu um time que acabou volta a receber de todos os jogos, e a tela pede o time novo.
 - Teste: `node ferramentas/testar-notificacoes.mjs`. A entrega em aparelho de verdade só dá para conferir depois de ligar.

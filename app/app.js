@@ -193,8 +193,9 @@ function barChart(items, { a, b, la, lb }) {
 const filtersHTML = (cat, season, extra = '') => `<div class="filters">
   <select id="fcat" aria-label="Categoria"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
   <select id="fsea" aria-label="Temporada"><option value="">Todas as temporadas</option>${seasons.map(s => `<option value="${esc(s)}" ${s === season ? 'selected' : ''}>${esc(semLabel(s))}</option>`).join('')}</select>${extra}</div>`;
-const bindFilters = (base) => {
-  const go = () => { const p = new URLSearchParams(); if ($('#fcat').value) p.set('cat', $('#fcat').value); if ($('#fsea').value) p.set('t', $('#fsea').value); if ($('#ftime')?.value) p.set('time', $('#ftime').value); location.hash = base + (p.toString() ? '?' + p : ''); };
+// 'todas': nas páginas que abrem no semestre atual, "Todas as temporadas" precisa ir no endereço
+const bindFilters = (base, todas = '') => {
+  const go = () => { const p = new URLSearchParams(); if ($('#fcat').value) p.set('cat', $('#fcat').value); const t = $('#fsea').value || todas; if (t) p.set('t', t); if ($('#ftime')?.value) p.set('time', $('#ftime').value); location.hash = base + (p.toString() ? '?' + p : ''); };
   $('#fcat').onchange = go; $('#fsea').onchange = go; if ($('#ftime')) $('#ftime').onchange = go;
 };
 
@@ -356,7 +357,7 @@ function pagePlayer(p) {
     </div>
     <div class="card sec"><h2>Todos os jogos (${log.length})</h2><div id="tlog"></div></div>`;
 
-  const gCol = isGK ? { k: 'gs', h: 'Sofridos', n: 1 } : { k: 'g', h: 'Gols', n: 1 };
+  const gCol = isGK ? { k: 'gs', h: 'Sofridos', n: 1, f: r => r.jg ? r.gs : '–', sv: r => r.jg ? r.gs : -1 } : { k: 'g', h: 'Gols', n: 1 };
   table([
     { k: 'label', h: 'Temporada', f: r => esc(semLabel(r.label)), sv: r => r.label }, { k: 'j', h: 'J', n: 1 }, gCol,
     { k: 'v', h: 'V', n: 1 }, { k: 'e', h: 'E', n: 1 }, { k: 'd', h: 'D', n: 1 },
@@ -382,16 +383,17 @@ function pagePlayer(p) {
 }
 
 function pageMatches(q) {
-  const cat = q.get('cat') || '', season = q.get('t') || seasons[0];
+  const cat = q.get('cat') || '', season = q.get('t') === 'todas' ? '' : seasons.includes(q.get('t')) ? q.get('t') : seasons[0];
   // time pelo nome: em "Todas as temporadas" junta os semestres, que têm ids diferentes
   const noFiltro = matches.filter(filterFn(cat, season)), nomes = [...new Set(noFiltro.flatMap(m => [curto(cname(m.home)), curto(cname(m.away))]))].sort((a, b) => a.localeCompare(b));
-  const time = nomes.includes(q.get('time')) ? q.get('time') : '';   // trocou de semestre e o time não jogou: mostra todos
+  const time = nomes.includes(q.get('time')) ? q.get('time') : '', fora = !time && q.get('time');   // trocou de semestre e o time não jogou: mostra todos e avisa
   const ms = noFiltro.filter(m => !time || curto(cname(m.home)) === time || curto(cname(m.away)) === time).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   const selTime = `<select id="ftime" aria-label="Time"><option value="">Todos os times</option>${nomes.map(n => `<option ${n === time ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${ms.length} ${ms.length === 1 ? 'jogo' : 'jogos'}${time ? ' do ' + esc(time) : ''}</div></div>${filtersHTML(cat, season, selTime)}</div>
+  $('#app').innerHTML = `<div class="hero"><div><h1>Jogos</h1><div class="muted">${ms.length} ${ms.length === 1 ? 'jogo' : 'jogos'}${time ? ', ' + esc(time) : ''}</div></div>${filtersHTML(cat, season, selTime)}</div>
+    ${fora ? `<p class="muted sec" role="status">${esc(fora)} não tem jogos neste filtro. Mostrando todos os times.</p>` : ''}
     ${(() => { const dias = []; for (const m of ms) { const d = dias[dias.length - 1]; if (d && d.date === m.date) d.ms.push(m); else dias.push({ date: m.date, ms: [m] }); }
       return dias.map(d => `<section class="dia"><h2 class="dia__t">${esc(diaExtenso(d.date))}</h2><div class="card">${d.ms.sort((a, b) => a.time.localeCompare(b.time)).map(m => matchRow(m, { soHora: 1 })).join('')}</div></section>`).join('') || '<div class="empty">Nenhum jogo nesse filtro. Troque a categoria ou o semestre.</div>'; })()}`;
-  bindFilters('#/jogos');
+  bindFilters('#/jogos', 'todas');
 }
 
 // Goleiro de bolsa que o site só citou no comentário ("CIDÃO GOLEIRO JOGOU PARA O ARSENAL"), quando a escalação está sem goleiro.
@@ -497,7 +499,7 @@ function pageCompare(q) {
 }
 
 // ---------- Busca ----------
-const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f'´`’]/g, '').toLowerCase();
 const index = allPlayers().map(p => ({ p, k: norm(pname(p)) }));
 // times: um por nome e categoria, abrindo no semestre mais recente (nomes iguais têm ids diferentes a cada campeonato)
 const times = (() => {

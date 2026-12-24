@@ -12,7 +12,7 @@
  */
 const APP_NOTIF = 'https://thadeoas.github.io/bagaco-em-numeros/';
 ABAS.aparelhos = ['endereço', 'times', 'quando'];
-const MAX_APARELHOS = 3000;
+const MAX_APARELHOS = 3000, NOVOS_POR_DIA = 400;   // o endereço é público: ninguém enche a lista de uma vez
 // só os serviços de notificação dos navegadores: o script nunca chama outro endereço
 const ENTREGA = /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)+push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com)\/[\w\-.~:\/?=&%+]{10,900}$/;
 
@@ -43,6 +43,7 @@ function agirNotif_(c) {
   const sh = aba_('aparelhos'), l = sh.getDataRange().getValues(), i = l.findIndex((x, k) => k && x[0] === fim);
   if (c.acao === 'desavisar') { if (i > 0) sh.deleteRow(i + 1); return { ok: true }; }
   if (i < 0 && l.length > MAX_APARELHOS) return { ok: false, erro: 'a lista de aparelhos está cheia' };
+  if (i < 0 && l.filter(x => String(x[2]).slice(0, 10) === agora_().slice(0, 10)).length >= NOVOS_POR_DIA) return { ok: false, erro: 'muitos aparelhos novos hoje, tente amanhã' };
   const times = (Array.isArray(c.times) ? c.times : []).filter(t => /^[\p{L}\p{N}-]{1,80}$/u.test(t)).slice(0, 6);
   gravar_(sh, i > 0 ? i + 1 : l.length + 1, [fim, times.join(' '), agora_()]);
   return { ok: true };

@@ -1,11 +1,19 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem internet.
 // Sempre tenta a rede primeiro, assim os dados novos aparecem assim que publicados.
-const CACHE = 'bagaco-v125';
+const CACHE = 'bagaco-v126';
 const ESPERA = 6000;   // sinal ruim no campo: depois disso, abre com o que está guardado no aparelho
 let fraco = 0;         // hora em que a rede demorou demais: por 30 s os outros arquivos quase não esperam
 // sem repetir arquivo na lista: addAll falha inteiro com um item repetido e o app fica sem o modo offline
 const FILES = ['./', './index.html', './style.css', './app.js', './features.js', './data.js', './manual.js', './conteudo.js', './site.js', './posicoes.js', './diretoria.js', './simulador.js', './sumulas.js', './avisos.js', './instalar.js', './extras.js', './final-fifa.js', './perfil.js', './presenca.js', './notificacoes.js', './formularios.js', './imagens.js', './historia.js', './historia.css', './rostos.js', './img/logo-topo.webp', './fontes/montserrat.woff2', './fontes/roboto.woff2', './manifest.json', './icon-192.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).catch(() => {})); self.skipWaiting(); });
+// só troca de versão com tudo baixado: se a rede cair no meio, a versão guardada continua valendo e o navegador tenta de novo depois
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+  // quem já abriu a Área da Diretoria continua abrindo sem internet
+  const cofre = await caches.match('./diretoria.bin');
+  if (cofre) await c.add(new Request('./diretoria.bin', { cache: 'reload' })).catch(() => c.put('./diretoria.bin', cofre));
+  await self.skipWaiting();
+})()));
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'bagaco-notif').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;

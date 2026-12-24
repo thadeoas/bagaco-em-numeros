@@ -204,12 +204,13 @@ PAGES.regras = () => {
   <h2>Formato</h2><p>1º e 2º turnos todos contra todos. No 3º turno, duas chaves de três times. Semifinais: 1º × 4º e 2º × 3º do 3º turno, e <strong>o 1º e o 2º jogam pelo empate</strong>. Final e disputa de 3º lugar sem vantagem: empate vai para os pênaltis.</p>
   <h2>Cartões</h2><p><strong>5 amarelos</strong> acumulados = suspensão na rodada seguinte. Os amarelos <strong>zeram antes da semifinal</strong> (quem levou o 5º amarelo na última rodada do turno cumpre na semi). <strong>Vermelho</strong> = suspensão automática na rodada seguinte, <strong>nas duas categorias</strong>, mais o que a Comissão de Disciplina decidir. 5º amarelo e vermelho no mesmo jogo são <strong>2 jogos</strong>. Vermelhos nunca zeram, e a suspensão não cumprida passa para o campeonato seguinte. O controle de cartões é separado por categoria.</p>
   <h2>W.O.</h2><p>Tolerância de 15 minutos. Quem não comparece perde por 0 × 1 e ainda perde 3 pontos no turno; o gol do 1 × 0 vai para o goleiro do time presente.</p>
-  <h2>Como o app calcula</h2><p>Suspensos e pendurados usam os cartões publicados nas súmulas do site. O app não sabe as penas extras da Comissão de Disciplina: quem foi expulso continua na lista, com a pena a confirmar, até voltar a jogar. O que não foi cumprido passa para o campeonato seguinte, e o nome fica na lista até ele voltar a jogar ou por mais dois campeonatos. O app supõe que, depois do 5º amarelo, a contagem recomeça. A tabela do 3º turno já inclui o bônus. Quando não há 3º turno, o bônus entra no 2º, que define os quatro semifinalistas. A aba Geral soma só os resultados, sem bônus, por isso pode diferir da oficial.</p>
+  <h2>Como o app calcula</h2><p>Suspensos e pendurados usam os cartões publicados nas súmulas do site. O app não sabe as penas extras da Comissão de Disciplina: quem foi expulso continua na lista, com a pena a confirmar, até voltar a jogar ou, se já cumpriu a automática, até o fim do campeonato. O que não foi cumprido passa para o campeonato seguinte, e o nome fica na lista até ele voltar a jogar ou por mais dois campeonatos. O app supõe que, depois do 5º amarelo, a contagem recomeça. A tabela do 3º turno já inclui o bônus. Quando não há 3º turno, o bônus entra no 2º, que define os quatro semifinalistas. A aba Geral soma só os resultados, sem bônus, por isso pode diferir da oficial.</p>
   ${reg ? `<p><a href="${esc(reg.url)}" target="_blank" rel="noopener">Abrir o regulamento completo (PDF) ↗</a></p>` : ''}</article>`;
 };
 
 // ---------- Mais ----------
 const tema = () => { try { return localStorage.getItem('bagaco-tema') || 'claro'; } catch (e) { return 'claro'; } };
+let tudoAberto = false;   // quem abre um item de "Ver tudo" e volta encontra a lista como deixou
 PAGES.mais = () => {
   const item = (href, ic, t, sub = '') => `<a class="menu__i" href="${href}"><i>${ic}</i><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><b>›</b></a>`;
   const nh = SITE.noticias.filter(ehHomenagem).length;
@@ -233,7 +234,7 @@ PAGES.mais = () => {
       ${item('#/diretoria', '🔒', 'Área da Diretoria', 'Montagem dos times de 2027, com senha')}
     </div>
     ${B.instalado?.() ? '' : `<div class="menu sec">${item('#/instalar', '📲', 'Instalar no celular', 'Passo a passo para iPhone e Android')}</div>`}
-    <details class="menu sec menu--resto"><summary class="menu__i"><i>➕</i><span>Ver tudo<small>Súmulas, simulador, documentos, ouvidoria e mais</small></span><b>›</b></summary>
+    <details class="menu sec menu--resto" ${tudoAberto ? 'open' : ''}><summary class="menu__i"><i>➕</i><span>Ver tudo<small>Súmulas, simulador, documentos, ouvidoria e mais</small></span><b>›</b></summary>
       ${item('#/sumulas', '📋', 'Súmulas: destaques e árbitros', 'Quem mais foi destaque e quem apita')}
       ${item('#/simulador', '🔮', 'Simulador: e se…?', 'Quem classifica conforme os resultados que faltam')}
       ${item('#/documentos', '📂', 'Documentos oficiais', 'Regulamento e estatuto em PDF')}
@@ -244,6 +245,7 @@ PAGES.mais = () => {
     <h3 class="sec">Aparência</h3><div class="card"><div class="small">Cores do app neste aparelho</div>
       <div class="tema-op">${[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao celular']].map(([k, n]) => `<button class="btn ${tema() === k ? 'on' : ''}" data-tema="${k}">${n}</button>`).join('')}</div></div>
     <p class="muted small sec">Conteúdo institucional copiado do site oficial ${SITE.atualizado ? 'em ' + fmtDate(SITE.atualizado) : ''}. Estatísticas calculadas a partir dos jogos publicados.</p>`;
+  $('.menu--resto').ontoggle = e => { tudoAberto = e.target.open; };
   document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
     try { localStorage.setItem('bagaco-tema', b.dataset.tema); } catch (e) {}
     const r = document.documentElement; if (b.dataset.tema === 'claro') r.setAttribute('data-theme', 'light'); else if (b.dataset.tema === 'escuro') r.setAttribute('data-theme', 'dark'); else r.removeAttribute('data-theme');
