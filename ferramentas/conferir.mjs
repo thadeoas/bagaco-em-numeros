@@ -69,6 +69,12 @@ for (const f of arquivos) { const c = path.join(RAIZ, f); if (!fs.existsSync(c))
 // nota de atleta não pode voltar ao app público (decisão do Thadeo, 23/12/2026); a ferramenta da Diretoria fica fora do repositório
 for (const f of fs.readdirSync(APP).filter(f => f.endsWith('.js'))) if (/NOTAS_COORD|saldoAjustado|notaAuto|notaNumeros|B\.impacto|BAGACO_PART/.test(ler(f))) erro(`nota de atleta dentro de app/${f}: não publicar`);
 
+// a versão da Diretoria só pode estar aqui cifrada (ferramentas/cofre.mjs), em qualquer pasta, e a senha nunca
+const cofre = fs.readFileSync(path.join(APP, 'diretoria.bin'));
+if (cofre.subarray(0, 4).toString() !== 'BGC1' || cofre.length < 1000 || /BAGACO|function|const /.test(cofre.toString('latin1'))) erro('app/diretoria.bin não está cifrado: não publicar');
+for (const f of arquivos) { const c = path.join(RAIZ, f); if (fs.existsSync(c) && !f.startsWith('ferramentas/') && !f.startsWith('app/') && /function saldoAjustado|NOTAS_COORD\s*=|BAGACO_PART\s*=/.test(fs.readFileSync(c, 'utf8'))) erro(`código com nota de atleta em ${f}: não publicar`); }
+for (const f of execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: RAIZ, encoding: 'utf8' }).split('\n')) if (/senha-da-diretoria/i.test(f)) erro(`arquivo da senha dentro do repositório: ${f}`);
+
 // ---- Arquivos do app ----
 const html = ler('index.html'), sw = ler('sw.js');
 const usados = [...html.matchAll(/<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map(x => x[1] || x[2]).filter(u => !/^https?:/.test(u)).map(u => u.split('?')[0]);

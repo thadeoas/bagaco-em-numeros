@@ -59,7 +59,7 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 ## Estado em 04/12/2026 (para quem abrir uma sessão nova)
 
 - **Repositório**: github.com/thadeoas/bagaco-em-numeros, publicado em https://thadeoas.github.io/bagaco-em-numeros/ (GitHub Pages). A cada mudança, trocar o nome do cache em `app/sw.js` (`bagaco-vNN`).
-- **Arquivos do app**: `app.js`, `features.js`, `site.js`, `conteudo.js`, `diretoria.js` (aviso de que a área saiu), `simulador.js`, `sumulas.js` (destaques, árbitros, resumo da rodada), `avisos.js` (Avisos da liga), `manual.js` (correções e leituras das súmulas), `posicoes.js`.
+- **Arquivos do app**: `app.js`, `features.js`, `site.js`, `conteudo.js`, `diretoria.js` (tela da senha da Diretoria) e `diretoria.bin` (a ferramenta, cifrada), `simulador.js`, `sumulas.js` (destaques, árbitros, resumo da rodada), `avisos.js` (Avisos da liga), `manual.js` (correções e leituras das súmulas), `posicoes.js`.
 - **Súmulas**: as leituras ficam em `app/manual.js`, em `D.SU` (jogo → [destaque escrito, lado h/a, id do jogador, árbitro, [assistentes]]). **Todas as súmulas em foto do site estão lidas** (489 jogos, de fev/2024 até 28/11/2026). Antes de fev/2024 o site não tem foto de súmula (só bandeiras e escudos), então não há o que ler. Daqui para frente, só as rodadas novas: ler a foto de cada jogo e acrescentar em `D.SU` (bloco do 2º sem 2026 ou um bloco novo). Sempre `git pull --rebase` antes de publicar.
 - **Arbitragem escalada**: `D.ESC` em `manual.js` (preencher a cada rodada a partir da arte da liga).
 - **Pendências de nomes**: "Maurinho" (árbitro) ainda sem saber se é Mauricinho ou Mauro; "Rodrigo" e "Rodrigão" separados.
@@ -80,7 +80,16 @@ index.html, app.js, features.js e style.css. O artefato também tem data.js (dad
 
 - Decisão do Thadeo: nenhuma nota de atleta no app publicado até existir uma senha. O endereço `#/diretoria` abria para qualquer pessoa.
 - Saíram: Distribuição 2027 (`diretoria.js` agora só mostra um aviso), Vestiário, Preleção, `impacto.js`, a resposta de quem joga em 2027 e as notas do "Modo FIFA", que virou "Time em campo".
-- A ferramenta completa continua existindo fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta: o repositório é público e o `conferir.mjs` reprova.
+- O código legível da ferramenta fica fora deste repositório, na pasta particular do projeto (`diretoria/`). Não trazer de volta sem cifrar: o repositório é público e o `conferir.mjs` reprova. Desde 24/12/2026 a Distribuição 2027 está no app com senha (seção seguinte). Vestiário e Preleção seguem fora.
+
+## Área da Diretoria com senha (24/12/2026)
+
+- **Onde**: Mais → Área da Diretoria (`#/diretoria`). `app/diretoria.js` só tem a tela da senha; a ferramenta vai cifrada em `app/diretoria.bin` (AES-GCM, chave tirada da senha por PBKDF2 com 1 milhão de voltas). Sem a senha o arquivo não abre, nem para quem baixa o repositório.
+- **Mudou a ferramenta**: editar em `diretoria/arquivos/` na pasta particular, rodar `node ferramentas/cofre.mjs /mnt/project-files/diretoria/arquivos /mnt/project-files/diretoria/senha-da-diretoria.txt`, subir o cache do `sw.js` e publicar. Rodada nova não exige nada: os números vêm do `data.js`.
+- **Senha**: 7 palavras sorteadas, guardadas só na pasta particular. O arquivo cifrado é público e aceita tentativas sem limite, então nunca usar senha inventada por pessoa. Nunca escrever a senha no repositório, em PR ou em conversa.
+- **Trocar a senha**: trocar as palavras no arquivo da senha, rodar o `cofre.mjs` e publicar. Quem tinha a antiga deixa de entrar no app, mas ela ainda abre o `diretoria.bin` antigo, que fica no histórico do GitHub.
+- **O que a senha não cobre**: as notas dadas por cada diretor ficam no aparelho dele (e na planilha, se for ligada), não no `diretoria.bin`. As versões de antes de 23/12/2026, sem senha, seguem no histórico do repositório. `OCULTAR_ATLETAS` não mexe no `diretoria.bin`.
+- Teste: `node ferramentas/testar-diretoria.mjs [ARQUIVO_DA_SENHA]`.
 
 ## Atleta que pede para sair do app (23/12/2026)
 
