@@ -212,3 +212,8 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **iPhone**: só com o app instalado na tela de início e iOS 16.4 ou mais novo.
 - **Virada do semestre**: quem escolheu um time que acabou volta a receber de todos os jogos, e a tela pede o time novo.
 - Teste: `node ferramentas/testar-notificacoes.mjs`. A entrega em aparelho de verdade só dá para conferir depois de ligar.
+
+## Imagens para o WhatsApp (24/12/2026)
+
+- `app/imagens.js`: imagem da rodada em `#/resumo` e cartão do time em `#/time/<clube>?t=<semestre>` (botão na página do clube). O cartão é por semestre, porque os elencos mudam. Gol de bolsa não conta no artilheiro do time. Rodada com até 6 jogos cabe com os autores; acima disso os nomes saem sozinhos.
+- Cada tela põe o próprio nome no título da página (função `route`, a partir do `h1`).
