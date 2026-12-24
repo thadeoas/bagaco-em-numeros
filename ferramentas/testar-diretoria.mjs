@@ -34,6 +34,11 @@ const recarrega = async p => { await p.reload(); await p.waitForFunction(() => w
   await p.setInputFiles('#dirArq', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ tipo: 'bagaco-diretoria', dados: { [K]: '{"eu":"Outro","notas":{"Outro":{"x":3}}}' } })) });
   await p.waitForFunction(k => /Outro/.test(localStorage.getItem(k)), K); await p.waitForSelector('#dentro');
   ok(await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); return d.eu === 'Teste' && d.notas.Outro.x === 3; }, K), 'trazer arquivo não juntou certo');
+  // versão final de outra pessoa: entra, e a montagem deste aparelho fica guardada em Versões
+  await p.evaluate(k => localStorage.setItem(k, '{"eu":"Teste","times":{"Master":{"t":[["a"],["b"]],"s":[]}}}'), K);
+  await p.setInputFiles('#dirArq', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ tipo: 'bagaco-diretoria', dados: { [K]: '{"final":{"times":{"Master":{"t":[["b"],["a"]],"s":[]}}}}' } })) });
+  await p.waitForFunction(k => /final/.test(localStorage.getItem(k)), K); await p.waitForSelector('#dirArq', { state: 'attached' });
+  ok(await p.evaluate(k => { const v = JSON.parse(localStorage.getItem(k)).versoes?.Master?.[0]; return v?.n === 'Minha montagem' && v.t[0][0] === 'a'; }, K), 'a final do arquivo apagou a montagem deste aparelho');
   await p.click('#dirApagar'); await p.waitForSelector('#dirSenha');
   ok(!(await p.evaluate(k => localStorage.getItem(k), K)), 'apagar não limpou o aparelho');
   // senha trocada: a chave guardada deixa de servir e a tela pede a nova
@@ -56,6 +61,13 @@ if (arq) {
       ok(!r.vazio, `${nome}: aba ${a} vazia`); ok(!r.ruim, `${nome}: texto quebrado na aba ${a}: ${r.ruim}`); ok(r.sobra <= 1, `${nome}: aba ${a} passa ${r.sobra}px da tela`);
       ok(await p.locator('#dirFim').count() === 1, `${nome}: aba ${a} sem o botão de trancar`); if (/^(nota|times)$/.test(a)) await foto(a);
     }
+    // versão final fechada: nem a Mesa nem Atletas mudam os times; reaberta, muda
+    const times = () => p.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).times), K);
+    const mover = async () => { await ir(p, '#/diretoria?aba=mesa&cat=Master'); if (!(await p.locator('[data-mpara]').count())) await p.locator('.mesa__col [data-mp]').first().click(); await p.locator('[data-mpara]').nth(1).click(); };
+    await ir(p, '#/diretoria?aba=times'); await p.click('#fechar'); const antes = await times();
+    await mover(); ok(await times() === antes, `${nome}: a Mesa mudou a versão final fechada`);
+    await ir(p, '#/diretoria?aba=atletas&cat=Master'); await p.locator('[data-tirar]').first().click(); ok(await times() === antes, `${nome}: tirar atleta mudou a versão final fechada`);
+    await ir(p, '#/diretoria?aba=times'); await p.click('#reabrir'); await mover(); ok(await times() !== antes, `${nome}: reaberta, a Mesa devia mudar os times`);
     await ir(p, '#/'); await ir(p, '#/diretoria'); await recarrega(p); ok(await p.locator('#dirFim').count(), `${nome}: pediu a senha de novo`);
     await p.locator('#dirFim').scrollIntoViewIfNeeded(); await foto('fim'); await p.context().close();
   }
