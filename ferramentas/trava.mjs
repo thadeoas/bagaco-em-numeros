@@ -19,7 +19,10 @@ const barra = (l, max, texto) => { if (l.length > max) erros.push(`${l.length} $
 const novos = Object.fromEntries(N.BAGACO.M.map(r => [r[0], jogo(r)]));
 const feitos = A.BAGACO.M.map(jogo).filter(m => m.feito), pares = feitos.map(m => [m, novos[m.id]]).filter(([, n]) => n);
 const autores = m => m.ev.filter(e => 'GPO'.includes(e[0]) && e[2]).length;
-barra(feitos.filter(m => !novos[m.id]).map(m => m.id), 0, 'jogos já realizados sumiram');
+// o site pode corrigir a data de um jogo e trocar o endereço dele: mesmo placar e mesmos times por perto não é perda
+const chegou = N.BAGACO.M.map(jogo).filter(n => n.feito && !A.BAGACO.M.some(r => r[0] === n.id));
+const mudou = m => chegou.some(n => ['cat', 'casa', 'fora', 'gc', 'gf'].every(k => n[k] === m[k]) && Math.abs(new Date(n.data) - new Date(m.data)) <= 45 * 864e5);
+barra(feitos.filter(m => !novos[m.id] && !mudou(m)).map(m => m.id), 0, 'jogos já realizados sumiram');
 barra(pares.filter(([, n]) => !n.feito).map(([m]) => m.id), 0, 'jogos perderam o placar');
 barra(pares.filter(([m, n]) => n.feito && (m.gc !== n.gc || m.gf !== n.gf)).map(([m]) => m.id), 5, 'placares antigos mudaram de uma vez');   // correção do site vem de um em um
 barra(pares.filter(([m, n]) => (m.escC.length > 4 && !n.escC.length) || (m.escF.length > 4 && !n.escF.length)).map(([m]) => m.id), 1, 'jogos perderam a escalação');

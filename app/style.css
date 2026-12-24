@@ -223,7 +223,7 @@ h2 { font-size: 18px; } h3 { font-size: 15px; }
 .menu__i:hover { background: var(--bg); }
 .menu__i i { font-style: normal; font-size: 20px; width: 28px; text-align: center; }
 .menu__i span { flex: 1; font-weight: 600; min-width: 0; }
-.menu__i small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu__i small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .menu__i b { color: var(--muted); font-weight: 400; }
 h3.sec { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
 .rich { line-height: 1.6; }
@@ -488,7 +488,7 @@ th { text-transform: none; letter-spacing: 0; font-size: 12px; }
 .apres__bar i { position: absolute; inset: 0 auto 0 0; background: #2d62c4; border-radius: 6px 4px 4px 6px; }
 .apres__bar b { position: absolute; right: 6px; top: 1px; font-size: 12.5px; }
 @media print {
-  .top, .nav, .foot, .hero, .nuvem, .filters .btn, .painel { display: none !important; }
+  .top, .nav, .foot, .hero, .nuvem, .filters .btn, .painel, #dirFim { display: none !important; }
   body { background: #fff; } .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
   .apres__liga { break-before: page; }
 }
@@ -824,7 +824,7 @@ h1 .apito { color: var(--brand); }
 .mesa__col.alvo { border-color: #efbf39; box-shadow: 0 0 0 3px rgba(239,191,57,.45); }
 .mesa__col--sobra { background: transparent; border-style: dashed; }
 .mesa__ch { display: flex; align-items: center; gap: 6px; font: 700 14px Montserrat, sans-serif; }
-.mesa__ch b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mesa__ch b { flex: 1; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
 .mesa__f { font: 800 18px Montserrat, sans-serif; padding: 1px 7px; border-radius: 7px; background: var(--bg); }
 .mesa__f--ok { color: var(--win); } .mesa__f--meio { color: #b98500; } .mesa__f--ruim { color: var(--loss); }
 .mesa__regua { position: relative; height: 8px; margin: 8px 2px 6px; border-radius: 4px; background: linear-gradient(90deg, rgba(196,64,47,.25), rgba(233,177,0,.25) 30%, rgba(31,138,76,.3) 42% 58%, rgba(233,177,0,.25) 70%, rgba(196,64,47,.25)); }
@@ -881,6 +881,8 @@ h1 .apito { color: var(--brand); }
 .draft__dica { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
 .mesa__col--sug { border-color: #efbf39; box-shadow: 0 0 0 2px rgba(239,191,57,.5); }
 .mesa__sugt { font: 700 12px Montserrat, sans-serif; color: #8a6a00; background: rgba(239,191,57,.2); border-radius: 6px; padding: 3px 6px; margin-bottom: 6px; text-align: center; }
+:root[data-theme="dark"] .mesa__sugt { color: #f4d27a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mesa__sugt { color: #f4d27a; } }
 .mesa__grade--draft { grid-template-columns: repeat(5, minmax(190px, 1fr)); }
 .mesa--tv .draft__j { font-size: 16px; } .mesa--tv .draft__ov { font-size: 20px; }
 @media (max-width: 760px) { .mesa__grade--draft { grid-template-columns: repeat(5, 78vw); } .draft__lista { grid-template-columns: 1fr; max-height: 46vh; overflow: auto; } }

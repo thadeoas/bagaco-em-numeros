@@ -91,12 +91,13 @@ const nomes = (l, extra = () => '') => l.map(j => `<li>${esc(j.n)}${j.g ? ' <spa
 PAGES.presenca = (q, parts) => {
   clearInterval(relogio); const minha = ++vez, id = parts[1];
   if (!id) return inicio();
-  if (q.get('chave')) { guardar(id, { chave: q.get('chave') }); history.replaceState(null, '', '#/presenca/' + enc(id)); }
+  const daUrl = q.get('chave');   // se o aparelho não guarda, a chave vale enquanto a tela está aberta e fica no endereço
+  if (daUrl && guardar(id, { chave: daUrl })) { history.replaceState(null, '', '#/presenca/' + enc(id)); }
   const v = { id, e: null, msg: '', ocupado: false, verJogador: false, trocar: false, abertos: new Set(), digitando: false };
   const vale = () => minha === vez && naTela();
-  const chave = () => id === EX ? 'exemplo' : meus()[id]?.chave;
+  const chave = () => id === EX ? 'exemplo' : meus()[id]?.chave || daUrl;
   const eu = () => {
-    const t = v.e.time.jogadores, s = meus()[id]?.eu; if (s) return t.find(j => j.i === s);
+    const t = v.e.time.jogadores, s = meus()[id]?.eu || v.eu; if (s) return t.find(j => j.i === s);
     const p = B.eu?.(); return p && !chave() ? t.find(j => j.p === p) : null;
   };
   const receber = r => {
@@ -184,7 +185,7 @@ PAGES.presenca = (q, parts) => {
     }; });
     app.onclick = ev => {
       const b = ev.target.closest('button'); if (!b || !app.contains(b) || !naTela()) return; const d = b.dataset, t = v.e?.time;
-      if (d.eu) { if (!guardar(id, { eu: d.eu })) v.msg = 'Este aparelho não guarda a escolha.'; v.trocar = false; v.msg = ''; pintar(); }
+      if (d.eu) { v.eu = d.eu; v.trocar = false; v.falha = false; v.msg = guardar(id, { eu: d.eu }) ? '' : 'Este aparelho não guarda a escolha. Na próxima vez, toque no seu nome de novo.'; pintar(); }
       else if (d.j) responder(d.j, v.e.respostas[d.j] === d.r ? '' : d.r);
       else if (d.r) responder(eu().i, d.r);
       else if (d.g) elenco(t.jogadores.map(j => { if (j.i !== d.g) return j; const { g, ...r } = j; return g ? r : { ...r, g: 1 }; }));

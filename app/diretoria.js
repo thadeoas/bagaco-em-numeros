@@ -34,20 +34,25 @@ const chaveDe = async (senha, sal) => crypto.subtle.deriveKey({ name: 'PBKDF2', 
   await crypto.subtle.importKey('raw', new TextEncoder().encode(limpa(senha)), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
 const decifrar = async (b, chave) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(20, INI) }, chave, b.slice(INI)));
 
+// trancar vale para as outras abas abertas do app
+const TRANCA = 'bagaco-diretoria-trancar';
+const fecharAbas = () => { try { localStorage.setItem(TRANCA, String(Date.now())); localStorage.removeItem(TRANCA); } catch (e) {} };
+
 function ligar(codigo) {
+  window.addEventListener('storage', e => { if (e.key === TRANCA && e.newValue) location.reload(); });
   (0, eval)(codigo);   // troca PAGES.diretoria pela ferramenta de verdade
   const dentro = PAGES.diretoria;
   PAGES.diretoria = q => {
     dentro(q);
     if ($('#dirFim')) return;
     $('#app').insertAdjacentHTML('beforeend', `<div class="card sec small" id="dirFim"><b>Este aparelho</b>
-      <p class="muted">Trancar pede a senha de novo e mantém o que você fez aqui. Em aparelho emprestado, use "Trancar e apagar".</p>
+      <p class="muted">Trancar pede a senha de novo e mantém o que você fez aqui, mas as notas continuam guardadas neste aparelho, sem proteção. Em aparelho emprestado, use "Trancar e apagar".</p>
       <div class="filters"><button type="button" class="btn" id="dirTrancar">🔒 Trancar</button><button type="button" class="btn" id="dirApagar">Trancar e apagar deste aparelho</button><button type="button" class="btn" id="dirSalvar">Salvar meu arquivo</button><label class="btn" for="dirArq">Trazer arquivo</label><input type="file" id="dirArq" accept=".json" class="so-leitor"></div>
       <p class="muted">O arquivo tem as notas que você deu. Mande só para quem é da Diretoria.</p></div>`);
-    $('#dirTrancar').onclick = async () => { await apagarChave(); location.reload(); };
+    $('#dirTrancar').onclick = async () => { await apagarChave(); fecharAbas(); location.reload(); };
     $('#dirApagar').onclick = async () => {
       if (!confirm('Apagar deste aparelho as notas e os times? O que não foi salvo em arquivo ou na planilha se perde.')) return;
-      await apagarChave(); try { LIMPAR.forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload();
+      await apagarChave(); try { LIMPAR.forEach(k => localStorage.removeItem(k)); } catch (e) {} fecharAbas(); location.reload();
     };
     $('#dirSalvar').onclick = () => {
       const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ tipo: 'bagaco-diretoria', data: new Date().toISOString(), dados: { [K]: localStorage.getItem(K) || '{}' } })], { type: 'application/json' }));
@@ -78,6 +83,7 @@ function pedirSenha() {
     <button class="btn on" id="dirEntrar">Entrar</button>
     <p id="dirMsg" role="alert"></p></form>`;
   $('#dirVer').onchange = e => { $('#dirSenha').type = e.target.checked ? 'text' : 'password'; };
+  $('#dirSenha').oninput = () => { $('#dirMsg').textContent = ''; };
   $('#dirForm').onsubmit = async e => {
     e.preventDefault();
     const senha = $('#dirSenha').value, guardar = $('#dirGuardar').checked, bt = $('#dirEntrar'), diz = t => { const m = $('#dirMsg'); if (m) m.textContent = t; };

@@ -22,14 +22,15 @@ const ISCA = '<input name="site" class="isca" tabindex="-1" autocomplete="off" a
 
 // ---------- Avisar um erro ----------
 // o link do rodapé leva junto a tela em que a pessoa está
-$('#avisarErro').addEventListener('click', e => { if (!location.hash.startsWith('#/erro')) e.currentTarget.href = '#/erro?de=' + encodeURIComponent(location.hash.replace(/^#\/?/, '')); });
+let daqui = {};
+$('#avisarErro').addEventListener('click', e => { if (!location.hash.startsWith('#/erro')) daqui = { rota: location.hash, nome: document.title.split(' | ')[0] }; if (!location.hash.startsWith('#/erro')) e.currentTarget.href = '#/erro?de=' + encodeURIComponent(location.hash.replace(/^#\/?/, '')); });
 const NOMES = { '': 'Início', jogos: 'Jogos', tabelas: 'Tabelas', jogadores: 'Jogadores', campeoes: 'Campeões', recordes: 'Recordes', goleiros: 'Goleiros', cartoes: 'Suspensos e pendurados', premios: 'Prêmios', historia: 'História do Bagaço', conferir: 'Conferir', avisos: 'Avisos da liga', sumulas: 'Súmulas', eu: 'Meu perfil', noticias: 'Notícias', regras: 'Regras', comparar: 'Comparar', retrospectiva: 'Retrospectiva' };
 function telaDe(hash) {
   const [nome = '', id] = hash.replace(/^#\//, '').split('?')[0].split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
   if (nome === 'jogo' && byId[id]) { const m = byId[id]; return `Jogo ${cname(m.home)} ${m.fin ? `${m.hs} × ${m.as}` : '×'} ${cname(m.away)}, ${m.cat}, ${fmtDate(m.date)}`; }
   if (nome === 'jogador' && B.D.P[id]) return 'Jogador ' + pname(id);
   if (nome === 'clube' && B.D.C[id]) return `Time ${cname(id)}, ${B.D.C[id][1]}`;
-  return NOMES[nome] || 'Outra tela';
+  return NOMES[nome] || (daqui.rota === hash && daqui.nome) || 'Outra tela';
 }
 PAGES.erro = q => {
   const de = '#/' + (q.get('de') || ''), tela = telaDe(de);
@@ -42,6 +43,8 @@ PAGES.erro = q => {
       <p class="muted small">${ligada ? 'O aviso vai para quem cuida do app.' : 'O WhatsApp abre com o texto pronto. Escolha o Thadeo na lista de contatos e envie.'} A correção entra depois de conferida com a súmula ou com a Diretoria.</p>
     </form></div>`;
   const f = $('#fErro'), dados = () => ({ texto: f.texto.value.trim(), quem: f.quem.value.trim() });
+  // só espaços não vale: o minlength do navegador conta espaço
+  f.texto.oninput = () => f.texto.setCustomValidity(f.texto.value.trim().length < 5 ? 'Conte o que está errado.' : '');
   if (ligada) return aoEnviar(f, () => pedir('', { acao: 'erro', tela, rota: de, ...dados() }), () => pronto('Aviso enviado', 'Obrigado! A correção entra depois de conferida.', de));
   f.onsubmit = ev => {
     ev.preventDefault(); const d = dados(), t = `*Erro no Bagaço em Números*\n${tela}\n\n${d.texto}${d.quem ? `\n\n${d.quem}` : ''}\n\n${location.origin + location.pathname + de}`;

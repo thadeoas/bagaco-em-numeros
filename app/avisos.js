@@ -36,11 +36,11 @@ const finalCorpo = () => {
   const contar = (t, filtro) => { const c = {}; for (const m of ms) { if (m.home !== t && m.away !== t) continue; for (const [p, lado] of filtro(m)) if (p && (lado === 'h') === (m.home === t)) c[p] = (c[p] || 0) + 1; } return Object.entries(c).sort((x, y) => y[1] - x[1]).slice(0, 3); };
   const gols = t => contar(t, m => (m.ev || []).filter(e => e[0] === 'G' || e[0] === 'P').map(e => [e[2], e[1]]));
   const dest = t => contar(t, m => SU[m.id] && SU[m.id][2] ? [[SU[m.id][2], SU[m.id][1]]] : []);
-  const lista = (l, un) => l.length ? l.map(([p, n]) => `${plink(p)} <span class="muted">${n} ${un}${n > 1 ? 's' : ''}</span>`).join('<br>') : '<span class="muted">–</span>';
+  const lista = (l, un) => l.length ? l.map(([p, n]) => `${plink(p)} <span class="muted">${n} ${n > 1 ? un[1] : un[0]}</span>`).join('<br>') : '<span class="muted">–</span>';
   const lado = t => { const c = camp(t); return `<div class="fin-t"><div class="fin-esc">${badge(t)}</div><b>${esc(cname(t))}</b>
       <div class="muted small">${c.v}V ${c.e}E ${c.d}D · ${c.gp} gols pró, ${c.gc} contra</div>
-      <div class="fin-l"><div class="muted small">Artilheiros no semestre</div>${lista(gols(t), 'gol')}</div>
-      <div class="fin-l"><div class="muted small">Destaques nas súmulas</div>${lista(dest(t), 'vez')}</div></div>`; };
+      <div class="fin-l"><div class="muted small">Artilheiros no semestre</div>${lista(gols(t), ['gol', 'gols'])}</div>
+      <div class="fin-l"><div class="muted small">Destaques nas súmulas</div>${lista(dest(t), ['vez', 'vezes'])}</div></div>`; };
   const bloco = f => {
     const conf = ms.filter(m => [m.home, m.away].includes(f.a) && [m.home, m.away].includes(f.b));
     const jf = matches.find(m => !m.fin && [m.home, m.away].includes(f.a) && [m.home, m.away].includes(f.b) && /fina/i.test(m.comp));

@@ -48,7 +48,7 @@ function resposta_(o) { return ContentService.createTextOutput(JSON.stringify(o)
 function agora_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd HH:mm:ss'); }
 function sorteio_(n) { return Utilities.getUuid().replace(/-/g, '').slice(0, n); }
 // texto curto e sem começar com sinal de fórmula
-function limpo_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, max).trim(); }
+function limpo_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[\s=+\-@']+/, '').slice(0, max).trim(); }
 
 function achar_(id) {
   if (!id) return null;
@@ -83,6 +83,8 @@ function doGet(e) {
 
 function doPost(e) {
   let c; try { c = JSON.parse(e.postData.contents); } catch (x) { return resposta_({ ok: false, erro: 'pedido inválido' }); }
+  // a espera contra quem tenta adivinhar o código fica fora da fila: não segura a resposta dos jogadores
+  if (c && c.acao === 'criar' && CODIGO !== 'TROQUE-ESTE-CODIGO' && String(c.codigo || '').trim() !== CODIGO) { Utilities.sleep(1500); return resposta_({ ok: false, erro: 'código errado' }); }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return resposta_({ ok: false, erro: 'muita gente respondendo agora, tente de novo' });
   try { return resposta_(agir_(c)); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
@@ -122,7 +124,7 @@ function agir_(c) {
   if (c.acao === 'inscrever') return inscrever_(c);
   if (c.acao === 'criar') {
     if (CODIGO === 'TROQUE-ESTE-CODIGO') return { ok: false, erro: 'falta trocar o CODIGO na planilha' };
-    if (String(c.codigo || '').trim() !== CODIGO) { Utilities.sleep(1500); return { ok: false, erro: 'código errado' }; }
+    if (String(c.codigo || '').trim() !== CODIGO) return { ok: false, erro: 'código errado' };
     const nome = limpo_(c.nome, 40), jogadores = elenco_(c.jogadores);
     if (!nome) return { ok: false, erro: 'falta o nome do time' };
     const sh = aba_('times'), t = { sh, linha: sh.getLastRow() + 1, id: sorteio_(10), chave: sorteio_(24), d: { nome, jogadores, jogo: null, aberta: false } };

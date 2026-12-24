@@ -119,9 +119,11 @@ function selecao(P, jogosTime, T) {
   for (const g of Object.keys(VAGAS)) for (const cap of [3, 99]) while (esc[g].length < VAGAS[g]) {
     const p = ord.find(x => !usados.has(x.p) && (porClube[x.c] || 0) < cap && (g === 'zag' || g === 'lat' ? ['zag', 'lat'].includes(x.grupo) : true)); if (!p) break; poe(p, g);
   }
-  const gols = P.filter(p => p.gkj >= 4).sort((a, b) => a.gs / a.gkj - b.gs / b.gkj || b.gkj - a.gkj);
+  const gols = P.filter(p => p.gkj >= minimoGol(T)).sort((a, b) => a.gs / a.gkj - b.gs / b.gkj || b.gkj - a.gkj);
   return { gol: gols.slice(0, 1), def: [esc.lat[0], ...esc.zag, esc.lat[1]].filter(Boolean), meio: esc.meio, ata: esc.ata };
 }
+// o mesmo mínimo vale para o goleiro menos vazado e para o da Seleção
+const minimoGol = T => Math.max(4, Math.ceil(0.4 * Math.max(0, ...T.map(t => t.j))));
 const chip = (p, info) => p ? `<a class="sel__p" href="#/jogador/${encodeURIComponent(p.p)}">${badge(p.c)}<b>${esc(B.pcurto(p.p))}</b><small>${info(p)}</small></a>` : '';
 PAGES.premios = q => {
   const season = seasons.includes(q.get('t')) ? q.get('t') : seasons.find(s => fin.some(m => m.season === s));   // antes da 1ª rodada, o último com jogos
@@ -131,7 +133,7 @@ PAGES.premios = q => {
   const jogosTime = Object.fromEntries(T.map(t => [t.c, t.j]));
   const encerrado = season !== seasons[0] || (B.champions || []).some(r => r.season === season && r.cat === cat && r.match && isFinal(r.match.comp));
   const top = (arr, f, info, n = 3) => arr.slice().sort(f).slice(0, n).map((p, i) => `<div class="pm__l">${['🥇', '🥈', '🥉'][i]} ${plink(p.p)} <span class="muted small">${esc(B.curto(cname(p.c)))}</span> <b>${info(p)}</b></div>`).join('') || '<div class="muted small">—</div>';
-  const minGk = Math.max(4, Math.ceil(0.4 * Math.max(0, ...T.map(t => t.j))));
+  const minGk = minimoGol(T);
   const disc = T.map(t => ({ ...t, pts: (t.y + 3 * t.r) / t.j })).sort((a, b) => a.pts - b.pts);
   const s = selecao(P, jogosTime, T);
   const card = (ic, t, corpo, sub = '') => `<div class="card pm"><h3>${ic} ${t}</h3>${sub ? `<div class="muted small">${sub}</div>` : ''}${corpo}</div>`;
@@ -154,7 +156,7 @@ PAGES.premios = q => {
         <div class="sel__r">${s.def.map(p => chip(p, p => `saldo ${p.pm > 0 ? '+' : ''}${p.pm} em ${p.j} jogos`)).join('')}</div>
         <div class="sel__r">${s.gol.map(p => chip(p, p => `${dec(p.gs, p.gkj)} sofridos/jogo`)).join('')}</div>
       </div>
-      <p class="muted small">Escolhida pelos números, só com quem jogou pelo menos metade dos jogos do time: saldo de gols do time com ele em campo (também comparado com a média do próprio time), gols por jogo e destaques nas súmulas, comparados com quem joga na mesma linha. No máximo 3 por clube. Goleiro: menos gols sofridos por jogo. Posições pela lista da Diretoria ou pelas escalações.</p></div>`;
+      <p class="muted small">Escolhida pelos números, na linha só com quem jogou pelo menos metade dos jogos do time: saldo de gols do time com ele em campo (também comparado com a média do próprio time), gols por jogo e destaques nas súmulas, comparados com quem joga na mesma linha. No máximo 3 por clube. Goleiro: menos gols sofridos por jogo, com pelo menos ${minGk} jogos no gol. Posições pela lista da Diretoria ou pelas escalações.</p></div>`;
   const ir = (t, c) => location.hash = `#/premios?t=${encodeURIComponent(t)}&cat=${encodeURIComponent(c)}`;
   $('#prT').onchange = e => ir(e.target.value, cat);
   document.querySelectorAll('.seg [data-cat]').forEach(b => b.onclick = () => ir(season, b.dataset.cat));

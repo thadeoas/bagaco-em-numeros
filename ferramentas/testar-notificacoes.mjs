@@ -31,7 +31,7 @@ const R = gerar('2026-12-06'), EA = gerar('2026-12-02', antes(true)), ES = gerar
 const r5 = R.avisos.find(a => a.k === 'r:2026-12-05:4'), cityEverton = r5?.t['manchester-city-senior'];
 ok(r5 && r5.corpo.split('\n').length === 4, 'resultados de 05/12 deviam ter 4 jogos'); ok(cityEverton?.titulo === 'Man. City 3 x 0 Everton', 'título do jogo errado: ' + cityEverton?.titulo);
 ok(!R.avisos.some(a => a.k.startsWith('r:2026-11-21')), 'resultado velho entrou');
-const ea = EA.avisos.find(a => a.k === 'e:2026-12-05'), es = ES.avisos.find(a => a.k === 'e:2026-12-05');
+const ea = EA.avisos.find(a => a.k.startsWith('e:2026-12-05:')), es = ES.avisos.find(a => a.k.startsWith('e:2026-12-05:'));
 ok(ea?.desde === '2026-12-02' && ea.titulo.startsWith('Jogos e árbitros'), 'com arbitragem devia sair logo'); ok(es?.desde === '2026-12-04' && !JSON.stringify(es).includes('Árbitro'), 'sem arbitragem devia sair na véspera');
 ok(!JSON.stringify([R, EA, ES]).match(/undefined|null|NaN/), 'texto quebrado no notificacoes.json');
 

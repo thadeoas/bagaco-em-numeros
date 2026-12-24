@@ -39,8 +39,10 @@ for (const d of dias(m => temPlacar(m) && m.data <= hoje && m.data >= mais(hoje,
 for (const d of dias(m => !m.feito && m.data >= hoje && m.data <= mais(hoje, 14))) {
   const l = jogos.filter(m => m.data === d && !m.feito).sort(porHora), t = {}, tag = 'e-' + d;
   const arb = l.some(m => D.ESC?.[m.id]), quando = `${semana(d)}, ${dia(d)}`;
-  for (const m of l) for (const c of [m.casa, m.fora]) t[c] = { k: `e:${d}:${c}`, titulo: `${nome(m.casa)} x ${nome(m.fora)}`, corpo: `${m.cat}, ${quando}${m.hora ? ' às ' + hora(m.hora) : ''}.${D.ESC?.[m.id] ? ' Árbitro: ' + D.ESC[m.id][0] + '.' : ''}`, url: link(m), tag: tag + '-' + m.id };
-  avisos.push({ k: `e:${d}`, desde: arb ? hoje : mais(d, -1), ate: d, titulo: `${arb ? 'Jogos e árbitros' : 'Jogos'} de ${quando}`, corpo: l.map(m => [hora(m.hora), `${nome(m.casa)} x ${nome(m.fora)}`].filter(Boolean).join(' ')).join('\n'), url: '#/jogos', tag, t });
+  // a chave leva o horário: se o jogo mudar de hora depois do aviso, sai outro. Conta também o jogo do dia que já acabou
+  const horas = f => jogos.filter(m => m.data === d && f(m)).sort((a, b) => a.id.localeCompare(b.id)).map(m => (m.hora || '').replace(':', '')).join('-');
+  for (const m of l) for (const c of [m.casa, m.fora]) t[c] = { k: `e:${d}:${c}:${horas(x => x.casa === c || x.fora === c)}`, titulo: `${nome(m.casa)} x ${nome(m.fora)}`, corpo: `${m.cat}, ${quando}${m.hora ? ' às ' + hora(m.hora) : ''}.${D.ESC?.[m.id] ? ' Árbitro: ' + D.ESC[m.id][0] + '.' : ''}`, url: link(m), tag: tag + '-' + m.id };
+  avisos.push({ k: `e:${d}:${horas(() => true)}`, desde: arb ? hoje : mais(d, -1), ate: d, titulo: `${arb ? 'Jogos e árbitros' : 'Jogos'} de ${quando}`, corpo: l.map(m => [hora(m.hora), `${nome(m.casa)} x ${nome(m.fora)}`].filter(Boolean).join(' ')).join('\n'), url: '#/jogos', tag, t });
 }
 
 const sem = jogos.map(m => m.sem).sort().at(-1);
