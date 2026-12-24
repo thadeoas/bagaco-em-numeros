@@ -247,6 +247,7 @@ def main():
         if not ok:
             problemas.append(texto)
 
+    anterior = RAIZ
     for nome, hoje, rodadas in ETAPAS:
         print(f"\n== {nome} (hoje = {hoje}, {rodadas} rodadas jogadas)")
         remarcado = next(m for m in camp.jogos if m["rodada"] == 3)
@@ -276,6 +277,8 @@ def main():
         for l in (r.stderr + r.stdout).splitlines():
             if l.startswith(("ERRO", "AVISO", "Trace")) and not antigos & set(re.split(r"[:\s]+", l)):   # páginas antigas não existem no site de mentira
                 espera(False, "robô: " + l[:200])
+        t = rodar(["node", "ferramentas/trava.mjs", "--antes", str(anterior / "app")], hoje, site)
+        espera(t.returncode == 0, "a trava do robô libera a rodada" + ("" if t.returncode == 0 else ": " + (t.stdout + t.stderr)[:300]))
         N = ler_dados()
         no_app = {m[0]: m for m in N["M"] if m[1] >= "2027"}
         dif = [m["id"] for m in site.jogos if m["id"] not in no_app or no_app[m["id"]][1:3] != [m["dia"], m["hora"]] or no_app[m["id"]][8:10] != (m.get("placar") or [None, None])]
@@ -287,6 +290,7 @@ def main():
         espera([m for m in N["M"] if m[1] < "2027"] == D["M"], "os jogos até 2026 não mudaram")
         # as telas são testadas numa cópia da etapa, ao mesmo tempo que o robô segue para a próxima data
         shutil.copytree(REPO, DESTINO / nome)
+        anterior = DESTINO / nome
         testes.append((nome, fila.submit(testar, nome, hoje, site, fotos)))
         if nome == ate:
             break

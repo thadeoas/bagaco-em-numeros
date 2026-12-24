@@ -98,7 +98,7 @@ const AVISOS = [
       `<div><b>${c}</b> <span class="muted small">${f}</span>${l.map(([n, a]) => `<div class="tl"><span>${pl(a, n)}</span><span class="muted small">${esc(n)}</span></div>`).join('')}</div>`).join('')}</div>` },
   { id: 'inscricoes-2027', ate: '2027', ic: '📝', titulo: 'Inscrições abertas – Campeonato 2027', data: '2026-11-27', tipo: 'Comunicado',
     resumo: 'Quem quiser jogar em 2027 precisa avisar a Diretoria de Esportes.',
-    corpo: () => `<p>As inscrições para a temporada de 2027 já começaram, nas categorias <b>Sênior, Master e Super Master</b>. Todo bagaceiro que quiser participar precisa informar a <b>Diretoria de Esportes</b> da sua categoria para garantir o nome na <b>lista de espera</b>.</p>` },
+    corpo: () => `<p>As inscrições para a temporada de 2027 já começaram, nas categorias <b>Sênior, Master e Super Master</b>. Todo bagaceiro que quiser participar precisa informar a <b>Diretoria de Esportes</b> da sua categoria para garantir o nome na <b>lista de espera</b>.</p>${B.inscricaoAberta ? '<p><a class="btn on" href="#/inscricao">Fazer a inscrição</a></p>' : ''}` },
   { id: 'uniformes', ic: '👕', titulo: 'Ação social: venda dos uniformes', data: '2026-11-27', tipo: 'Ação social',
     resumo: 'Uniforme do seu time por R$ 20,00, e o valor vai para a ação social do Bagaço.',
     corpo: () => `<p>Uniformes de <b>Chelsea, Burnley, Arsenal, West Ham, Newcastle, Tottenham, Aston Villa, Everton, Fulham, Manchester United, Manchester City e Liverpool</b>, por <b>R$ 20,00</b>. O valor vai para a ação social do Bagaço.</p><p>Fale com o coordenador do seu time.</p>` },

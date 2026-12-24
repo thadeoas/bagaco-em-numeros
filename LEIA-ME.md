@@ -185,3 +185,10 @@ Pedido do Thadeo: tirar a "cara de IA". Piloto em 04/12: **Início novo foi reje
 - **Instalar no celular** (`#/instalar`, `app/instalar.js`): some do menu quando o app já está instalado.
 - **Avisos**: evento que passou desce sozinho para "Já aconteceu". `ate: '2027'` prende o aviso no topo até o primeiro jogo realizado do ano.
 - **Prévia do link no WhatsApp**: `app/img/capa.jpg` (1200 × 630), com números arredondados para não envelhecer a cada rodada. O WhatsApp guarda a prévia antiga por um tempo.
+
+## Trava, avisos de erro e inscrição (24/12/2026)
+
+- **Trava dos dados**: o robô só salva se passarem `conferir.mjs` e `trava.mjs` (compara com a versão anterior: jogo que some, placar perdido, muitas mudanças de uma vez, páginas vazias). Se barrar, o app fica com os dados anteriores, a próxima execução tenta de novo e o GitHub abre a issue "Atualização dos dados parada", que fecha sozinha quando normaliza. Mudança grande e verdadeira: Actions → Atualizar dados → Run workflow, marcando "Aceitar mudança grande". A publicação também para se o `conferir.mjs` reprovar.
+- **Avisar um erro** (`#/erro`, `app/formularios.js`, link no rodapé e em Conferir): já diz de que tela a pessoa veio. Com a planilha ligada, vai para a aba `erros`; sem ela, abre o WhatsApp com o texto pronto.
+- **Inscrição 2027** (`#/inscricao`): FECHADA, porque pede dados pessoais e a Diretoria ainda não aprovou. Exemplo em `#/inscricao/exemplo`. Para abrir: planilha ligada, `INSCRICAO_ABERTA = true` na planilha (e publicar nova versão dela) e `ABERTA = true` em `formularios.js`. O botão aparece sozinho no aviso de inscrições. As abas `erros` e `inscricoes` não podem ser lidas pelo endereço público.
+- O art. 50 do Regulamento diz que a Lista de Espera tem formulário próprio: confirmar com a Diretoria se este serve.

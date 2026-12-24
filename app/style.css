@@ -1138,3 +1138,8 @@ a[href="#/mais"]:not([data-nav]) { display: inline-block; padding: 4px 6px 4px 0
 .passos li { margin: 8px 0; line-height: 1.5; }
 .inst__end { font-weight: 600; margin: 4px 0 12px; overflow-wrap: anywhere; }
 @media (min-width: 761px) { .search__res { left: auto; min-width: 340px; } }
+/* ---------- Formulários ---------- */
+.isca { position: absolute; left: -9999px; width: 1px !important; height: 1px; opacity: 0; }
+.pr__fo { position: relative; }
+.pr__fo .pr__ok { grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-weight: 400; }
+.pr__fo .pr__ok input { width: 22px; height: 22px; margin: 0; }
