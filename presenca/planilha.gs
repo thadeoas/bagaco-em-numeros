@@ -11,6 +11,7 @@
  *    Só quem tem esse código cria a lista de um time. Mande para os coordenadores em particular.
  * 4. Clique em Implantar > Nova implantação > tipo "App da Web".
  *    Executar como: Eu. Quem pode acessar: Qualquer pessoa. Clique em Implantar e autorize.
+ *    Se for usar as notificações, crie antes outro arquivo de script e cole presenca/avisos.gs (o passo de ligar está no topo dele).
  * 5. Copie o endereço que termina em /exec. Ele vai na linha PLANILHA do arquivo app/presenca.js.
  *
  * O endereço é público de propósito: os celulares dos jogadores precisam dele. Ele não abre a planilha.
@@ -75,6 +76,7 @@ function elenco_(lista) {
 }
 
 function doGet(e) {
+  if (e.parameter.notificacoes) return resposta_(chaveNotif_());   // presenca/avisos.gs
   const t = achar_(e.parameter.time);
   return resposta_(t ? estado_(t) : { ok: false, erro: 'time não encontrado' });
 }
@@ -115,6 +117,7 @@ function inscrever_(c) {
 }
 
 function agir_(c) {
+  if (c.acao === 'avisar' || c.acao === 'desavisar') return agirNotif_(c);   // presenca/avisos.gs
   if (c.acao === 'erro') return erro_(c);
   if (c.acao === 'inscrever') return inscrever_(c);
   if (c.acao === 'criar') {

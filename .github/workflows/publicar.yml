@@ -36,6 +36,10 @@ jobs:
         env:
           OCULTAR_ATLETAS: ${{ secrets.OCULTAR_ATLETAS }}
         run: node ferramentas/ocultar.mjs app
+      # textos das notificações, só na cópia que vai ao ar (ver "Notificações" no LEIA-ME.md)
+      - name: Preparar notificações
+        continue-on-error: true   # sem os textos ninguém recebe nada, mas o app é publicado
+        run: node ferramentas/notificacoes.mjs app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
